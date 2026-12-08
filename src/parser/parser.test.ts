@@ -1,0 +1,159 @@
+/// <reference types="node" />
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, test } from 'vitest'
+import type { ParsedStatement, Transaction } from '../domain/types'
+import { parseBankLines } from './bank'
+import { parseCardLines } from './card'
+import { bankNewGeneration, bankOldGeneration, cardNewGeneration, cardOldGeneration } from './fixtures'
+import { mergeStatements, parseStatement } from './index'
+
+const pick = (transaction: Transaction) => {
+  const { id: _id, ...rest } = transaction
+  return rest
+}
+
+function expectReconciled(statement: ParsedStatement) {
+  expect(statement.controls.length).toBeGreaterThan(0)
+  for (const control of statement.controls) expect(control.actual, `${control.accountId} ${control.label} ${control.currency}`).toBe(control.expected)
+}
+
+describe('credit card statements', () => {
+  const statement = parseCardLines(cardNewGeneration, 'nuevo.pdf')
+
+  test('reads one account per account number, labelled with the principal card', () => {
+    expect(statement).toMatchObject({ kind: 'credit-card', statementDate: '2026-12-06', periodStart: '2026-11-07', holderName: 'ANA PRUEBA SOLANO' })
+    expect(statement.accounts).toEqual([
+      { id: 'cc:1111', kind: 'credit-card', label: 'VISA ···2222', brand: 'VISA', loyaltyPlan: 'MILLAS DEMO' },
+      { id: 'cc:8888', kind: 'credit-card', label: 'AMEX ···7777', brand: 'AMEX', loyaltyPlan: 'PUNTOS DEMO' },
+    ])
+  })
+
+  test('classifies every section and attributes additional cards to the account', () => {
+    expect(statement.transactions.map(pick)).toEqual([
+      { accountId: 'cc:1111', date: '2026-11-16', description: 'PAGO RECIBIDO...001', currency: 'CRC', amount: 10250.5, direction: 'in', kind: 'card-payment', reference: '9000000000001' },
+      { accountId: 'cc:1111', date: '2026-11-16', description: 'PAGO RECIBIDO...001', currency: 'USD', amount: 40.25, direction: 'in', kind: 'card-payment', reference: '9000000000001' },
+      { accountId: 'cc:1111', date: '2026-11-07', description: 'CAFE INVENTADO_ SAN', place: 'JOSE_ CRI', currency: 'CRC', amount: 3500, direction: 'out', kind: 'purchase', reference: '110899000001' },
+      { accountId: 'cc:1111', date: '2026-11-13', description: 'TIENDA FICTICIA', place: 'BOGOTA', currency: 'USD', amount: 25.1, direction: 'out', kind: 'purchase', reference: '111499000001' },
+      { accountId: 'cc:1111', date: '2026-11-14', description: 'TIENDA FICTICIA', place: 'BOGOTA', currency: 'USD', amount: 5.1, direction: 'in', kind: 'refund', reference: '111599000001' },
+      { accountId: 'cc:1111', date: '2026-11-19', description: 'SUPER DE PRUEBA_ ALA', place: 'JUELA_ CRI', currency: 'CRC', amount: 1234000, direction: 'out', kind: 'purchase', reference: '112099000001' },
+      { accountId: 'cc:1111', date: '2026-11-20', description: 'SERVICIO SIN LUGAR 0001', place: undefined, currency: 'USD', amount: 0.99, direction: 'out', kind: 'purchase', reference: '112099000002' },
+      { accountId: 'cc:1111', date: '2026-12-06', description: 'Monto por intereses corrientes del periodo actual', currency: 'USD', amount: 1.5, direction: 'out', kind: 'interest' },
+      { accountId: 'cc:1111', date: '2026-12-06', description: 'Reversión de intereses corrientes del periodo anterior', currency: 'CRC', amount: 250.5, direction: 'in', kind: 'interest' },
+      { accountId: 'cc:1111', date: '2026-11-18', description: 'IVA -TIENDA FICTICIA BOG', place: 'OTA', currency: 'USD', amount: 3.26, direction: 'out', kind: 'tax', reference: '1121101000001' },
+      { accountId: 'cc:1111', date: '2026-11-19', description: 'CARGO POR REPOSICION', place: undefined, currency: 'CRC', amount: 2000, direction: 'out', kind: 'fee', reference: '1122101000001' },
+    ])
+  })
+
+  test('reconciles purchases and payments per currency', () => {
+    expect(statement.controls).toEqual([
+      { accountId: 'cc:1111', label: 'purchases', currency: 'CRC', expected: 1237500, actual: 1237500 },
+      { accountId: 'cc:1111', label: 'purchases', currency: 'USD', expected: 20.99, actual: 20.99 },
+      { accountId: 'cc:1111', label: 'payments', currency: 'CRC', expected: 10250.5, actual: 10250.5 },
+      { accountId: 'cc:1111', label: 'payments', currency: 'USD', expected: 40.25, actual: 40.25 },
+    ])
+  })
+
+  test('older generation: dates carry their own year and an additional cardholder payment stays on the account', () => {
+    const old = parseCardLines(cardOldGeneration, 'viejo.pdf')
+    expect(old.statementDate).toBe('2026-01-06')
+    expect(old.accounts).toEqual([{ id: 'cc:1111', kind: 'credit-card', label: 'VISA ···1111', brand: 'VISA', loyaltyPlan: 'MILLAS DEMO' }])
+    expect(old.transactions.map((row) => [row.accountId, row.date, row.kind, row.currency, row.amount, row.direction])).toEqual([
+      ['cc:1111', '2025-12-15', 'card-payment', 'USD', 12, 'in'],
+      ['cc:1111', '2025-12-09', 'card-payment', 'CRC', 5000, 'in'],
+      ['cc:1111', '2025-12-30', 'purchase', 'USD', 60, 'out'],
+      ['cc:1111', '2026-01-03', 'purchase', 'CRC', 4200, 'out'],
+    ])
+    expectReconciled(old)
+  })
+})
+
+describe('bank account statements', () => {
+  test('older generation: several accounts, positional debit/credit, millions without a separator', () => {
+    const statement = parseBankLines(bankOldGeneration, 'extracto.pdf')
+    expect(statement).toMatchObject({ kind: 'bank-account', statementDate: '2025-12-31', holderName: 'ANA PRUEBA SOLANO' })
+    expect(statement.accounts).toEqual([
+      { id: 'bank:CR05010200009123456780', kind: 'bank-account', label: 'CR05 ···6780', accountNumber: '912345678', currency: 'CRC' },
+      { id: 'bank:CR06010200009876543210', kind: 'bank-account', label: 'CR06 ···3210', accountNumber: '987654321', currency: 'USD' },
+    ])
+    expect(statement.transactions.map((row) => [row.accountId.slice(-4), row.date, row.kind, row.direction, row.amount, row.detail, row.counterpartyAccount])).toEqual([
+      ['6780', '2025-12-01', 'sinpe-movil', 'in', 6000, 'Pizza del viernes', undefined],
+      ['6780', '2025-12-03', 'sinpe-movil', 'out', 2500, undefined, undefined],
+      ['6780', '2025-12-11', 'transfer', 'out', 1234000, undefined, '912345678'],
+      ['6780', '2025-12-15', 'card-payment', 'out', 4000, undefined, undefined],
+      ['3210', '2025-12-12', 'payroll', 'in', 2000, undefined, undefined],
+    ])
+    expectReconciled(statement)
+    expect(statement.controls).toHaveLength(4)
+  })
+
+  test('newer generation: December row on a January cut, amounts without a leading zero, every concept prefix', () => {
+    const statement = parseBankLines(bankNewGeneration, 'estado.pdf')
+    expect(statement.statementDate).toBe('2026-01-31')
+    expect(statement.transactions.map((row) => [row.date, row.description, row.kind, row.direction, row.amount, row.detail, row.counterpartyAccount])).toEqual([
+      ['2025-12-31', 'COMISION SALDO MINIMO/P/ DIC', 'fee', 'out', 0.09, undefined, undefined],
+      ['2026-01-02', 'TEF DE: 912345678', 'transfer', 'in', 300, undefined, '912345678'],
+      ['2026-01-05', 'DTR SINPE ANA_PRUEBA', 'transfer', 'in', 50, 'ANA PRUEBA', undefined],
+      ['2026-01-16', 'Pago: 400000*****72222', 'card-payment', 'out', 12, undefined, undefined],
+      ['2026-01-20', 'RET. S/TARJETA ATM *0300000001', 'cash-withdrawal', 'out', 100, undefined, undefined],
+      ['2026-01-22', 'CD SINPE BANCO EJEMPLO S.A.', 'transfer', 'out', 100, 'BANCO EJEMPLO S.A.', undefined],
+      ['2026-01-30', 'INTERESES', 'interest', 'in', 0.15, undefined, undefined],
+      ['2026-01-30', 'II Quincena Enero 2026', 'payroll', 'in', 1000, undefined, undefined],
+    ])
+    expectReconciled(statement)
+  })
+})
+
+describe('mergeStatements', () => {
+  const older = parseCardLines(cardOldGeneration, 'viejo.pdf')
+  const newer = parseCardLines(cardNewGeneration, 'nuevo.pdf')
+  const bank = parseBankLines(bankNewGeneration, 'estado.pdf')
+
+  test('drops a statement loaded twice and keeps the newest label of an account', () => {
+    const set = mergeStatements([newer, bank, older, { ...newer, fileName: 'copia.pdf' }])
+    expect(set.statements.map((statement) => statement.fileName)).toEqual(['nuevo.pdf', 'estado.pdf', 'viejo.pdf'])
+    expect(set.accounts.find((account) => account.id === 'cc:1111')?.label).toBe('VISA ···2222')
+    expect(set.accounts.map((account) => account.id).sort()).toEqual(['bank:CR06010200009876543210', 'cc:1111', 'cc:8888'])
+  })
+
+  test('returns every transaction sorted by date with ids unique across the set', () => {
+    const set = mergeStatements([newer, bank, older])
+    expect(set.transactions).toHaveLength(newer.transactions.length + bank.transactions.length + older.transactions.length)
+    expect(new Set(set.transactions.map((row) => row.id)).size).toBe(set.transactions.length)
+    const dates = set.transactions.map((row) => row.date)
+    expect(dates).toEqual([...dates].sort())
+  })
+})
+
+/** Smallest valid PDF with one page drawing `content`; `font` adds Helvetica for text. */
+function pdf(content: string, font: boolean): File {
+  const resources = font ? '/Resources << /Font << /F1 5 0 R >> >>' : ''
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R ${resources} >>`,
+    `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+  ]
+  let body = '%PDF-1.4\n'
+  const offsets = objects.map((object, index) => {
+    const offset = body.length
+    body += `${index + 1} 0 obj\n${object}\nendobj\n`
+    return offset
+  })
+  const xref = body.length
+  body += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.map((offset) => `${String(offset).padStart(10, '0')} 00000 n \n`).join('')}`
+  body += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`
+  return new File([body], 'documento.pdf')
+}
+
+describe('parseStatement rejections', () => {
+  test.each([
+    ['not-pdf', new File(['Fecha,Monto\n2026-01-01,100'], 'movimientos.csv')],
+    ['no-text', pdf('0 0 1 rg 72 72 200 200 re f', false)],
+    ['unrecognized', pdf('BT /F1 12 Tf 72 720 Td (Factura de ejemplo) Tj ET', true)],
+    ['password-protected', new File([readFileSync(join(import.meta.dirname, 'fixtures/locked.pdf'))], 'bloqueado.pdf')],
+  ])('%s', async (code, file) => {
+    await expect(parseStatement(file)).rejects.toMatchObject({ name: 'StatementError', code, fileName: file.name })
+  })
+})
