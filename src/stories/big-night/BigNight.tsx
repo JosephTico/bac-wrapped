@@ -1,65 +1,100 @@
 import type { CSSProperties } from 'react'
 import { formatColones } from '../../format'
-import { At, FittedBlock, Sticker, Story, Tag, teaserText, useStoryTimeline } from '../kit'
+import { At, FittedBlock, Line, Sticker, Story, Tag, teaserText, useStoryTimeline } from '../kit'
 import { NameBlock } from '../top-merchant/NameBlock'
 import type { StoryProps } from '../types'
-import { dateLines, nameSizes, ROUTE, stops, stopY, tag, TEASER } from './copy'
+import { beats, CLAIM, LAYOUT, rowHeight, rows, single, tag, TEASER, versus } from './copy'
+import { StopName } from './StopName'
 import './big-night.css'
-
-/** When the route line starts drawing, and the seconds it takes from one stop to the next. */
-const ROUTE_AT = 3.4
-const LEG = 0.5
 
 export function BigNight({ data }: StoryProps) {
   const night = data.bigNight
-  const names = night ? stops(night) : []
-  const count = names.length
-  const last = ROUTE_AT + LEG * Math.max(0, count - 1)
-  const story = useStoryTimeline({ settle: last + 2.4 }, (tl, at) => {
+  const list = night ? rows(night) : []
+  const total = night?.spentCrc ?? 0
+  const beat = beats(Math.max(1, list.length))
+  const story = useStoryTimeline({ settle: beat.settle }, (tl, at) => {
     const { ease } = at.motion
-    at.show('.night-date', at.reveal)
-    at.stretch('.night-date [data-fit-line]', at.reveal)
-    at.kick(at.reveal)
+    // The claim is the question: how much, and where. The figure waits at zero.
+    at.land('.night-claim [data-fit-line]', at.reveal)
+    at.show('.night-figure', at.reveal)
+    const figure = at.select('.night-figure [data-fit-line]')[0]
+    if (!figure) return
+    tl.call(() => void (figure.textContent = formatColones(0)), [], 0)
+    const leg = { format: formatColones, buildUp: false, impact: false }
+    /** The last stretch: 96% of what is left, a crawl, a hold one step short, the landing. */
+    const run = (from: number, time: number, seconds: number, crawl: number) => {
+      const left = total - from
+      at.count(figure, time, { ...leg, from, to: from + left * 0.96, duration: seconds })
+      at.count(figure, time + seconds, { ...leg, from: from + left * 0.96, to: from + left * 0.992, duration: crawl, ease: 'none' })
+      at.count(figure, beat.landed - 0.02, { ...leg, from: from + left * 0.992, to: total, duration: 0.02 })
+      at.impact('.night-figure', beat.landed, 2)
+    }
 
-    // The line runs down the route; each stop fills and names itself as the line reaches it.
-    tl.fromTo('.night-line', { scaleY: 0 }, { scaleY: 1, duration: last - ROUTE_AT || 0.001, ease: 'none' }, ROUTE_AT)
-    at.select('.night-stop').forEach((stop, index) => {
-      const time = ROUTE_AT + index * LEG
-      at.pop(stop.querySelector('.night-dot'), time)
-      tl.fromTo(stop.querySelector('.night-name'), { autoAlpha: 0, x: at.cqi(6) }, { autoAlpha: 1, x: 0, duration: 0.4, ease: ease.smoothOut }, time)
-    })
+    if (list.length === 1) {
+      // One stop: nothing to add up, so the figure takes the whole build-up alone.
+      run(0, beat.stops[0], 1.8, 0.4)
+      at.show('.night-single', beat.name)
+      at.stretch('.night-single [data-fit-line]', beat.name)
+      at.impact('.night-single', beat.name + 0.4, 0.5)
+    } else {
+      // The figure is the sum of the stops, and the stops arriving are its run.
+      const last = list.length - 1
+      tl.fromTo('.night-line', { scaleY: 0 }, { scaleY: 1, duration: beat.stops[last] - beat.stops[0], ease: 'none' }, beat.stops[0])
+      let sum = 0
+      at.select('.night-row').forEach((row, index) => {
+        const time = beat.stops[index]
+        at.pop(row.querySelector('.night-dot'), time)
+        tl.fromTo(row.querySelector('.night-name'), { autoAlpha: 0, x: at.cqi(6) }, { autoAlpha: 1, x: 0, duration: 0.4, ease: ease.smoothOut }, time)
+        at.pop(row.querySelector('.kit-sticker'), time + 0.1)
+        if (index === last) run(sum, time, 0.7, 0.5)
+        else at.count(figure, time, { ...leg, from: sum, to: sum + list[index].crc, duration: 0.5 })
+        sum += list[index].crc
+      })
+    }
 
-    // A beat of quiet after the last stop, then the bill: it pops, counts up and lands.
-    at.pop('.night-total .kit-sticker', last + 0.6)
-    const counted = at.count('.night-amount-live', last + 0.6, { to: night?.spentCrc ?? 0, duration: 1.2, format: formatColones, impact: false })
-    at.impact('.night-total .kit-sticker', counted)
-    at.fadeUp('.night-tag', counted + 0.2)
+    at.fadeUp('.night-tag', beat.tag)
+    at.pop('.night-times', beat.times)
+    at.kick(beat.times)
+    at.fadeUp('.night-versus-line', beat.line)
   })
   if (!night) return null
+  const alone = single(night)
+  const usual = versus(night)
 
   return (
-    <Story story={story} livery="speed" teaser={teaserText(data, 'big-night', TEASER)}>
-      <At y={16} h={16} className="night-date">
-        <FittedBlock lines={dateLines(night)} />
+    <Story story={story} livery="arc" teaser={teaserText(data, 'big-night', TEASER)}>
+      <At {...LAYOUT.claim} className="night-claim">
+        <FittedBlock lines={CLAIM} />
       </At>
-      <At y={ROUTE.top} h={ROUTE.bottom - ROUTE.top} x={12} to={12} className="night-line" />
-      {names.map((name, index) => (
-        <At key={index} y={stopY(index, count)} x={12} className="night-stop">
-          <span className="night-dot" />
-          <div className="night-name" style={{ '--stops': count } as CSSProperties}>
-            <NameBlock text={name} sizes={nameSizes(count)} />
+      <At {...LAYOUT.figure} className="night-figure">
+        <FittedBlock lines={[formatColones(total)]} size="figure" />
+      </At>
+      <At {...LAYOUT.tag} className="night-tag">
+        <Tag>{tag(night)}</Tag>
+      </At>
+      {alone ? (
+        <At {...LAYOUT.single} className="night-single">
+          <NameBlock text={alone} sizes={['headline', 'title', 'lead']} />
+        </At>
+      ) : (
+        <At {...LAYOUT.stops}>
+          <div className="night-stops" data-tight={list.length >= 5 || undefined} style={{ '--row-h': rowHeight(list.length) } as CSSProperties}>
+            <span className="night-line" />
+            {list.map((row, index) => (
+              <div key={index} className="night-row">
+                <span className="night-dot" />
+                <StopName text={row.name} />
+                <Sticker tone="accent" size={list.length >= 5 ? 'note' : 'body'}>
+                  {formatColones(row.crc)}
+                </Sticker>
+              </div>
+            ))}
           </div>
         </At>
-      ))}
-      <At y={ROUTE.sticker} x={20} className="night-total">
-        <Sticker tone="accent" size="lead">
-          {/* The final amount holds the width while the live one counts. */}
-          <span className="night-amount">
-            <span className="night-amount-size">{formatColones(night.spentCrc)}</span>
-            <span className="night-amount-live">{formatColones(night.spentCrc)}</span>
-          </span>
-        </Sticker>
-        <Tag className="night-tag">{tag(night)}</Tag>
+      )}
+      <At {...LAYOUT.versus} className="night-versus">
+        {usual.times && <span className="night-times">{usual.times}</span>}
+        <Line className="night-versus-line">{usual.line}</Line>
       </At>
     </Story>
   )

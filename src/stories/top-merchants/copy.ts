@@ -9,13 +9,11 @@ export const HINT = 'Tocá un rótulo para darle vuelta'
 /** Board colours from the top row down. */
 export const TONES = ['cream', 'fluor', 'mandarin', 'guava', 'sky'] as const satisfies readonly Tone[]
 
-/**
- * Row geometry in cqb: the first row is taller, and each row overlaps the one
- * above by `OVERLAP`. The storyboard starts the stack at y 20; it starts
- * higher so the last row ends above the `speed` bands (y 74–80).
- */
-export const STACK_TOP = 17.5
-const FIRST = 16
+export const HEADING = 'DONDE MÁS GASTASTE'
+
+/** Row geometry in cqb: the first row is taller, and each row overlaps the one above by `OVERLAP`. */
+export const STACK_TOP = 21
+const FIRST = 15
 const REST = 11
 const OVERLAP = 1
 

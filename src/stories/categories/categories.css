@@ -3,7 +3,7 @@
   inset: 0;
 }
 
-/* ── The column: boards touching, each as tall as its share ──────── */
+/* ── The column: boards touching, each as tall as its share allows ── */
 
 .cat-column,
 .cat-controls {
@@ -23,61 +23,54 @@
   border-radius: var(--story-radius-board);
 }
 
-/* The face keeps its full height while the board around it opens. */
+/* The face keeps its full height while the board around it opens; its row sits in the middle of it. */
 .cat-face {
-  grid-template-rows: auto minmax(0, 1fr);
-  align-content: stretch;
-  gap: 2cqi;
+  gap: 2.5cqi;
   block-size: calc(var(--h) * 1cqb);
   min-block-size: 100%;
-  padding-block: 2.5cqi;
-}
-
-.cat-board[data-small] .cat-face {
   padding-block: 1.7cqi;
 }
 
-.cat-head {
+/* Every board shows the same facts in the same place: label, amount, share. */
+.cat-row {
   display: flex;
   align-items: center;
-  gap: 3cqi;
+  gap: 2.5cqi;
 }
 
 /* One line of label: the name block steps down until the label fits it. */
 .cat-label {
   flex: 1;
   min-inline-size: 0;
-  block-size: 9.4cqi;
+  block-size: 6.2cqi;
   --name-align: center;
 }
 
-.cat-board[data-small] .cat-label {
-  block-size: 6.2cqi;
+.cat-board[data-big] .cat-label {
+  block-size: 9.4cqi;
 }
 
-.cat-detail,
-.cat-more {
-  grid-area: 2 / 1;
-}
-
-.cat-detail {
-  align-self: start;
-  overflow: clip;
-  font-size: var(--story-text-note);
-  font-weight: var(--weight-strong);
+.cat-amount {
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-stretch: var(--wdth-narrow);
+  font-size: var(--story-text-body);
   font-variant-numeric: tabular-nums;
+  line-height: 1;
   white-space: nowrap;
-  text-overflow: ellipsis;
+  /* Anybody's capitals sit 0.06em above the middle of their line box. */
+  padding-block-start: 0.12em;
 }
 
-/* An open board swaps its detail line for the amount and what it bought, set on its foot. */
+/* An open board hangs its row from the top and adds what it bought under it. */
+.cat-board[data-open] .cat-face {
+  align-content: start;
+  padding-block: 2.5cqi;
+}
+
 .cat-more {
-  align-self: end;
   display: grid;
-  gap: 3cqi;
-  padding-block-end: 1.5cqi;
-  opacity: 0;
-  visibility: hidden;
+  gap: 2cqi;
 }
 
 .cat-more p {
@@ -90,18 +83,11 @@
   text-wrap: balance;
 }
 
-.cat-more .kit-fit {
-  margin-block-end: 1.5cqi;
-}
-
-.cat-board[data-open] .cat-more {
-  opacity: 1;
-  visibility: visible;
-}
-
-/* No room for the detail line on a board that is open or squeezed by one. */
-.cat-board:is([data-open], [data-small]) .cat-detail {
-  display: none;
+/* What is left after the boards, under the stack. */
+.cat-closing {
+  flex: none;
+  margin-block-start: 2cqb;
+  font-weight: var(--weight-strong);
 }
 
 /* ── Controls: one button over each board ────────────────────────── */
@@ -125,7 +111,13 @@
     transition: block-size var(--duration-fast) var(--ease-smooth-out);
   }
 
-  .cat-board[data-open] .cat-more {
+  .cat-more {
     transition: opacity var(--duration-quick) linear var(--duration-quick);
+  }
+
+  @starting-style {
+    .cat-more {
+      opacity: 0;
+    }
   }
 }

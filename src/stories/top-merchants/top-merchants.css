@@ -67,6 +67,8 @@
   font-variant-numeric: tabular-nums;
   line-height: 1;
   white-space: nowrap;
+  /* Anybody's capitals sit 0.06em above the middle of their line box. */
+  padding-block-start: 0.12em;
 }
 
 /* The back: ink, lettered in the row's own colour. */

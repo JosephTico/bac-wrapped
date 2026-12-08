@@ -1,10 +1,10 @@
-import { formatColones, formatCount, formatWeekday } from '../../format'
+import { formatCount, formatWeekday } from '../../format'
 import type { MerchantStat, WrappedData } from '../../insights/types'
 
 /** The punch card: ten spots per row, five rows. */
 export const SPOTS = 50
 export const PER_ROW = 10
-/** The name ends at x 86: the `arc` livery curves in to x 88 beside it. */
+/** The name and the card end at x 86, clear of the `arc` livery beside them (y 12–53). */
 export const NAME_TO = 86
 
 export function regular(data: WrappedData): MerchantStat | null {
@@ -25,12 +25,11 @@ export function punches(count: number): { punched: number; more: string | null }
   return count > SPOTS ? { punched: SPOTS - 1, more: `+${formatCount(count - (SPOTS - 1))}` } : { punched: count, more: null }
 }
 
-/** Each line as an amount (empty when it has none) and the rest, so the poster can mask it. */
-export function lines(data: WrappedData, merchant: MerchantStat): [amount: string, rest: string][] {
+/** The claim, then when: both lines stay clear of the share bar. */
+export function lines(data: WrappedData, merchant: MerchantStat): [string, string] {
   return [
-    ['', `Casi siempre un ${formatWeekday(merchant.favouriteWeekday)}.`],
-    ['', `${formatCount(merchant.monthsActive)} de ${formatCount(data.coverage.months)} meses.`],
-    [formatColones(merchant.total.totalCrc), ' en total.'],
+    'Ningún otro lugar te vio tantas veces.',
+    `Casi siempre un ${formatWeekday(merchant.favouriteWeekday)}, en ${formatCount(merchant.monthsActive)} de ${formatCount(data.coverage.months)} meses.`,
   ]
 }
 

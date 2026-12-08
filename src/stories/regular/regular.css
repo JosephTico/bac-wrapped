@@ -70,16 +70,3 @@
   flex: 1;
   min-inline-size: 0;
 }
-
-/* ── Lines: one that would reach the share bar is left out whole ─── */
-
-.regular-lines {
-  display: flex;
-  flex-flow: column wrap;
-  gap: 2.2cqi 0;
-  overflow: clip;
-}
-
-.regular-line {
-  inline-size: 100%;
-}

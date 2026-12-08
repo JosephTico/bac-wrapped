@@ -15,7 +15,7 @@ export function poster(poster: Poster, data: WrappedData): void {
     posterName(poster, merchant.name.toLocaleUpperCase('es'), nameBox, ['figure', 'headline', 'title', 'lead'], { valign: 'end' })
 
     // The punch card: spots spread edge to edge inside the card's padding.
-    const card = { x: poster.gutter, y: poster.cqb(38), width, height: poster.cqb(24) }
+    const card = { x: poster.gutter, y: poster.cqb(38), width: poster.cqi(NAME_TO - 6), height: poster.cqb(24) }
     poster.placard(card, 'cream')
     const { punched, more } = punches(merchant.count)
     const pad = poster.cqi(4)
@@ -57,14 +57,7 @@ export function poster(poster: Poster, data: WrappedData): void {
     const wordHeight = poster.fitted([word(merchant.count)], { x: -99999, y: 0, width: wordWidth }).bottom
     poster.fitted([word(merchant.count)], { x: wordX, y: baseline - wordHeight, width: wordWidth })
 
-    // As in the story: a line that would come within a step of the share bar is left out.
-    let y = poster.cqb(77)
-    const step = poster.size('body') * 1.12 + poster.cqi(2.2)
-    for (const [amount, rest] of lines(data, merchant)) {
-      if (y + poster.size('body') * 1.12 > poster.cqb(87)) break
-      poster.text((amount && poster.money(amount)) + rest, { y, size: 'body', maxLines: 1 })
-      y += step
-    }
+    lines(data, merchant).forEach((line, index) => poster.text(line, { x: poster.gutter, y: poster.cqb(77 + index * 4), maxWidth: width, size: 'body', maxLines: 2 }))
   }
   poster.footer()
 }

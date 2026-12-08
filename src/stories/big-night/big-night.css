@@ -1,53 +1,89 @@
-/* ── The route: a line down x 12 with a stop per place ───────────── */
+/* ── The stops: a route line at x 8 with a dot, a name and an amount per stop ── */
+
+.night-stops {
+  position: relative;
+  display: grid;
+  grid-auto-rows: calc(var(--row-h) * 1cqb);
+}
 
 .night-line {
+  position: absolute;
+  /* From the first dot to the last. */
+  inset-block: calc(var(--row-h) * 0.5cqb);
+  inset-inline-start: calc(2cqi - var(--stroke-route) / 2);
   inline-size: var(--stroke-route);
-  margin-inline-start: calc(var(--stroke-route) / -2);
   border-radius: var(--radius-pill);
   background: var(--color-fg);
   transform-origin: center top;
 }
 
-/* A stop hangs from its point on the line: the dot on the line, the name from x 20. */
-.night-stop {
-  block-size: 0;
+/* The dot sits on the line; the name starts at x 13; the amount ends flush with x 94. */
+.night-row {
+  display: grid;
+  grid-template-columns: 4cqi minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 3cqi;
 }
 
 .night-dot {
-  position: absolute;
-  inset-block-start: -1.8cqi;
-  inset-inline-start: -1.8cqi;
-  inline-size: 3.6cqi;
+  position: relative;
+  justify-self: center;
+  inline-size: 2.6cqi;
   aspect-ratio: 1;
   border-radius: 50%;
   background: var(--color-fg);
 }
 
-/* The name is centred on its stop and may take the room between two stops. */
 .night-name {
-  position: absolute;
-  inset-inline: 8cqi 0;
-  block-size: min(14.4cqi, (30cqb / max(1, var(--stops) - 1)) - 2.5cqi);
-  translate: 0 -50%;
-  --name-align: center;
+  overflow: clip;
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-stretch: calc(var(--w, 75) * 1%);
+  font-size: var(--story-text-lead);
+  line-height: 1.1;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  /* Anybody's capitals sit 0.06em above the middle of their line box. */
+  padding-block-start: 0.12em;
 }
 
-/* ── The bill ────────────────────────────────────────────────────── */
+.night-stops[data-tight] .night-name {
+  font-size: var(--story-text-body);
+}
 
-.night-total {
-  display: flex;
+/* ── Against a usual outing: the multiple as a sticker, its line beside it ── */
+
+.night-versus {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
-  gap: 3cqi;
 }
 
-.night-amount {
-  display: inline-grid;
+/* The line starts at x 34 when the sticker is there. */
+.night-versus:has(.night-times) {
+  grid-template-columns: 28cqi minmax(0, 1fr);
 }
 
-.night-amount > * {
-  grid-area: 1 / 1;
+.night-times {
+  justify-self: start;
+  display: grid;
+  place-items: center;
+  block-size: 9cqb;
+  max-inline-size: 26cqi;
+  padding-inline: 3cqi;
+  padding-block-start: 0.12em;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-family: var(--font-display);
+  font-weight: var(--weight-poster);
+  font-stretch: var(--wdth-narrow);
+  font-size: min(5cqb, 10.5cqi);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
 }
 
-.night-amount-size {
-  visibility: hidden;
+.night-versus-line {
+  font-weight: var(--weight-strong);
 }

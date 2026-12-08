@@ -36,7 +36,7 @@ export function Regular({ data }: StoryProps) {
       <At y={18} h={16} to={NAME_TO} className="regular-name">
         <NameBlock text={merchant.name.toLocaleUpperCase('es')} sizes={['figure', 'headline', 'title', 'lead']} />
       </At>
-      <At y={38} h={24} className="regular-card">
+      <At y={38} h={24} to={NAME_TO} className="regular-card">
         <Placard tone="cream" className="regular-grid">
           {Array.from({ length: SPOTS }, (_, index) =>
             more && index === SPOTS - 1 ? (
@@ -61,14 +61,11 @@ export function Regular({ data }: StoryProps) {
           <FittedBlock lines={[word(count)]} />
         </div>
       </At>
-      <At y={77} h={10} className="regular-lines">
-        {lines(data, merchant).map(([amount, rest]) => (
-          <Line key={rest} size="body" className="regular-line">
-            {amount}
-            {rest}
-          </Line>
-        ))}
-      </At>
+      {lines(data, merchant).map((line, index) => (
+        <At key={line} y={77 + index * 4} className="regular-line">
+          <Line size="body">{line}</Line>
+        </At>
+      ))}
     </Story>
   )
 }

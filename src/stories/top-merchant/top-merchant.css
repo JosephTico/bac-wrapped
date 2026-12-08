@@ -50,8 +50,8 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 2.5cqi;
-  /* Clear of the two holes. */
-  padding-block-start: 7cqi;
+  /* Under the line of the two holes. */
+  padding-block-start: 5.5cqi;
 }
 
 .tm-name,
@@ -63,7 +63,11 @@
 /* The name takes the card's upper half at most: what the foot (sticker, figure, tag) leaves free. */
 .tm-name .name-block {
   block-size: auto;
-  max-block-size: min(20cqb, 38cqb - 43cqi);
+  max-block-size: min(20cqb, 38cqb - 51cqi);
+}
+
+.tm-first-place {
+  align-self: flex-end;
 }
 
 .tm-figure {
@@ -82,19 +86,38 @@
   text-overflow: ellipsis;
 }
 
-/* ── Back: the rank first, the second face once the card has turned ── */
+/* ── Back: the rank and its clues first, the second face once the card has turned ── */
 
 .tm-back {
+  grid-template-rows: minmax(0, 1fr);
+  align-content: stretch;
   padding-block-start: 7cqi;
 }
 
-.tm-rank,
+.tm-first,
 .tm-details {
   grid-area: 1 / 1;
 }
 
+/* The rank takes the upper part; the clues stack under it. */
+.tm-first {
+  align-self: start;
+  display: grid;
+  gap: 5cqi;
+}
+
+.tm-clues {
+  display: grid;
+  gap: 2cqi;
+  font-size: var(--story-text-lead);
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-snug);
+}
+
+
 .tm-details {
   display: grid;
+  align-self: center;
   gap: 4cqi;
   font-size: var(--story-text-body);
 }

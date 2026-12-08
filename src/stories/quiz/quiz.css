@@ -1,21 +1,21 @@
-.quiz-visual,
-.quiz-controls {
-  position: absolute;
-  inset: 0;
+/*
+ * The block hangs from y 14, where every story's heading starts, and runs to y 84: the question, the three options
+ * sharing what is left, the verdict under them. The numbers are `BLOCK` in
+ * `copy.ts`, which the poster lays out from too.
+ */
+.quiz-block {
+  display: flex;
+  flex-direction: column;
 }
 
 .quiz-question {
-  display: grid;
-  align-content: end;
-  overflow: clip;
-}
-
-.quiz-question p {
+  flex: none;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
   line-clamp: 3;
   overflow: clip;
+  margin-block-end: 3cqb;
   font-family: var(--font-display);
   font-weight: var(--weight-display);
   font-stretch: var(--wdth-narrow);
@@ -24,7 +24,27 @@
   text-wrap: balance;
 }
 
+.quiz-options {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2cqb;
+  /* Three options of 12 to 13.5cqb and the two gaps between them. */
+  min-block-size: 40cqb;
+  max-block-size: 44.5cqb;
+}
+
 /* ── Options: a placard that lifts when chosen and turns to its back ── */
+
+.quiz-option {
+  position: relative;
+  flex: 1 1 0;
+}
+
+.quiz-card {
+  position: absolute;
+  inset: 0;
+}
 
 .quiz-lift {
   block-size: 100%;
@@ -48,32 +68,33 @@
   rotate: x 180deg;
 }
 
-.quiz-visual[data-answered] .quiz-flip {
+.quiz-options[data-answered] .quiz-flip {
   rotate: x 180deg;
 }
 
-/* The text starts past the hole in the corner. */
+/* Both faces: the text starts past the hole in the corner, the mark sits at the end. */
 .quiz-front,
 .quiz-back {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 3cqi;
   padding-block: 3cqi;
   padding-inline-start: 7cqi;
 }
 
-/* The label spans 80% of the board. */
+/* One stretched row, so the label has a box to centre its capitals in. */
+.quiz-front {
+  grid-template-rows: minmax(0, 1fr);
+  align-content: stretch;
+}
+
 .quiz-label {
-  inline-size: 80%;
   block-size: 100%;
   min-block-size: 0;
   --name-align: center;
 }
 
 /* Backs: the right one is fluor; the others step back toward the ground. */
-.quiz-back {
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 3cqi;
-}
-
 .quiz-back-other {
   --placard-bg: color-mix(in oklch, var(--color-bg) 80%, var(--vinyl-cream));
   --placard-fg: var(--vinyl-cream);
@@ -116,6 +137,15 @@
   stroke-linejoin: round;
 }
 
+/* The radio's dot: in while the option is pointed at, focused or pressed. */
+.quiz-ring-dot {
+  fill: currentColor;
+  stroke: none;
+  transform-box: fill-box;
+  transform-origin: center;
+  scale: 0;
+}
+
 .quiz-shadow {
   position: absolute;
   inset: 0;
@@ -124,7 +154,56 @@
   opacity: 0;
 }
 
+/* ── The radios: one button over each placard ────────────────────── */
+
+.quiz-button {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--story-radius-board);
+  background: transparent;
+  cursor: pointer;
+}
+
+.quiz-button[aria-disabled] {
+  cursor: default;
+}
+
+.quiz-option:has(.quiz-button:not([aria-disabled]):is(:focus-visible, :active)) .quiz-ring-dot {
+  scale: 1;
+}
+
+.quiz-option:has(.quiz-button:not([aria-disabled]):active) .quiz-lift {
+  scale: var(--scale-medium);
+}
+
+/* Pointed at, an option comes off its holder a little. */
+@media (hover: hover) and (pointer: fine) {
+  .quiz-option:has(.quiz-button:not([aria-disabled]):hover) {
+    .quiz-ring-dot {
+      scale: 1;
+    }
+
+    .quiz-lift {
+      translate: 0 -0.5cqb;
+    }
+
+    .quiz-shadow {
+      opacity: 1;
+    }
+  }
+}
+
 /* ── Verdict: a board of its own, clear of the livery under it ───── */
+
+.quiz-verdict {
+  flex: none;
+  block-size: 12cqi;
+  margin-block-start: 2.5cqb;
+}
 
 .quiz-verdict-board {
   display: inline-flex;
@@ -165,23 +244,6 @@
   text-overflow: ellipsis;
 }
 
-/* ── Controls: the radios sit over the placards ──────────────────── */
-
-.quiz-button {
-  display: block;
-  inline-size: 100%;
-  block-size: 100%;
-  padding: 0;
-  border: 0;
-  border-radius: var(--story-radius-board);
-  background: transparent;
-  cursor: pointer;
-}
-
-.quiz-button[aria-disabled] {
-  cursor: default;
-}
-
 @keyframes quiz-lift {
   12%,
   80% {
@@ -197,16 +259,30 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .quiz-lift {
+    transition:
+      translate var(--duration-quick) var(--ease-out),
+      scale var(--duration-micro) var(--ease-out);
+  }
+
+  .quiz-shadow {
+    transition: opacity var(--duration-quick) var(--ease-out);
+  }
+
+  .quiz-ring-dot {
+    transition: scale var(--duration-quick) var(--ease-bounce);
+  }
+
   /* The chosen board lifts; 0.4 s later the three turn, 0.18 s apart. */
   .quiz-flip {
     transition: rotate var(--duration-flip) var(--ease-in-out) calc(0.4s + var(--i) * 0.18s);
   }
 
-  .quiz-lift[data-chosen] {
+  .quiz-option[data-chosen] .quiz-lift {
     animation: quiz-lift 1.5s var(--ease-in-out);
   }
 
-  .quiz-shadow[data-chosen] {
+  .quiz-option[data-chosen] .quiz-shadow {
     animation: quiz-shadow 1.5s var(--ease-in-out);
   }
 

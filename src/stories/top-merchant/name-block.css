@@ -11,3 +11,14 @@
   min-inline-size: 0;
   clip-path: inset(-4cqi 0 0 0);
 }
+
+/*
+ * Without `text-box` trimming a line keeps the room over its capitals that
+ * Anybody's metrics leave under them (0.12em less above than below), so a
+ * centred name would sit high. The first line makes up the difference.
+ */
+@supports not (text-box: trim-both cap alphabetic) {
+  .name-block .kit-fit-line:first-of-type {
+    padding-block-start: 0.12em;
+  }
+}

@@ -6,11 +6,8 @@ export const RANK = 'N.º 1'
 export const HINT = 'Tocá el rótulo'
 export const FLIP_LABEL = 'Dar vuelta al rótulo'
 
-/**
- * The card, in % of the frame. The storyboard ends it at x 90, where the
- * `rail` livery begins; it ends at 88 so the board and the bands do not touch.
- */
-export const CARD = { x: 10, to: 88, y: 24, h: 38 } as const
+/** The card, its lines and the hint, in % of the frame: everything ends at x 86, clear of the `rail` livery. */
+export const CARD = { x: 6, to: 86, y: 22, h: 38, lines: [64, 72], hint: 78 } as const
 
 export function teaser(data: WrappedData): string {
   return `Compraste en ${formatCount(data.totals.merchants)} comercios. Uno se llevó la mayor tajada.`
@@ -39,8 +36,14 @@ export function tag(merchant: MerchantStat): [count: string, dates: string] {
   return [purchases(merchant.count), merchant.first === merchant.last ? formatLongDate(merchant.first) : dateRange(merchant.first, merchant.last)]
 }
 
+/** What lands on the card's back before it turns: enough to guess the name from. */
+export function clues(data: WrappedData, merchant: MerchantStat): string[] {
+  const label = categoryLabel(data, merchant)
+  return [purchases(merchant.count), `casi siempre un ${formatWeekday(merchant.favouriteWeekday)}`, ...(label ? [label] : [])]
+}
+
 export function lines(merchant: MerchantStat): [string, string] {
-  return [`${formatPercent(merchant.share)} de todo lo que gastaste.`, `Casi siempre un ${formatWeekday(merchant.favouriteWeekday)}.`]
+  return [`Donde más plata dejaste: ${formatPercent(merchant.share)} de todo lo que gastaste.`, `Casi siempre un ${formatWeekday(merchant.favouriteWeekday)}.`]
 }
 
 /** The second face, as what each line says and its value. */
@@ -55,6 +58,6 @@ export function details(data: WrappedData, merchant: MerchantStat): [label: stri
 export function describe(data: WrappedData): string {
   const merchant = topMerchant(data)
   if (!merchant) return ''
-  const [share, weekday] = lines(merchant)
-  return `Tu comercio número uno fue ${merchant.name}: ${formatColones(merchant.total.totalCrc)} en ${purchases(merchant.count)}, ${share.replace(/\.$/, '')}. ${weekday}`
+  const [, weekday] = lines(merchant)
+  return `Tu comercio número uno fue ${merchant.name}: ${formatColones(merchant.total.totalCrc)} en ${purchases(merchant.count)}, ${formatPercent(merchant.share)} de todo lo que gastaste. ${weekday}`
 }
