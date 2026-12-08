@@ -289,3 +289,28 @@ export const bankNewGeneration: TextLine[] = bankStatement(
   ],
   true,
 )
+
+/** Payroll from other employers and SINPE Móvil memos padded by other banks. */
+export const bankOtherBanks: TextLine[] = bankStatement(
+  '31/MAR/26',
+  [
+    {
+      iban: 'CR07 0102 0000 9111 2223 30',
+      currency: 'COLONES',
+      summary: ['4', '70.00', '6', '3,870.00'],
+      rows: [
+        ['500000001', 'MAR/01', 'PLANILLA ACME DEMO S.A.', 'credit', '1,000.00'],
+        ['500000002', 'MAR/02', 'TEF DE:NÓMINA EMPRESA FICTICIA', 'credit', '2,000.00'],
+        ['500000003', 'MAR/03', 'Aguinaldo 2026', 'credit', '500.00'],
+        ['500000004', 'MAR/04', 'Pago de salarios Demo', 'credit', '300.00'],
+        ['500000005', 'MAR/05', 'SINPE MOVIL salario_de_mentira', 'credit', '50.00'],
+        ['500000006', 'MAR/06', 'DTR:Planilla_casa', 'debit', '40.00'],
+        ['500000007', 'MAR/07', 'SINPE_Móvil_Comida-60000000', 'credit', '20.00'],
+        ['500000008', 'MAR/08', 'SINPE MOVIL PIZZA_AMIGO-600000', 'debit', '15.00'],
+        ['500000009', 'MAR/09', 'SINPE MOVIL pan************', 'debit', '10.00'],
+        ['500000010', 'MAR/10', 'SINPE MOVIL Cena_amigos___', 'debit', '5.00'],
+      ],
+    },
+  ],
+  false,
+)

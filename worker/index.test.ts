@@ -78,8 +78,8 @@ const digest: Digest = {
   mostVisited: [{ name: 'Uber', count: 15 }],
   categories: [{ id: 'groceries', label: 'Súper', count: 8, share: 0.24 }],
   monthly: [
-    { month: '2026-01', spentCrc: 200000, topMerchant: 'Automercado', topCategory: 'groceries' },
-    { month: '2026-02', spentCrc: 300000, topMerchant: 'Uber', topCategory: 'transport' },
+    { month: '2026-01', spentCrc: 200000, topMerchant: 'Automercado', topCategory: 'groceries', merchants: ['Automercado', 'Café Rojo'], abroad: null },
+    { month: '2026-02', spentCrc: 300000, topMerchant: 'Uber', topCategory: 'transport', merchants: ['Uber'], abroad: 'Madrid, España' },
   ],
   busiestWeekday: 4,
   weekendShare: 0.3,
@@ -89,12 +89,12 @@ const digest: Digest = {
   subscriptions: ['Netflix'],
   travel: [],
   sinpe: null,
-  payrollCount: null,
+  salary: null,
 }
 
 const narrative = {
   persona: { title: 'Team súper', reason: 'Automercado fue tu segunda casa.' },
-  teasers: { cover: '¿Listo para ver tu año?', movements: 'Adiviná cuántas compras hiciste.' },
+  teasers: { cover: 'Agarrate, que viene tu año.', movements: 'Adiviná cuántas compras hiciste.' },
   eras: [
     { month: '2026-01', name: 'La era del súper' },
     { month: '2026-07', name: 'Un mes que no existe' },
@@ -260,7 +260,19 @@ describe('narrate', () => {
     expect(response.status).toBe(200)
     const body = (await response.json()) as { narrative: Narrative }
     expect(body.narrative.eras).toEqual({ '2026-01': 'La era del súper' })
-    expect(body.narrative.teasers.cover).toBe('¿Listo para ver tu año?')
-    expect(body.narrative.persona.title).toBe('Team súper')
+    expect(body.narrative.teasers.cover).toBe('Agarrate, que viene tu año.')
+    expect(body.narrative.persona?.title).toBe('Team súper')
+  })
+
+  it('answers 200 with a null forecast instead of failing the request', async () => {
+    const { env } = makeEnv()
+    const upstream = vi.fn(async () => completion({ ...narrative, forecast: 'El otro año, 300 viajes.' }))
+    vi.stubGlobal('fetch', upstream)
+    const response = await handle(post('/api/narrate', { digest, tone: 'roast' }), env, makeCtx().ctx)
+    expect(response.status).toBe(200)
+    const body = (await response.json()) as { narrative: Narrative }
+    expect(body.narrative.forecast).toBeNull()
+    expect(body.narrative.observations).toEqual(['Uber ya te conoce por nombre.'])
+    expect(upstream).toHaveBeenCalledTimes(1)
   })
 })

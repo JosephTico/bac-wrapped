@@ -1,6 +1,7 @@
 import type { MerchantInfo } from '../src/insights/types.ts'
 import type { ApiError, EnrichResponse, MerchantQuery, NarrateResponse } from '../src/ai/types.ts'
 import { ENRICH_SCHEMA, enrichMaxTokens, enrichMessages, merchantCacheKey, parseEnrichOutput } from './enrich.ts'
+import { buildDigestView } from './digest-view.ts'
 import { handleFx } from './fx.ts'
 import { NARRATE_MAX_TOKENS, NARRATE_SCHEMA, narrateMessages, parseNarrateOutput } from './narrate.ts'
 import { complete, UpstreamError } from './openrouter.ts'
@@ -54,19 +55,20 @@ async function handleApi(request: Request, env: Env, ctx: ExecutionContext, url:
     return json({ merchants: result } satisfies EnrichResponse)
   }
   const { digest, tone } = parseNarrateRequest(await readJson(request, LIMITS.narrateBodyBytes))
+  const view = buildDigestView(digest)
   const narrative = await generate(
     env.OPENROUTER_API_KEY,
     'narrate',
     models.narrate,
     (choice) => ({
       choice,
-      messages: narrateMessages(digest, tone),
+      messages: narrateMessages(digest, tone, view),
       schemaName: 'narrative',
       schema: NARRATE_SCHEMA,
       maxTokens: NARRATE_MAX_TOKENS,
       timeoutMs: NARRATE_TIMEOUT_MS,
     }),
-    (output) => parseNarrateOutput(output, digest),
+    (output) => parseNarrateOutput(output, digest, view),
   )
   return json({ narrative } satisfies NarrateResponse)
 }

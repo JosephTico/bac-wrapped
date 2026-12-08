@@ -20,6 +20,7 @@ export const LIMITS = {
   mostVisited: 10,
   categories: CATEGORY_IDS.length,
   monthly: 24,
+  monthMerchants: 3,
   bigNightPlaces: 10,
   subscriptions: 30,
   travel: 30,
@@ -158,6 +159,10 @@ function parseDigest(value: unknown): Digest {
         spentCrc: amount(m.spentCrc, `${at}.spentCrc`),
         topMerchant: m.topMerchant === null ? null : text(m.topMerchant, LIMITS.nameLength, `${at}.topMerchant`),
         topCategory: m.topCategory === null ? null : category(m.topCategory, `${at}.topCategory`),
+        merchants: list(m.merchants, LIMITS.monthMerchants, `${at}.merchants`).map((name, j) =>
+          text(name, LIMITS.nameLength, `${at}.merchants[${j}]`),
+        ),
+        abroad: m.abroad === null ? null : text(m.abroad, LIMITS.nameLength, `${at}.abroad`),
       }
     }),
     busiestWeekday: d.busiestWeekday === null ? null : int(d.busiestWeekday, 0, 6, 'busiestWeekday'),
@@ -176,7 +181,7 @@ function parseDigest(value: unknown): Digest {
       }
     }),
     sinpe: d.sinpe === null ? null : sinpe(d.sinpe),
-    payrollCount: d.payrollCount === null ? null : int(d.payrollCount, 0, 400, 'payrollCount'),
+    salary: d.salary === null ? null : salary(d.salary),
   }
 }
 
@@ -208,6 +213,16 @@ function sinpe(value: unknown): NonNullable<Digest['sinpe']> {
     received: amount(s.received, 'sinpe.received'),
     blankShare: ratio(s.blankShare, 'sinpe.blankShare'),
     memos: list(s.memos, LIMITS.memos, 'sinpe.memos').map((item, i) => text(item, LIMITS.memoLength, `sinpe.memos[${i}]`)),
+  }
+}
+
+function salary(value: unknown): NonNullable<Digest['salary']> {
+  const s = object(value, 'salary')
+  if (typeof s.raise !== 'boolean') throw new BadRequest('salary.raise must be a boolean')
+  return {
+    paydays: int(s.paydays, 0, 400, 'salary.paydays'),
+    raise: s.raise,
+    withheldShare: s.withheldShare === null ? null : ratio(s.withheldShare, 'salary.withheldShare'),
   }
 }
 

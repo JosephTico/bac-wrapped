@@ -9,6 +9,7 @@
 import { enrichMerchants, narrate } from '../ai/client'
 import type { Tone } from '../ai/types'
 import type { ParsedStatement } from '../domain/types'
+import { loadRates } from '../fx/rates'
 import { buildDigest, buildWrapped, listUnknownMerchants, sanitizeNarrative } from '../insights'
 import type { MerchantInfo, WrappedData } from '../insights/types'
 import { mergeStatements } from '../parser'
@@ -34,6 +35,10 @@ export async function buildFromStatements(
   const set = mergeStatements(statements)
   if (set.transactions.length === 0) return null
 
+  // Starts with the merchant step and runs with or without AI: every dollar amount needs its day's rate.
+  const dates = set.transactions.map((tx) => tx.date).sort()
+  const rates = loadRates(dates[0], dates.at(-1)!)
+
   dispatch({ type: 'step', step: 'merchants' })
   let aiAnswers = options.ai
   let merchants: MerchantInfo[] | undefined
@@ -53,7 +58,7 @@ export async function buildFromStatements(
 
   // Lets the step just dispatched reach the screen before the synchronous build.
   await new Promise((resolve) => setTimeout(resolve))
-  let wrapped = buildWrapped(set, { merchants })
+  let wrapped = buildWrapped(set, { merchants, rates: await rates })
 
   // After a failed first call the screen has already said the copy is the built-in one.
   if (aiAnswers) {

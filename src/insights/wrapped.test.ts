@@ -108,6 +108,10 @@ describe('buildWrapped on a full data set', () => {
       ['2026-02', 5, 62000, 'La Parrilla Feliz', 'restaurants'],
       ['2026-03', 4, 56250, 'Más x Menos', 'groceries'],
     ])
+    for (const month of data.months!.list) {
+      expect(month.topMerchants[0]).toBe(month.topMerchant)
+      expect(month.topMerchants.length).toBeLessThanOrEqual(3)
+    }
     expect(data.months!.peak).toBe('2026-02')
     // January starts on the 5th, so only February and March compete.
     expect(data.months!.quietest).toBe('2026-03')
@@ -118,7 +122,7 @@ describe('buildWrapped on a full data set', () => {
     expect(data.weekdays!.busiest).toBe(5)
     expect(data.weekdays!.weekendShare).toBe(0.5)
     // Paydays Jan 15–17 average 1 000; the other 83 days average 128 900 / 83.
-    expect(data.weekdays!.paydayMultiplier).toBe(0.64)
+    expect(data.salary!.paydayMultiplier).toBe(0.64)
   })
 
   it('finds the extremes and streaks', () => {
@@ -149,11 +153,10 @@ describe('buildWrapped on a full data set', () => {
     })
   })
 
-  it('counts in-person purchases abroad as travel', () => {
-    expect(data.travel).toEqual({
-      places: [{ city: 'Lima', country: 'PE', count: 1, total: { crc: 0, usd: 8, totalCrc: 4000 }, first: '2026-02-20' }],
-      countries: 1,
-    })
+  it('ignores a place abroad with a single purchase', () => {
+    // One charge in Medellín is more likely an online merchant read as in-person than a trip.
+    expect(data.travel).toBeNull()
+    expect(data.months!.list.every((m) => m.abroad === null)).toBe(true)
   })
 
   it('splits spend by card', () => {
@@ -201,16 +204,7 @@ describe('buildWrapped on a full data set', () => {
         { detail: 'Pizza viernes', amount: 5000, direction: 'out', date: '2026-01-16' },
       ],
       blankShare: 0.2,
-    })
-  })
-
-  it('leaves internal transfers and card payments out of cashflow', () => {
-    expect(data.cashflow).toEqual({
-      in: { crc: 520050, usd: 0, totalCrc: 520050 },
-      out: { crc: 74000, usd: 0, totalCrc: 74000 },
-      payroll: { count: 1, total: { crc: 500000, usd: 0, totalCrc: 500000 } },
-      withdrawals: { count: 1, total: { crc: 20000, usd: 0, totalCrc: 20000 } },
-      cardPayments: { count: 1, total: { crc: 60000, usd: 0, totalCrc: 60000 } },
+      cashWithdrawals: 1,
     })
   })
 
@@ -242,10 +236,11 @@ describe('buildWrapped edge cases', () => {
       ),
     )
     expect(data.sinpe).toBeNull()
-    expect(data.cashflow).toBeNull()
+    expect(data.people).toBeNull()
+    expect(data.salary).toBeNull()
+    expect(data.deductions).toBeNull()
     expect(data.bankCosts).toBeNull()
     expect(data.cards).toBeNull()
-    expect(data.weekdays!.paydayMultiplier).toBeNull()
     expect(data.categories!.map((c) => c.id)).toEqual(['groceries', 'delivery'])
     expect(data.quiz).toBeNull()
     expect(data.persona.title).toBe('Team delivery')
@@ -268,7 +263,8 @@ describe('buildWrapped edge cases', () => {
     }
     expect(data.totals).toMatchObject({ purchases: 0, merchants: 0, spent: { crc: 0, usd: 0, totalCrc: 0 }, averageTicketCrc: 0 })
     expect(data.sinpe!.sent).toEqual({ count: 2, totalCrc: 10000 })
-    expect(data.cashflow!.payroll!.count).toBe(1)
+    expect(data.salary!.paydays).toBe(1)
+    expect(data.salary!.paydayMultiplier).toBeNull()
     expect(data.persona.title).toBe('SINPE en las venas')
     expect(data.persona.reason).toContain('Mandaste 2 SINPE Móvil')
   })
@@ -301,9 +297,8 @@ describe('buildWrapped edge cases', () => {
     expect(atRate.crcPerUsd).toBe(520)
     expect(atRate.totals.spent).toEqual({ crc: 0, usd: 55, totalCrc: 28600 })
     expect(atRate.totals.averageTicketCrc).toBe(14300)
-    expect(atRate.travel!.places).toEqual([
-      { city: 'Nueva York', country: 'US', count: 1, total: { crc: 0, usd: 40, totalCrc: 20800 }, first: '2026-09-02' },
-    ])
+    // A single purchase abroad does not make a trip.
+    expect(atRate.travel).toBeNull()
   })
 
   it('describes only the calendar year with the most transactions', () => {
@@ -365,12 +360,14 @@ describe('travel per purchase', () => {
       ),
     )
     expect(data.travel).toEqual({
-      places: [
-        { city: null, country: 'MX', count: 2, total: { crc: 0, usd: 16, totalCrc: 8000 }, first: '2026-06-10' },
-        { city: null, country: 'ES', count: 1, total: { crc: 0, usd: 20, totalCrc: 10000 }, first: '2026-07-01' },
-      ],
-      countries: 2,
+      places: [{ city: null, country: 'MX', count: 2, total: { crc: 0, usd: 16, totalCrc: 8000 }, first: '2026-06-10' }],
+      countries: 1,
     })
+    expect(data.months!.list.map((m) => [m.month, m.abroad])).toEqual([
+      ['2026-05', null],
+      ['2026-06', { city: null, country: 'MX' }],
+      ['2026-07', null],
+    ])
     expect(data.merchants!.bySpend.find((m) => m.key === 'UBER')!.count).toBe(6)
   })
 })
@@ -400,3 +397,38 @@ describe('subscription detection', () => {
     ])
   })
 })
+
+describe('dollar conversion', () => {
+  const rows = [
+    purchase('2026-03-02', 'NETFLIX.COM', 10, { currency: 'USD', place: 'LOS GATOS' }),
+    // A Saturday: no rate that day, so Friday's applies.
+    purchase('2026-03-07', 'SPOTIFY P1A2B3C4D5 684488', 30, { currency: 'USD', place: 'STOCKHOLM' }),
+    purchase('2026-03-09', 'TIENDA UNO_ SAN', 1000),
+    bankRow('2026-03-09', 100, { accountId: BANK_USD.id, currency: 'USD', kind: 'fee', description: 'COMISION' }),
+  ]
+  const rates = { '2026-03-02': 510, '2026-03-06': 520, '2026-03-09': 530 }
+
+  it('converts each dollar amount at the BCCR rate of its own day', () => {
+    const data = buildWrapped(statementSet([CARD_A, BANK_USD], rows), { rates })
+    expect(data.fx).toBe('bccr')
+    // 10 × 510 + 30 × 520 = 20 700 for 40 dollars.
+    expect(data.crcPerUsd).toBe(517.5)
+    expect(data.totals.spent).toEqual({ crc: 1000, usd: 40, totalCrc: 21700 })
+    expect(data.bankCosts!.fees).toEqual({ crc: 0, usd: 100, totalCrc: 53000 })
+  })
+
+  it('falls back to the fixed rate for days no rate covers', () => {
+    const data = buildWrapped(statementSet([CARD_A, BANK_USD], rows), { rates: { '2026-03-05': 520 } })
+    expect(data.fx).toBe('fixed')
+    expect(data.crcPerUsd).toBe(500)
+    // 10 × 500 (no rate on or before March 2) + 30 × 520.
+    expect(data.totals.spent.totalCrc).toBe(1000 + 5000 + 15600)
+  })
+
+  it('uses the fixed rate without rates', () => {
+    const data = buildWrapped(statementSet([CARD_A, BANK_USD], rows), { crcPerUsd: 505 })
+    expect(data).toMatchObject({ fx: 'fixed', crcPerUsd: 505 })
+    expect(data.totals.spent.totalCrc).toBe(1000 + 40 * 505)
+  })
+})
+

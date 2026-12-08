@@ -9,6 +9,7 @@ const LIMITS = {
   mostVisited: 10,
   categories: 20,
   monthly: 24,
+  monthMerchants: 3,
   bigNightPlaces: 10,
   subscriptions: 30,
   travel: 30,
@@ -17,7 +18,7 @@ const LIMITS = {
   nameLength: 60,
   labelLength: 40,
   activeDays: 800,
-  payrollCount: 400,
+  paydays: 400,
   amount: 1e12,
 }
 
@@ -37,6 +38,13 @@ function clip(text: string, max: number): string {
 
 function names(list: string[], max: number): string[] {
   return list.map((name) => clip(name, LIMITS.nameLength)).filter(Boolean).slice(0, max)
+}
+
+const COUNTRY_NAMES = new Intl.DisplayNames(['es'], { type: 'region' })
+
+/** `ES` → `España`; the code itself when the runtime does not know it. */
+function countryName(code: string): string {
+  return COUNTRY_NAMES.of(code) ?? code
 }
 
 /**
@@ -74,10 +82,12 @@ export function buildDigest(data: WrappedData): Digest {
       spentCrc: thousands(m.spent.totalCrc),
       topMerchant: m.topMerchant ? clip(m.topMerchant, LIMITS.nameLength) || null : null,
       topCategory: m.topCategory,
+      merchants: names(m.topMerchants, LIMITS.monthMerchants),
+      abroad: m.abroad ? clip([m.abroad.city, countryName(m.abroad.country)].filter(Boolean).join(', '), LIMITS.nameLength) || null : null,
     })),
     busiestWeekday: data.weekdays?.busiest ?? null,
     weekendShare: data.weekdays ? hundredths(data.weekdays.weekendShare) : null,
-    paydayMultiplier: data.weekdays?.paydayMultiplier == null ? null : Math.round(data.weekdays.paydayMultiplier * 10) / 10,
+    paydayMultiplier: data.salary?.paydayMultiplier == null ? null : Math.round(data.salary.paydayMultiplier * 10) / 10,
     biggestPurchase:
       biggest && clip(biggest.merchant, LIMITS.nameLength)
         ? {
@@ -99,11 +109,41 @@ export function buildDigest(data: WrappedData): Digest {
           sent: data.sinpe.sent.count,
           received: data.sinpe.received.count,
           blankShare: hundredths(data.sinpe.blankShare),
-          memos: data.sinpe.memos.map((m) => clip(m.detail, LIMITS.memoLength)).filter(Boolean).slice(0, LIMITS.memos),
+          memos: data.sinpe.memos
+            // Real memos often end in a phone number: `Comida-60000000`.
+            .map((m) => clip(m.detail.replace(/\d{6,}/g, '').replace(/[\s\-_.,:;]+$/, ''), LIMITS.memoLength))
+            .filter((memo) => memo && !looksLikeName(memo, data.firstName))
+            .slice(0, LIMITS.memos),
         }
       : null,
-    payrollCount: data.cashflow?.payroll ? Math.min(data.cashflow.payroll.count, LIMITS.payrollCount) : null,
+    salary: data.salary
+      ? {
+          paydays: Math.min(data.salary.paydays, LIMITS.paydays),
+          raise: data.salary.raise !== null,
+          withheldShare: data.deductions ? hundredths(data.deductions.share) : null,
+        }
+      : null,
   }
+}
+
+/** A word that reads as part of a name: `Maria`, `SOLIS`, `O'Neil`, an initial `F.`. */
+const NAME_WORD = /^(?:\p{Lu}[\p{Ll}'’]+|\p{Lu}{2,}|\p{Lu}\.?)$/u
+const NAME_CONNECTOR = /^(?:de|del|la|las|los|y)$/
+
+function fold(text: string): string {
+  return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+}
+
+/**
+ * True for a memo that may be a person's name, which must not leave the
+ * device: two to four capitalised or all-caps words (`Maria Fernanda Solis`,
+ * and by design `ENTRADAS CONCIERTO`), or any memo naming the holder.
+ */
+function looksLikeName(memo: string, firstName: string | null): boolean {
+  const words = memo.split(/[\s_]+/).filter(Boolean)
+  if (firstName && words.some((word) => fold(word.replace(/[^\p{L}]/gu, '')) === fold(firstName))) return true
+  const named = words.filter((word) => !NAME_CONNECTOR.test(word))
+  return named.length >= 2 && named.length <= 4 && named.every((word) => NAME_WORD.test(word))
 }
 
 /** A number as it may appear in copy: `1 250 000`, `1.250.000`, `1,250,000`, `23`, `1,5`. */
@@ -154,16 +194,19 @@ function allowedNumbers(digest: Digest): Set<number> {
 
 /**
  * Keep only copy whose every number is in the digest: drops teasers, eras,
- * observations and a forecast that cite anything else, eras for months the
- * digest does not list, trims every string and keeps at most five observations.
+ * observations, the persona and the forecast when they cite anything else,
+ * eras for months the digest does not list, trims every string and keeps at
+ * most five observations. A dropped persona or forecast becomes null.
  */
 export function sanitizeNarrative(narrative: Narrative, digest: Digest): Narrative {
   const allowed = allowedNumbers(digest)
   const grounded = (text: string) => readNumbers(text).every((readings) => readings.some((n) => allowed.has(n)))
-  const clean = (text: string | undefined) => {
+  const clean = (text: string | null | undefined) => {
     const trimmed = text?.trim() ?? ''
     return trimmed && grounded(trimmed) ? trimmed : ''
   }
+  const title = clean(narrative.persona?.title)
+  const reason = clean(narrative.persona?.reason)
 
   const teasers: Narrative['teasers'] = {}
   for (const [id, text] of Object.entries(narrative.teasers) as [keyof Narrative['teasers'], string | undefined][]) {
@@ -177,10 +220,10 @@ export function sanitizeNarrative(narrative: Narrative, digest: Digest): Narrati
     if (kept && months.has(month)) eras[month] = kept
   }
   return {
-    persona: { title: narrative.persona.title.trim(), reason: narrative.persona.reason.trim() },
+    persona: title && reason ? { title, reason } : null,
     teasers,
     eras,
     observations: narrative.observations.map(clean).filter(Boolean).slice(0, OBSERVATIONS_MAX),
-    forecast: clean(narrative.forecast),
+    forecast: clean(narrative.forecast) || null,
   }
 }

@@ -97,7 +97,7 @@ export function parseBankLines(lines: TextLine[], fileName: string): ParsedState
       accountId: block.account.id,
       date: isoDate(year, month, Number(date[2])),
       description,
-      ...describe(description),
+      ...describe(description, direction),
       currency: block.account.currency,
       amount: fromCents(cents),
       direction,
@@ -145,19 +145,34 @@ function freeText(raw: string): string | undefined {
 
 type Described = Pick<Transaction, 'kind' | 'detail' | 'counterpartyAccount'>
 
+/** Payroll words, matched upper-case without accents anywhere in a credit's concept. */
+const PAYROLL = /QUINCENA|SALARIO|PLANILLA|NOMINA|AGUINALDO/
+
 /** Maps a bank concept to its kind, free text and counterparty account. */
-function describe(description: string): Described {
+function describe(description: string, direction: Transaction['direction']): Described {
   const rule = RULES.find(([pattern]) => pattern.test(description))
-  if (!rule) return { kind: 'other', detail: freeText(description) }
-  const [pattern, kind, withText] = rule
+  const described = rule ? describePrefixed(description, rule) : { kind: 'other' as const, detail: freeText(description) }
+  // SINPE Móvil memos are typed by people ("salario", "quincena") and stay SINPE Móvil.
+  if (direction === 'out' || described.kind === 'sinpe-movil') return described
+  const plain = description.normalize('NFD').replace(/\p{M}/gu, '').toUpperCase()
+  if (!PAYROLL.test(plain)) return described
+  // Without a structural prefix the whole concept is the payroll label, not free text.
+  return described.kind === 'other' ? { kind: 'payroll' } : { ...described, kind: 'payroll' }
+}
+
+function describePrefixed(description: string, [pattern, kind, withText]: Rule): Described {
   const rest = description.replace(pattern, '')
   if (!withText) return { kind }
   if (/^\d{6,}$/.test(rest.trim())) return { kind, counterpartyAccount: rest.trim() }
-  return { kind, detail: freeText(rest) }
+  if (kind !== 'sinpe-movil') return { kind, detail: freeText(rest) }
+  // Some banks pad the memo with `*`/`_` runs or append `-<sender phone digits>`.
+  return { kind, detail: freeText(rest.replace(/[*_\s]+$/, '').replace(/-\d+$/, '')) }
 }
 
-/** `[prefix, kind, keeps free text]`; first match wins, so longer prefixes come first. */
-const RULES: [RegExp, TransactionKind, boolean][] = [
+type Rule = [prefix: RegExp, kind: TransactionKind, keepsFreeText: boolean]
+
+/** First match wins, so longer prefixes come first. */
+const RULES: Rule[] = [
   [/^SINPE MOVIL\s*/, 'sinpe-movil', true],
   [/^SINPE_Móvil_?/, 'sinpe-movil', true],
   [/^DTR SINPE\s*/, 'transfer', true],
@@ -168,7 +183,6 @@ const RULES: [RegExp, TransactionKind, boolean][] = [
   [/^SINPE-PIN\s*/, 'transfer', true],
   [/^CD SINPE\s*/, 'transfer', true],
   [/^PAGO:? (?=\d{4,6}\*+\d{4,5}$)/i, 'card-payment', false],
-  [/^(?:Salario|I Quincena|II Quincena)\b/, 'payroll', false],
   [/^COMISION\b/, 'fee', false],
   [/^INTERESES\b/, 'interest', false],
   [/^RET\. S\/TARJETA\b/, 'cash-withdrawal', false],

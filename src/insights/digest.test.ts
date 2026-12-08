@@ -32,8 +32,8 @@ describe('buildDigest', () => {
       { name: 'Netflix', category: 'streaming', count: 1, spentCrc: 8000 },
     ])
     expect(digest.monthly).toEqual([
-      { month: '2026-03', spentCrc: 21000, topMerchant: 'Uber Eats', topCategory: 'delivery' },
-      { month: '2026-04', spentCrc: 8000, topMerchant: 'Netflix', topCategory: 'streaming' },
+      { month: '2026-03', spentCrc: 21000, topMerchant: 'Uber Eats', topCategory: 'delivery', merchants: ['Uber Eats'], abroad: null },
+      { month: '2026-04', spentCrc: 8000, topMerchant: 'Netflix', topCategory: 'streaming', merchants: ['Netflix'], abroad: null },
     ])
     expect(digest.biggestPurchase).toEqual({ merchant: 'Uber Eats', amountCrc: 12000, month: '2026-03' })
   })
@@ -90,10 +90,43 @@ describe('sanitizeNarrative', () => {
   it('accepts thousands written as `mil` and the year after the digest', () => {
     expect(sanitizeNarrative({ ...narrative, forecast: 'Unos 29 mil en delivery' }, digest).forecast).toBe('Unos 29 mil en delivery')
     expect(clean.forecast).toBe('En 2027 vas a pedir más')
-    expect(sanitizeNarrative({ ...narrative, forecast: 'En 2031 todo cambia' }, digest).forecast).toBe('')
+    expect(sanitizeNarrative({ ...narrative, forecast: 'En 2031 todo cambia' }, digest).forecast).toBeNull()
   })
 
   it('trims the persona', () => {
     expect(clean.persona).toEqual({ title: 'Team delivery', reason: 'Pediste 2 veces.' })
+  })
+})
+
+describe('digest privacy', () => {
+  it('sends only SINPE memos that are not a name', () => {
+    const data = buildWrapped(
+      statementSet(
+        [BANK_CRC],
+        [
+          sinpe('2026-03-01', 1000, 'out', 'Maria Fernanda Solis'),
+          sinpe('2026-03-02', 1000, 'out', 'ENTRADAS CONCIERTO'),
+          sinpe('2026-03-03', 1000, 'out', 'Juan de la Cruz'),
+          sinpe('2026-03-04', 1000, 'in', 'Para Ana con cariño'),
+          sinpe('2026-03-05', 1000, 'out', 'pizza del viernes'),
+          sinpe('2026-03-06', 1000, 'out', 'Gallo pinto del domingo'),
+          sinpe('2026-03-07', 1000, 'out', 'Birra'),
+        ],
+        'ANA MORA SOLIS',
+      ),
+    )
+    expect(data.sinpe!.memos).toHaveLength(7)
+    expect(buildDigest(data).sinpe!.memos.sort()).toEqual(['Birra', 'Gallo pinto del domingo', 'pizza del viernes'])
+  })
+})
+
+describe('sanitizeNarrative nullable fields', () => {
+  const digest = buildDigest(data())
+  const base: Narrative = { persona: null, teasers: {}, eras: {}, observations: [], forecast: null }
+
+  it('nulls a persona that cites an unknown number or is empty', () => {
+    expect(sanitizeNarrative({ ...base, persona: { title: 'Team delivery', reason: 'Pediste 40 veces.' } }, digest).persona).toBeNull()
+    expect(sanitizeNarrative({ ...base, persona: { title: '  ', reason: 'Pediste 2 veces.' } }, digest).persona).toBeNull()
+    expect(sanitizeNarrative(base, digest)).toEqual(base)
   })
 })

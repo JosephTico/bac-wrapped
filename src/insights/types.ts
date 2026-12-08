@@ -167,7 +167,14 @@ export interface MonthStat {
   spent: DualMoney
   /** Display name of the merchant with the highest spend in the month. */
   topMerchant: string | null
+  /** Up to three display names by spend; the first equals `topMerchant`. */
+  topMerchants: string[]
   topCategory: CategoryId | null
+  /**
+   * The place outside Costa Rica with the most in-person purchases in the
+   * month, among the places `TravelInsight` lists; null when none.
+   */
+  abroad: { city: string | null; country: string } | null
 }
 
 export interface MonthsInsight {
@@ -185,11 +192,6 @@ export interface WeekdayInsight {
   busiest: Weekday
   /** Fraction of purchases made on Saturday or Sunday, 0–1. */
   weekendShare: number
-  /**
-   * Mean daily card spend in the three days after a payroll credit divided by
-   * the mean on every other day. Null without payroll credits or card purchases.
-   */
-  paydayMultiplier: number | null
 }
 
 export interface PurchaseHighlight {
@@ -260,18 +262,79 @@ export interface SinpeInsight {
   memos: { detail: string; amount: number; direction: 'out' | 'in'; date: string }[]
   /** Fraction of SINPE Móvil rows that carried no description, 0–1. */
   blankShare: number
+  /** ATM and cardless cash withdrawals in the year, counted. */
+  cashWithdrawals: number
 }
 
-export interface CashflowInsight {
-  /** Bank account money in and out, excluding transfers between the holder's own accounts. */
-  in: DualMoney
-  out: DualMoney
-  /** Payroll credits: how many and how much. Null when none were found. */
-  payroll: { count: number; total: DualMoney } | null
-  /** Cash withdrawals, counted and summed. */
-  withdrawals: { count: number; total: DualMoney }
-  /** Payments sent from bank accounts to credit cards. */
-  cardPayments: { count: number; total: DualMoney }
+/**
+ * The people and accounts behind the bank transfers. Names are other
+ * people's: they stay on the device and never enter the digest.
+ */
+export interface PeopleInsight {
+  /**
+   * Who sent money, as the statement names them (`TEF DE:`, `SINPE-PIN DE:`,
+   * `CD SINPE`), in title case, most money first, up to five. The holder's
+   * own name and the loaded accounts are left out.
+   */
+  senders: { name: string; count: number; total: DualMoney }[]
+  /**
+   * Accounts money was sent to, most money first, up to three. Statements
+   * print only the account number of an outgoing transfer, so `label` is its
+   * masked tail: `···8191`. The loaded accounts are left out.
+   */
+  destinations: { label: string; count: number; total: DualMoney }[]
+  /**
+   * The day with the most incoming SINPE Móvil, when it had at least three:
+   * the day the holder collected from a group. `memos` are that day's
+   * descriptions, blanks dropped.
+   */
+  collection: { date: string; count: number; totalCrc: number; memos: string[] } | null
+}
+
+export interface SalaryInsight {
+  /** Payroll credits in the year, aguinaldo and FCL excluded. */
+  paydays: number
+  /** Net pay that reached the accounts on those paydays. */
+  total: DualMoney
+  /** The usual net pay of one payday: the median payroll credit, in the currency most paydays used. */
+  typical: Money
+  /** The largest payroll credit. */
+  biggest: Money & { date: string }
+  /**
+   * The month from which net pay stayed at least 3 % above the months before
+   * it, and by how much (0.06 is 6 %). Null without one.
+   */
+  raise: { month: string; change: number } | null
+  /** A credit whose description says aguinaldo. */
+  aguinaldo: Money | null
+  /** A credit from the Fondo de Capitalización Laboral (`FCL` in the description). */
+  fcl: Money | null
+  /**
+   * Mean daily card spend on a payday and the two days after it, divided by
+   * the mean on every other day. Null without card purchases.
+   */
+  paydayMultiplier: number | null
+}
+
+/**
+ * What the employer withheld before the net pay arrived, estimated from the
+ * mean monthly net pay with the year's Caja worker rate and salary income-tax
+ * brackets. It assumes one salaried job, no tax credits and no other
+ * deductions, so it is always shown as an estimate.
+ */
+export interface DeductionsInsight {
+  /** Months of salary the estimate covers. */
+  months: number
+  /** Estimated gross salary over those months. */
+  grossCrc: number
+  /** Worker contribution to the Caja (CCSS and Banco Popular). */
+  cajaCrc: number
+  /** Income tax withheld on the salary. */
+  rentaCrc: number
+  /** `(cajaCrc + rentaCrc) / grossCrc`, 0–1. */
+  share: number
+  /** Social charges the employer paid on top of the gross. */
+  employerCrc: number
 }
 
 export interface BankCostsInsight {
@@ -318,15 +381,16 @@ export interface Quiz {
  * digest.
  */
 export interface Narrative {
-  persona: Persona
+  /** Null when the model's persona failed a check; the local `persona` is used. */
+  persona: Persona | null
   /** One teaser line per story, shown before that story's reveal. */
   teasers: Partial<Record<StoryId, string>>
   /** A nickname for each month with purchases, keyed `YYYY-MM`: `La era Concierto`. */
   eras: Record<string, string>
-  /** Three to five things a friend would tease the user about. */
+  /** Up to five things a friend would tease the user about. May be empty. */
   observations: string[]
-  /** A playful prediction for next year. */
-  forecast: string
+  /** A playful prediction for next year. Null when it failed a check. */
+  forecast: string | null
 }
 
 export interface WrappedData {
@@ -334,7 +398,13 @@ export interface WrappedData {
   year: number
   /** Holder's first name in title case, when a statement printed it. */
   firstName: string | null
-  /** Colones per US dollar used for every `totalCrc`. */
+  /**
+   * How dollars became colones in every `totalCrc`. `bccr`: each amount at
+   * the Banco Central reference sale rate of its own day. `fixed`: every
+   * amount at `crcPerUsd`, because no rates were available.
+   */
+  fx: 'bccr' | 'fixed'
+  /** Colones per US dollar. With `bccr` it is the spend-weighted mean of the rates applied. */
   crcPerUsd: number
   coverage: Coverage
   totals: Totals
@@ -358,7 +428,12 @@ export interface WrappedData {
 
   /** Sections below need bank account statements. */
   sinpe: SinpeInsight | null
-  cashflow: CashflowInsight | null
+  /** Null without a named sender or an outgoing transfer to another account. */
+  people: PeopleInsight | null
+  /** Null without payroll credits. */
+  salary: SalaryInsight | null
+  /** Null without payroll credits, or when the year has no tax table. */
+  deductions: DeductionsInsight | null
 
   /** Null when interest, fees and earned interest are all zero. */
   bankCosts: BankCostsInsight | null

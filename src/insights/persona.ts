@@ -76,8 +76,10 @@ const CATEGORY_PERSONAS: Partial<Record<CategoryId, { threshold: number; title: 
 const SINPE_PERSONA_SENDS = 60
 /** Foreign countries with in-person purchases that make the user a traveller. */
 const TRAVEL_PERSONA_COUNTRIES = 2
+/** Card spend on paydays, as a multiple of other days, that makes the payday persona. */
+const PAYDAY_PERSONA_MULTIPLIER = 2
 
-/** The local persona, from category shares and SINPE volume, quoting only the user's own numbers. */
+/** The local persona, from category shares, travel, payday spend and SINPE volume, quoting only the user's own numbers. */
 export function buildPersona(data: WrappedData): Persona {
   const candidates: Candidate[] = []
   for (const category of data.categories ?? []) {
@@ -90,6 +92,14 @@ export function buildPersona(data: WrappedData): Persona {
       title: 'Trotamundos',
       strength: data.travel.countries / TRAVEL_PERSONA_COUNTRIES,
       reason: `Usaste tu tarjeta en ${formatCount(data.travel.countries)} ${data.travel.countries === 1 ? 'país' : 'países'} fuera de Costa Rica.`,
+    })
+  }
+  const multiplier = data.salary?.paydayMultiplier
+  if (multiplier) {
+    candidates.push({
+      title: 'Quincena en llamas',
+      strength: multiplier / PAYDAY_PERSONA_MULTIPLIER,
+      reason: `El día de pago y los dos siguientes gastás ${new Intl.NumberFormat('es-CR', { maximumFractionDigits: 1 }).format(multiplier)} veces lo de un día normal.`,
     })
   }
   if (data.sinpe && data.sinpe.sent.count > 0) {

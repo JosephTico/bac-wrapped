@@ -5,7 +5,7 @@ import { describe, expect, test } from 'vitest'
 import type { ParsedStatement, Transaction } from '../domain/types'
 import { parseBankLines } from './bank'
 import { parseCardLines } from './card'
-import { bankNewGeneration, bankOldGeneration, cardNewGeneration, cardOldGeneration } from './fixtures'
+import { bankNewGeneration, bankOldGeneration, bankOtherBanks, cardNewGeneration, cardOldGeneration } from './fixtures'
 import { mergeStatements, parseStatement } from './index'
 
 const pick = (transaction: Transaction) => {
@@ -99,6 +99,23 @@ describe('bank account statements', () => {
       ['2026-01-22', 'CD SINPE BANCO EJEMPLO S.A.', 'transfer', 'out', 100, 'BANCO EJEMPLO S.A.', undefined],
       ['2026-01-30', 'INTERESES', 'interest', 'in', 0.15, undefined, undefined],
       ['2026-01-30', 'II Quincena Enero 2026', 'payroll', 'in', 1000, undefined, undefined],
+    ])
+    expectReconciled(statement)
+  })
+
+  test('payroll from any employer on credits only, never SINPE Móvil; SINPE memos lose phone digits and padding', () => {
+    const statement = parseBankLines(bankOtherBanks, 'otros.pdf')
+    expect(statement.transactions.map((row) => [row.description, row.kind, row.direction, row.detail])).toEqual([
+      ['PLANILLA ACME DEMO S.A.', 'payroll', 'in', undefined],
+      ['TEF DE:NÓMINA EMPRESA FICTICIA', 'payroll', 'in', 'NÓMINA EMPRESA FICTICIA'],
+      ['Aguinaldo 2026', 'payroll', 'in', undefined],
+      ['Pago de salarios Demo', 'payroll', 'in', undefined],
+      ['SINPE MOVIL salario_de_mentira', 'sinpe-movil', 'in', 'salario de mentira'],
+      ['DTR:Planilla_casa', 'transfer', 'out', 'Planilla casa'],
+      ['SINPE_Móvil_Comida-60000000', 'sinpe-movil', 'in', 'Comida'],
+      ['SINPE MOVIL PIZZA_AMIGO-600000', 'sinpe-movil', 'out', 'PIZZA AMIGO'],
+      ['SINPE MOVIL pan************', 'sinpe-movil', 'out', 'pan'],
+      ['SINPE MOVIL Cena_amigos___', 'sinpe-movil', 'out', 'Cena amigos'],
     ])
     expectReconciled(statement)
   })

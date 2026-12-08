@@ -44,7 +44,15 @@ export interface Digest {
   topMerchants: { name: string; category: CategoryId; count: number; spentCrc: number }[]
   mostVisited: { name: string; count: number }[]
   categories: { id: CategoryId; label: string; count: number; share: number }[]
-  monthly: { month: string; spentCrc: number; topMerchant: string | null; topCategory: CategoryId | null }[]
+  /** `merchants`: up to three display names by spend. `abroad`: that month's trip as text, e.g. `Madrid, España`. */
+  monthly: {
+    month: string
+    spentCrc: number
+    topMerchant: string | null
+    topCategory: CategoryId | null
+    merchants: string[]
+    abroad: string | null
+  }[]
   busiestWeekday: number | null
   weekendShare: number | null
   paydayMultiplier: number | null
@@ -53,7 +61,8 @@ export interface Digest {
   subscriptions: string[]
   travel: { city: string | null; country: string }[]
   sinpe: { sent: number; received: number; blankShare: number; memos: string[] } | null
-  payrollCount: number | null
+  /** `raise`: net pay rose during the year. `withheldShare`: estimated share of gross pay withheld, 0–1. */
+  salary: { paydays: number; raise: boolean; withheldShare: number | null } | null
 }
 
 /** `POST /api/narrate`. */

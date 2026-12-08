@@ -2,14 +2,14 @@ import type { Account, StatementSet, Transaction } from '../domain/types'
 import { dayNumber, inDominantYear, isoFromDay, monthRange, weekdayOf } from './dates'
 import { CATEGORY_LABELS } from './labels'
 import { groupMerchants, isSpendRow, resolveMerchant } from './merchants'
-import { DEFAULT_CRC_PER_USD, addTo, emptySum, round2, toDual, type MoneySum } from './money'
+import { Converter, DEFAULT_CRC_PER_USD, addTo, emptySum, mergeInto, round2, toDual, type MoneySum } from './money'
+import { buildDeductions, buildPeople, buildSalary, classifyIncome } from './bank'
 import { buildPersona, buildQuiz } from './persona'
 import { guessPlace, looksOnline, titleCase } from './normalize'
 import type {
   BankCostsInsight,
   BigNightInsight,
   CardStat,
-  CashflowInsight,
   CategoryId,
   CategoryStat,
   Coverage,
@@ -33,11 +33,16 @@ import type {
 interface SpendRow {
   tx: Transaction
   merchant: MerchantInfo
+  /** Colones-equivalent at the rate of the row's own date; negative for refunds. */
   crc: number
 }
 
+/** Adds a spend row to a sum: purchases and taxes add, refunds subtract. */
+function addRow(sum: MoneySum, row: SpendRow): void {
+  addTo(sum, row.tx.currency, row.tx.kind === 'refund' ? -row.tx.amount : row.tx.amount, row.crc)
+}
+
 interface Context {
-  rate: number
   rows: SpendRow[]
   purchases: SpendRow[]
   spentCrc: number
@@ -55,15 +60,18 @@ const MAX_MEMOS = 12
 
 export function buildWrapped(
   loaded: StatementSet,
-  options: { merchants?: MerchantInfo[]; crcPerUsd?: number } = {},
+  options: { merchants?: MerchantInfo[]; crcPerUsd?: number; rates?: Record<string, number> } = {},
 ): WrappedData {
   const { year, set } = inDominantYear(loaded)
   const rate = options.crcPerUsd ?? DEFAULT_CRC_PER_USD
-  const toCrc = (tx: Transaction) => (tx.currency === 'CRC' ? tx.amount : tx.amount * rate)
+  const converter = new Converter(options.rates, rate)
+  const toCrc = (tx: Transaction) => converter.toCrc(tx)
   const accounts = new Map(set.accounts.map((account) => [account.id, account]))
   const isCard = (tx: Transaction) => (accounts.get(tx.accountId)?.kind ?? kindFromId(tx.accountId)) === 'credit-card'
 
   const coverage = buildCoverage(set)
+  // Every dollar amount is looked up once here, so `converter.kind` covers all of them.
+  for (const tx of set.transactions) if (tx.currency === 'USD') converter.rate(tx.date)
 
   const fromAi = new Map((options.merchants ?? []).map((info) => [info.key, info]))
   const groups = groupMerchants(set, rate)
@@ -80,8 +88,8 @@ export function buildWrapped(
   const purchases = rows.filter((row) => row.tx.kind === 'purchase')
 
   const spentSum = emptySum()
-  for (const row of rows) addTo(spentSum, row.tx.currency, row.tx.kind === 'refund' ? -row.tx.amount : row.tx.amount)
-  const spent = toDual(spentSum, rate)
+  for (const row of rows) addRow(spentSum, row)
+  const spent = toDual(spentSum)
   const coveredDays = dayNumber(coverage.to) - dayNumber(coverage.from) + 1
   const totals: Totals = {
     movements: set.transactions.length,
@@ -93,27 +101,27 @@ export function buildWrapped(
     averageTicketCrc: purchases.length ? round2(purchases.reduce((sum, row) => sum + row.crc, 0) / purchases.length) : 0,
   }
 
-  const context: Context = { rate, rows, purchases, spentCrc: spent.totalCrc, coverage }
+  const context: Context = { rows, purchases, spentCrc: spent.totalCrc, coverage }
   const hasPurchases = purchases.length > 0
   const bankRows = set.transactions.filter((tx) => !isCard(tx))
-  const payrollDates = bankRows.filter((tx) => tx.kind === 'payroll' && tx.direction === 'in').map((tx) => tx.date)
+  const income = classifyIncome(bankRows)
 
   const merchants = hasPurchases ? buildMerchants(context) : null
   const categories = hasPurchases ? buildCategories(context) : null
   const travel = hasPurchases ? buildTravel(context) : null
   const sinpe = buildSinpe(bankRows, toCrc, set)
-  const cashflow = buildCashflow(bankRows, set.accounts, rate)
 
   const data: WrappedData = {
     year,
     firstName: firstName(set),
-    crcPerUsd: rate,
+    fx: converter.kind,
+    crcPerUsd: converter.meanRate(coverage.to),
     coverage,
     totals,
     merchants,
     categories,
     months: hasPurchases ? buildMonths(context) : null,
-    weekdays: hasPurchases ? buildWeekdays(context, payrollDates) : null,
+    weekdays: hasPurchases ? buildWeekdays(context) : null,
     extremes: hasPurchases ? buildExtremes(context) : null,
     bigNight: hasPurchases ? buildBigNight(context) : null,
     subscriptions: hasPurchases ? buildSubscriptions(context) : null,
@@ -121,8 +129,10 @@ export function buildWrapped(
     cards: hasPurchases ? buildCards(context, set.accounts) : null,
     quiz: null,
     sinpe,
-    cashflow,
-    bankCosts: buildBankCosts(set.transactions, isCard, rate),
+    people: buildPeople(bankRows, set, toCrc),
+    salary: buildSalary(income, toCrc, (dates) => paydayMultiplier(context, dates)),
+    deductions: buildDeductions(income, toCrc, year),
+    bankCosts: buildBankCosts(set.transactions, isCard, toCrc),
     persona: { title: '', reason: '' },
     narrative: null,
   }
@@ -200,8 +210,8 @@ function buildMerchants(context: Context): MerchantsInsight {
     if (!purchases.length) continue
     const info = rows[0].merchant
     const sum = emptySum()
-    for (const row of rows) addTo(sum, row.tx.currency, row.tx.kind === 'refund' ? -row.tx.amount : row.tx.amount)
-    const total = toDual(sum, context.rate)
+    for (const row of rows) addRow(sum, row)
+    const total = toDual(sum)
     const weekdays = new Map<Weekday, number>()
     for (const row of purchases) bump(weekdays, weekdayOf(row.tx.date), 1)
     const biggest = purchases.reduce((a, b) => (b.crc > a.crc ? b : a))
@@ -250,7 +260,7 @@ function buildCategories(context: Context): CategoryStat[] {
       sums.set(id, sum)
       merchantSpend.set(id, new Map())
     }
-    addTo(sum, row.tx.currency, row.tx.kind === 'refund' ? -row.tx.amount : row.tx.amount)
+    addRow(sum, row)
     if (row.tx.kind === 'purchase') bump(counts, id, 1)
     bump(merchantSpend.get(id)!, row.merchant.name, row.crc)
   }
@@ -258,7 +268,7 @@ function buildCategories(context: Context): CategoryStat[] {
   for (const [id, sum] of sums) {
     const count = counts.get(id) ?? 0
     if (!count) continue
-    const total = toDual(sum, context.rate)
+    const total = toDual(sum)
     list.push({
       id,
       label: CATEGORY_LABELS[id],
@@ -272,24 +282,55 @@ function buildCategories(context: Context): CategoryStat[] {
 }
 
 function buildMonths(context: Context): MonthsInsight {
-  const months = new Map<string, { count: number; sum: MoneySum; merchants: Map<string, number>; categories: Map<CategoryId, number> }>()
+  // The same qualification as `buildTravel`, so a month's trip is always one the travel story lists.
+  const yearly = new Map<string, number>()
+  for (const row of context.rows) {
+    const place = row.tx.kind === 'purchase' ? placeAbroad(row) : null
+    if (place) bump(yearly, place.id, 1)
+  }
+  interface MonthSums {
+    count: number
+    sum: MoneySum
+    merchants: Map<string, number>
+    categories: Map<CategoryId, number>
+    abroad: Map<string, number>
+    places: Map<string, { city: string | null; country: string }>
+  }
+  const months = new Map<string, MonthSums>()
   for (const month of monthRange(context.coverage.from, context.coverage.to)) {
-    months.set(month, { count: 0, sum: emptySum(), merchants: new Map(), categories: new Map() })
+    months.set(month, { count: 0, sum: emptySum(), merchants: new Map(), categories: new Map(), abroad: new Map(), places: new Map() })
   }
   for (const row of context.rows) {
     const month = months.get(row.tx.date.slice(0, 7))!
-    if (row.tx.kind === 'purchase') month.count += 1
-    addTo(month.sum, row.tx.currency, row.tx.kind === 'refund' ? -row.tx.amount : row.tx.amount)
+    if (row.tx.kind === 'purchase') {
+      month.count += 1
+      const place = placeAbroad(row)
+      if (place && (yearly.get(place.id) ?? 0) >= TRAVEL_MIN_PURCHASES) {
+        bump(month.abroad, place.id, 1)
+        month.places.set(place.id, { city: place.city, country: place.country })
+      }
+    }
+    addRow(month.sum, row)
     bump(month.merchants, row.merchant.name, row.crc)
     bump(month.categories, row.merchant.category, row.crc)
   }
-  const list: MonthStat[] = [...months].map(([month, m]) => ({
-    month,
-    count: m.count,
-    spent: toDual(m.sum, context.rate),
-    topMerchant: m.count ? argMax(m.merchants) : null,
-    topCategory: m.count ? argMax(m.categories) : null,
-  }))
+  const list: MonthStat[] = [...months].map(([month, m]) => {
+    // A stable sort keeps insertion order on ties, so the first entry is `argMax`'s pick.
+    const ranked = m.count ? [...m.merchants].sort((a, b) => b[1] - a[1]) : []
+    const abroad = argMax(m.abroad)
+    return {
+      month,
+      count: m.count,
+      spent: toDual(m.sum),
+      topMerchant: ranked[0]?.[0] ?? null,
+      topMerchants: ranked
+        .slice(0, 3)
+        .filter(([, spent], index) => index === 0 || spent > 0)
+        .map(([name]) => name),
+      topCategory: m.count ? argMax(m.categories) : null,
+      abroad: abroad === null ? null : m.places.get(abroad)!,
+    }
+  })
   // A month the coverage only partly reaches (a card cut on the 6th) would win `quietest` by accident.
   const withPurchases = list.filter((m) => m.count > 0)
   const whole = withPurchases.filter((m) => isWholeMonth(m.month, context.coverage))
@@ -319,7 +360,7 @@ function dailySpend(context: Context): Map<number, number> {
   return days
 }
 
-function buildWeekdays(context: Context, payrollDates: string[]): WeekdayInsight {
+function buildWeekdays(context: Context): WeekdayInsight {
   const list = ([0, 1, 2, 3, 4, 5, 6] as Weekday[]).map((weekday) => ({ weekday, count: 0, spentCrc: 0 }))
   for (const row of context.rows) {
     const entry = list[weekdayOf(row.tx.date)]
@@ -329,11 +370,11 @@ function buildWeekdays(context: Context, payrollDates: string[]): WeekdayInsight
   for (const entry of list) entry.spentCrc = round2(entry.spentCrc)
   const busiest = list.reduce((a, b) => (b.count > a.count || (b.count === a.count && b.spentCrc > a.spentCrc) ? b : a)).weekday
   const weekendShare = (list[5].count + list[6].count) / context.purchases.length
-  return { list, busiest, weekendShare, paydayMultiplier: paydayMultiplier(context, payrollDates) }
+  return { list, busiest, weekendShare }
 }
 
 function paydayMultiplier(context: Context, payrollDates: string[]): number | null {
-  if (!payrollDates.length) return null
+  if (!payrollDates.length || !context.purchases.length) return null
   const first = dayNumber(context.coverage.from)
   const last = dayNumber(context.coverage.to)
   const paydays = new Set<number>()
@@ -457,22 +498,23 @@ function buildSubscriptions(context: Context): SubscriptionsInsight | null {
     const singleCharge = [...perMonth.values()].filter((count) => count === 1).length
     if (singleCharge < months * SUBSCRIPTION_SINGLE_CHARGE_SHARE) continue
     const sum = emptySum()
-    for (const row of rows) addTo(sum, row.tx.currency, row.tx.kind === 'refund' ? -row.tx.amount : row.tx.amount)
-    addTo(totalSum, 'CRC', sum.crc)
-    addTo(totalSum, 'USD', sum.usd)
+    for (const row of rows) addRow(sum, row)
+    mergeInto(totalSum, sum)
     const currency = billed[0].tx.currency
-    monthlyCrc += currency === 'CRC' ? typical : typical * context.rate
+    // A dollar price in colones at the rate of the latest charge.
+    const latest = billed.reduce((a, b) => (b.tx.date > a.tx.date ? b : a))
+    monthlyCrc += currency === 'CRC' ? typical : (typical * latest.crc) / latest.tx.amount
     list.push({
       merchant: rows[0].merchant.name,
       category: rows[0].merchant.category,
       typical: { amount: round2(typical), currency },
       months,
-      total: toDual(sum, context.rate),
+      total: toDual(sum),
     })
   }
   if (list.length < 2) return null
   list.sort((a, b) => b.total.totalCrc - a.total.totalCrc || cmp(a.merchant, b.merchant))
-  return { list, total: toDual(totalSum, context.rate), monthlyCrc: round2(monthlyCrc) }
+  return { list, total: toDual(totalSum), monthlyCrc: round2(monthlyCrc) }
 }
 
 /**
@@ -494,26 +536,33 @@ function wherePurchased(row: SpendRow): { country: string | null; city: string |
   return { country: merchant.country, city: merchant.city }
 }
 
+/** A single foreign charge is usually an online merchant read as in-person, so a place needs this many purchases to count as travel. */
+const TRAVEL_MIN_PURCHASES = 2
+
+function placeAbroad(row: SpendRow): { id: string; city: string | null; country: string } | null {
+  const where = wherePurchased(row)
+  if (!where?.country || where.country === 'CR') return null
+  return { id: `${where.country}|${where.city ?? ''}`, city: where.city, country: where.country }
+}
+
 function buildTravel(context: Context): TravelInsight | null {
   const places = new Map<string, { city: string | null; country: string; count: number; sum: MoneySum; first: string }>()
   for (const row of context.rows) {
-    const where = wherePurchased(row)
-    if (!where?.country || where.country === 'CR') continue
-    const { country, city } = where
-    const id = `${country}|${city ?? ''}`
-    let place = places.get(id)
+    const where = placeAbroad(row)
+    if (!where) continue
+    let place = places.get(where.id)
     if (!place) {
-      place = { city, country, count: 0, sum: emptySum(), first: row.tx.date }
-      places.set(id, place)
+      place = { city: where.city, country: where.country, count: 0, sum: emptySum(), first: row.tx.date }
+      places.set(where.id, place)
     }
     if (row.tx.kind === 'purchase') place.count += 1
     if (row.tx.date < place.first) place.first = row.tx.date
-    addTo(place.sum, row.tx.currency, row.tx.kind === 'refund' ? -row.tx.amount : row.tx.amount)
+    addRow(place.sum, row)
   }
   const list = [...places.values()]
-    .filter((place) => place.count > 0)
+    .filter((place) => place.count >= TRAVEL_MIN_PURCHASES)
     .sort((a, b) => cmp(a.first, b.first) || b.count - a.count)
-    .map(({ city, country, count, sum, first }) => ({ city, country, count, total: toDual(sum, context.rate), first }))
+    .map(({ city, country, count, sum, first }) => ({ city, country, count, total: toDual(sum), first }))
   if (!list.length) return null
   return { places: list, countries: new Set(list.map((place) => place.country)).size }
 }
@@ -528,10 +577,10 @@ function buildCards(context: Context, accounts: Account[]): CardStat[] | null {
     const sum = emptySum()
     const merchants = new Map<string, number>()
     for (const row of rows) {
-      addTo(sum, row.tx.currency, row.tx.kind === 'refund' ? -row.tx.amount : row.tx.amount)
+      addRow(sum, row)
       bump(merchants, row.merchant.name, row.crc)
     }
-    const total = toDual(sum, context.rate)
+    const total = toDual(sum)
     cards.push({
       accountId: account.id,
       label: account.label,
@@ -625,72 +674,28 @@ function buildSinpe(bankRows: Transaction[], toCrc: (tx: Transaction) => number,
     },
     memos,
     blankShare: blank / rows.length,
-  }
-}
-
-function accountDigits(value: string): string {
-  return value.replace(/\D/g, '').replace(/^0+/, '')
-}
-
-function buildCashflow(bankRows: Transaction[], accounts: Account[], rate: number): CashflowInsight | null {
-  if (!bankRows.length) return null
-  const own = new Set(accounts.flatMap((a) => (a.accountNumber ? [accountDigits(a.accountNumber)] : [])))
-  const isInternal = (tx: Transaction) =>
-    tx.kind === 'transfer' && !!tx.counterpartyAccount && own.has(accountDigits(tx.counterpartyAccount))
-
-  const inflow = emptySum()
-  const outflow = emptySum()
-  const payroll = emptySum()
-  const withdrawals = emptySum()
-  const cardPayments = emptySum()
-  let payrollCount = 0
-  let withdrawalCount = 0
-  let cardPaymentCount = 0
-  for (const tx of bankRows) {
-    if (tx.kind === 'card-payment') {
-      if (tx.direction === 'out') {
-        cardPaymentCount += 1
-        addTo(cardPayments, tx.currency, tx.amount)
-      }
-      continue
-    }
-    if (isInternal(tx)) continue
-    addTo(tx.direction === 'in' ? inflow : outflow, tx.currency, tx.amount)
-    if (tx.kind === 'payroll' && tx.direction === 'in') {
-      payrollCount += 1
-      addTo(payroll, tx.currency, tx.amount)
-    }
-    if (tx.kind === 'cash-withdrawal' && tx.direction === 'out') {
-      withdrawalCount += 1
-      addTo(withdrawals, tx.currency, tx.amount)
-    }
-  }
-  return {
-    in: toDual(inflow, rate),
-    out: toDual(outflow, rate),
-    payroll: payrollCount ? { count: payrollCount, total: toDual(payroll, rate) } : null,
-    withdrawals: { count: withdrawalCount, total: toDual(withdrawals, rate) },
-    cardPayments: { count: cardPaymentCount, total: toDual(cardPayments, rate) },
+    cashWithdrawals: bankRows.filter((tx) => tx.kind === 'cash-withdrawal' && tx.direction === 'out').length,
   }
 }
 
 function buildBankCosts(
   transactions: Transaction[],
   isCard: (tx: Transaction) => boolean,
-  rate: number,
+  toCrc: (tx: Transaction) => number,
 ): BankCostsInsight | null {
   const interest = emptySum()
   const fees = emptySum()
   const earned = emptySum()
+  const add = (sum: MoneySum, tx: Transaction, sign: number) => addTo(sum, tx.currency, sign * tx.amount, sign * toCrc(tx))
   for (const tx of transactions) {
     if (tx.kind === 'fee') {
-      addTo(fees, tx.currency, tx.direction === 'out' ? tx.amount : -tx.amount)
+      add(fees, tx, tx.direction === 'out' ? 1 : -1)
     } else if (tx.kind === 'interest') {
-      if (isCard(tx)) addTo(interest, tx.currency, tx.direction === 'out' ? tx.amount : -tx.amount)
-      else addTo(earned, tx.currency, tx.direction === 'in' ? tx.amount : -tx.amount)
+      if (isCard(tx)) add(interest, tx, tx.direction === 'out' ? 1 : -1)
+      else add(earned, tx, tx.direction === 'in' ? 1 : -1)
     }
   }
-  const costs = { interest: toDual(interest, rate), fees: toDual(fees, rate), interestEarned: toDual(earned, rate) }
+  const costs = { interest: toDual(interest), fees: toDual(fees), interestEarned: toDual(earned) }
   if (!costs.interest.totalCrc && !costs.fees.totalCrc && !costs.interestEarned.totalCrc) return null
   return costs
 }
