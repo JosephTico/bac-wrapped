@@ -1,6 +1,8 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "bac-wrapped",
+  "account_id": "f0948c0abf7bec3afd97e13215d31786",
+  "routes": [{ "pattern": "wrapped.josvar.com", "custom_domain": true }],
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
   "assets": {
@@ -30,9 +32,8 @@
     // Extra origins allowed to call /api/*, comma separated. The site's own origin is always allowed.
     "ALLOWED_ORIGINS": ""
   },
-  // Merchant results by hash of descriptors and place. The owner provisions the namespace
-  // (`wrangler kv namespace create MERCHANTS`) and adds its "id" here before deploying.
-  "kv_namespaces": [{ "binding": "MERCHANTS" }],
+  // Merchant results by hash of descriptors and place.
+  "kv_namespaces": [{ "binding": "MERCHANTS", "id": "32d4ff040ceb404cbd6abaf06cfea682" }],
   // Per client IP. `namespace_id` is any account-unique integer string; no resource to create.
   "ratelimits": [
     { "name": "ENRICH_LIMITER", "namespace_id": "4101", "simple": { "limit": 30, "period": 60 } },
