@@ -14,7 +14,7 @@ function makeEnv() {
       store.set(key, value)
     }),
   }
-  const env = { MERCHANTS: kv, ALLOWED_ORIGINS: 'http://localhost:5173', ASSETS: { fetch: vi.fn() } } as unknown as Env
+  const env = { FX_RATES: kv, ALLOWED_ORIGINS: 'http://localhost:5173', ASSETS: { fetch: vi.fn() } } as unknown as Env
   return { env, store, kv }
 }
 

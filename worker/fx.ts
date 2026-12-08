@@ -57,7 +57,7 @@ export async function handleFx(request: Request, env: Env, ctx: ExecutionContext
         added++
       }
     }
-    return added > 0 ? [env.MERCHANTS.put(`fx:${month}`, JSON.stringify(next))] : []
+    return added > 0 ? [env.FX_RATES.put(`fx:${month}`, JSON.stringify(next))] : []
   })
   if (writes.length > 0) ctx.waitUntil(Promise.all(writes))
 
@@ -82,7 +82,7 @@ function monthsBetween(from: string, to: string): string[] {
 }
 
 async function readMonth(env: Env, month: string): Promise<MonthRates> {
-  const value: unknown = await env.MERCHANTS.get(`fx:${month}`, 'json')
+  const value: unknown = await env.FX_RATES.get(`fx:${month}`, 'json')
   if (typeof value !== 'object' || value === null) return {}
   const result: MonthRates = {}
   for (const [day, rate] of Object.entries(value)) {

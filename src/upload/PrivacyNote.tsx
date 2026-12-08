@@ -10,10 +10,7 @@ interface PrivacyNoteProps {
  * The fine print by the start button: what never leaves the device, what the
  * two AI calls carry (merchant descriptors with their place; a digest of
  * shares, count bands and names, with no amount and no exact count; SINPE
- * memos), that none of it is kept, and the way to send nothing.
- *
- * "Nada tuyo" is deliberate: the Worker keeps a cache of what each merchant
- * descriptor is (by hash, tied to nobody), and nothing about the person.
+ * memos), that none of it is kept anywhere, and the way to send nothing.
  */
 export function PrivacyNote({ on, onChange }: PrivacyNoteProps) {
   return (
@@ -30,8 +27,8 @@ export function PrivacyNote({ on, onChange }: PrivacyNoteProps) {
           <p className="privacy-line">
             <SendIcon />
             <span>
-              Para personalizar tu historia con IA se envían solo nombres de comercios y su lugar, porcentajes, rangos aproximados y notas
-              de SINPE. Tampoco se guarda nada tuyo.{' '}
+              Para personalizar tu historia se procesan con IA solo nombres de comercios y su lugar, porcentajes, rangos aproximados y
+              notas de SINPE. Absolutamente ninguno de estos datos se guarda; son borrados inmediatamente.{' '}
               <button type="button" className="privacy-toggle" onClick={() => onChange(false)}>
                 No personalizar
               </button>

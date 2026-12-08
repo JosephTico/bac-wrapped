@@ -1,6 +1,6 @@
-import type { MerchantInfo } from '../src/insights/types.ts'
+import type { MerchantInfo, Narrative } from '../src/insights/types.ts'
 import type { ApiError, EnrichResponse, MerchantQuery, NarrateResponse } from '../src/ai/types.ts'
-import { ENRICH_SCHEMA, enrichMaxTokens, enrichMessages, merchantCacheKey, parseEnrichOutput } from './enrich.ts'
+import { ENRICH_SCHEMA, enrichMaxTokens, enrichMessages, parseEnrichOutput } from './enrich.ts'
 import { buildDigestView } from './digest-view.ts'
 import { handleFx } from './fx.ts'
 import { NARRATE_MAX_TOKENS, NARRATE_SCHEMA, narrateMessages, parseNarrateOutput } from './narrate.ts'
@@ -8,13 +8,11 @@ import { complete, UpstreamError } from './openrouter.ts'
 import type { CompletionRequest, ModelChoice } from './openrouter.ts'
 import { BadRequest, isRecord, LIMITS, parseEnrichRequest, parseNarrateRequest, readJson } from './validate.ts'
 
-const MERCHANT_TTL_SECONDS = 60 * 60 * 24 * 180
 const ENRICH_TIMEOUT_MS = 45_000
 // Measured at about 3 s for the labels; a call still running after this is stuck, so the fallback model gets its turn.
 const NARRATE_TIMEOUT_MS = 20_000
 
 type Route = 'enrich' | 'narrate'
-type CachedMerchant = Omit<MerchantInfo, 'key'>
 
 class Unavailable extends Error {}
 class RateLimited extends Error {}
@@ -52,7 +50,7 @@ async function handleApi(request: Request, env: Env, ctx: ExecutionContext, url:
 
   if (route === 'enrich') {
     const { merchants } = parseEnrichRequest(await readJson(request, LIMITS.enrichBodyBytes))
-    const result = await enrich(merchants, models.enrich, env, ctx)
+    const result = await enrich(merchants, models.enrich, env.OPENROUTER_API_KEY)
     return json({ merchants: result } satisfies EnrichResponse)
   }
   const { digest } = parseNarrateRequest(await readJson(request, LIMITS.narrateBodyBytes))
@@ -69,41 +67,32 @@ async function handleApi(request: Request, env: Env, ctx: ExecutionContext, url:
       maxTokens: NARRATE_MAX_TOKENS,
       timeoutMs: NARRATE_TIMEOUT_MS,
     }),
-    (output) => parseNarrateOutput(output, digest, view),
+    (output) => {
+      const narrative = parseNarrateOutput(output, digest, view)
+      if (narrative) logDropped(output, narrative)
+      return narrative
+    },
   )
   return json({ narrative } satisfies NarrateResponse)
 }
 
-/** Known merchants come from KV; only the rest reach the model, and their results are stored. */
-async function enrich(merchants: MerchantQuery[], choices: ModelChoice[], env: Env, ctx: ExecutionContext): Promise<MerchantInfo[]> {
-  const cacheKeys = await Promise.all(merchants.map(merchantCacheKey))
-  const cached = await Promise.all(cacheKeys.map((key) => env.MERCHANTS.get<CachedMerchant>(key, 'json')))
-  const result: MerchantInfo[] = []
-  const misses: MerchantQuery[] = []
-  const missKeys = new Map<string, string>()
-  merchants.forEach((merchant, index) => {
-    const hit = cached[index]
-    if (hit) {
-      result.push({ ...hit, key: merchant.key })
-    } else {
-      misses.push(merchant)
-      missKeys.set(merchant.key, cacheKeys[index])
-    }
-  })
-  log({ event: 'enrich-cache', hits: result.length, misses: misses.length })
-  if (misses.length === 0) return result
-
-  const asked = new Set(misses.map((m) => m.key))
-  const fresh = await generate(
-    env.OPENROUTER_API_KEY,
+/**
+ * Classifies the merchants with the model. Nothing is read from or written to
+ * storage: a merchant asked again is classified again, so no request leaves a
+ * trace behind.
+ */
+async function enrich(merchants: MerchantQuery[], choices: ModelChoice[], apiKey: string): Promise<MerchantInfo[]> {
+  const asked = new Set(merchants.map((m) => m.key))
+  return generate(
+    apiKey,
     'enrich',
     choices,
     (choice) => ({
       choice,
-      messages: enrichMessages(misses),
+      messages: enrichMessages(merchants),
       schemaName: 'merchants',
       schema: ENRICH_SCHEMA,
-      maxTokens: enrichMaxTokens(misses.length),
+      maxTokens: enrichMaxTokens(merchants.length),
       timeoutMs: ENRICH_TIMEOUT_MS,
     }),
     // An empty answer is a failure worth the fallback; a partial one is kept.
@@ -112,16 +101,6 @@ async function enrich(merchants: MerchantQuery[], choices: ModelChoice[], env: E
       return parsed && parsed.length > 0 ? parsed : null
     },
   )
-  ctx.waitUntil(
-    Promise.all(
-      fresh.map(({ key, ...info }) =>
-        env.MERCHANTS.put(missKeys.get(key) as string, JSON.stringify(info satisfies CachedMerchant), {
-          expirationTtl: MERCHANT_TTL_SECONDS,
-        }),
-      ),
-    ),
-  )
-  return [...result, ...fresh]
 }
 
 /** Tries each configured model in order until one returns output that parses. */
@@ -212,6 +191,14 @@ function json(body: unknown, status = 200, headers: Record<string, string> = {})
       ...headers,
     },
   })
+}
+
+/** How many observations and eras the checks dropped: numbers only, so a short narrative can be told apart from a strict check. */
+function logDropped(output: unknown, narrative: Narrative): void {
+  const written = (key: 'observations' | 'eras') => (isRecord(output) && Array.isArray(output[key]) ? output[key].length : 0)
+  const observations = written('observations') - narrative.observations.length
+  const eras = written('eras') - Object.keys(narrative.eras).length
+  if (observations > 0 || eras > 0) log({ event: 'narrate-dropped', observations, eras })
 }
 
 /** Our own errors carry fixed text; anything else logs only its class name, never a message that might quote data. */

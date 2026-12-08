@@ -3,25 +3,24 @@ import { MAX_MERCHANTS_PER_REQUEST } from '../src/ai/types.ts'
 import type { Digest, MerchantQuery } from '../src/ai/types.ts'
 import type { Narrative } from "../src/insights/types.ts"
 import worker from './index.ts'
-import { merchantCacheKey } from './enrich.ts'
 import { OPENROUTER_URL } from './openrouter.ts'
 
 const ORIGIN = 'https://wrapped.example'
 
 function makeEnv(overrides: Partial<Env> = {}) {
-  const store = new Map<string, string>()
+  // Storage that fails the test on any write, and on any read outside the public exchange rates.
   const kv = {
     get: vi.fn(async (key: string) => {
-      const value = store.get(key)
-      return value === undefined ? null : JSON.parse(value)
+      if (!key.startsWith('fx:')) throw new Error(`unexpected KV read: ${key}`)
+      return null
     }),
-    put: vi.fn(async (key: string, value: string) => {
-      store.set(key, value)
+    put: vi.fn(async (key: string) => {
+      throw new Error(`unexpected KV write: ${key}`)
     }),
   }
   const allow = { limit: vi.fn(async () => ({ success: true })) }
   const env = {
-    MERCHANTS: kv,
+    FX_RATES: kv,
     ENRICH_LIMITER: allow,
     NARRATE_LIMITER: allow,
     ASSETS: { fetch: vi.fn(async () => new Response('asset')) },
@@ -36,7 +35,7 @@ function makeEnv(overrides: Partial<Env> = {}) {
     OPENROUTER_API_KEY: 'test-key',
     ...overrides,
   } as unknown as Env
-  return { env, store, kv }
+  return { env, kv }
 }
 
 function makeCtx() {
@@ -235,6 +234,23 @@ describe('OpenRouter request', () => {
     for (const line of lines) expect(line).not.toContain(marker)
   })
 
+  it('logs no merchant descriptor, name or narrative text on a successful enrich or narrate', async () => {
+    const { env } = makeEnv()
+    const marker = 'ZQXMARKER'
+    const logs = vi.spyOn(console, 'log').mockImplementation(() => {})
+    const query = { key: `k-${marker}`, descriptors: [`SODA ${marker}_ SAN`], place: `${marker}_ CRI`, currencies: ['CRC'] }
+    const info = { key: query.key, name: `Soda ${marker}`, category: 'restaurants', online: false, country: 'CR', city: 'San José' }
+    vi.stubGlobal('fetch', vi.fn(async () => completion({ merchants: [info] })))
+    expect((await handle(post('/api/enrich', { merchants: [query] }), env, makeCtx().ctx)).status).toBe(200)
+    vi.stubGlobal('fetch', vi.fn(async () => completion({ ...narrative, observations: [`${marker} ya te conoce.`, 'Fuiste 37 veces.'] })))
+    const withMemo = { ...digest, sinpe: { sent: '1', received: '1', blankShare: 0, memos: [marker] } }
+    expect((await handle(post('/api/narrate', { digest: withMemo }), env, makeCtx().ctx)).status).toBe(200)
+    const lines = logs.mock.calls.map((call) => String(call[0]))
+    logs.mockRestore()
+    expect(lines.length).toBeGreaterThan(0)
+    for (const line of lines) expect(line).not.toContain(marker)
+  })
+
   it('answers 503 unavailable when the key is missing', async () => {
     const { env } = makeEnv({ OPENROUTER_API_KEY: '' })
     const response = await handle(post('/api/enrich', { merchants: [uber] }), env, makeCtx().ctx)
@@ -243,26 +259,24 @@ describe('OpenRouter request', () => {
   })
 })
 
-describe('merchant cache', () => {
-  it('asks the model only for misses, stores them, and serves them free next time', async () => {
-    const { env, store } = makeEnv()
-    const { key: _key, ...cachedUber } = uberInfo
-    store.set(await merchantCacheKey({ ...uber, descriptors: ['  dlc*uber   rides_ san '] }), JSON.stringify(cachedUber))
-
-    const upstream = vi.fn(async (_url: string, _init: RequestInit) => completion({ merchants: [netflixInfo] }))
+describe('nothing is stored', () => {
+  it('asks the model for every merchant, every time, and never touches storage', async () => {
+    const { env, kv } = makeEnv()
+    const upstream = vi.fn(async (_url: string, _init: RequestInit) => completion({ merchants: [uberInfo, netflixInfo] }))
     vi.stubGlobal('fetch', upstream)
+    for (let round = 0; round < 2; round++) {
+      const { ctx, settle } = makeCtx()
+      const response = await handle(post('/api/enrich', { merchants: [uber, netflix] }), env, ctx)
+      await settle()
+      expect(await response.json()).toEqual({ merchants: [uberInfo, netflixInfo] })
+    }
+    expect(upstream).toHaveBeenCalledTimes(2)
     const { ctx, settle } = makeCtx()
-    const first = await handle(post('/api/enrich', { merchants: [uber, netflix] }), env, ctx)
+    vi.stubGlobal('fetch', vi.fn(async () => completion(narrative)))
+    expect((await handle(post('/api/narrate', { digest }), env, ctx)).status).toBe(200)
     await settle()
-    expect(await first.json()).toEqual({ merchants: [uberInfo, netflixInfo] })
-    const sent = JSON.parse(JSON.parse(upstream.mock.calls[0][1].body as string).messages[1].content)
-    expect(sent.map((m: MerchantQuery) => m.key)).toEqual(['netflix'])
-
-    upstream.mockClear()
-    const renamed = { ...netflix, key: 'nflx' }
-    const second = await handle(post('/api/enrich', { merchants: [renamed] }), env, makeCtx().ctx)
-    expect(await second.json()).toEqual({ merchants: [{ ...netflixInfo, key: 'nflx' }] })
-    expect(upstream).not.toHaveBeenCalled()
+    expect(kv.put).not.toHaveBeenCalled()
+    expect(kv.get).not.toHaveBeenCalled()
   })
 
   it('drops entries for keys that were not asked and clears places for online merchants', async () => {
@@ -284,6 +298,18 @@ describe('narrate', () => {
     expect(body.narrative.eras).toEqual({ '2026-01': 'La era del súper' })
     expect(body.narrative).not.toHaveProperty('teasers')
     expect(body.narrative.persona?.title).toBe('Team súper')
+  })
+
+  it('logs how many observations the checks dropped, as numbers only', async () => {
+    const { env } = makeEnv()
+    const logs = vi.spyOn(console, 'log').mockImplementation(() => {})
+    const observations = ['Uber ya te conoce por nombre.', 'Fuiste 37 veces.', 'Gastaste 12 000.']
+    vi.stubGlobal('fetch', vi.fn(async () => completion({ ...narrative, observations })))
+    const response = await handle(post('/api/narrate', { digest }), env, makeCtx().ctx)
+    const lines = logs.mock.calls.map((call) => String(call[0]))
+    logs.mockRestore()
+    expect(response.status).toBe(200)
+    expect(lines).toContain(JSON.stringify({ event: 'narrate-dropped', observations: 2, eras: 1 }))
   })
 
   it('answers 200 with a null forecast instead of failing the request', async () => {

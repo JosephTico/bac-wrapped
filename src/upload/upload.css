@@ -554,7 +554,8 @@
   gap: 0.5em;
   margin: 0;
   font-size: var(--text-sm);
-  line-height: var(--leading-snug);
+  /* Several lines of small type: body leading, or it reads as a block. */
+  line-height: var(--leading-body);
 }
 
 .privacy-line .icon {
@@ -608,14 +609,35 @@
   gap: var(--space-sm);
 }
 
+/*
+ * A footer, not a fourth block of the form: pushed to the foot of a short page
+ * and always well below the last buttons, under a rule, with room between its lines.
+ */
 .upload-footer {
   display: grid;
-  gap: var(--space-xs);
+  gap: var(--space-sm);
   margin-block-start: auto;
+  padding-block: var(--space-2xl) var(--space-lg);
   font-size: var(--text-sm);
-  line-height: var(--leading-snug);
+  line-height: var(--leading-body);
+}
+
+.upload-footer::before {
+  content: '';
+  block-size: 1px;
+  margin-block-end: var(--space-md);
+  background: color-mix(in oklch, var(--color-fg) 40%, transparent);
 }
 
 .upload-footer p {
   margin: 0;
+}
+
+/* A link in the fine print, with a full-size hit area. */
+.upload-footer a {
+  display: inline-block;
+  padding-block: var(--space-sm);
+  color: inherit;
+  font-weight: var(--weight-strong);
+  text-underline-offset: 0.2em;
 }

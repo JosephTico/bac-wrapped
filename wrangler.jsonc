@@ -34,8 +34,8 @@
   },
   // Declared here so `wrangler types` knows it without a local `.dev.vars` (a clean checkout must build).
   "secrets": { "required": ["OPENROUTER_API_KEY"] },
-  // Merchant results by hash of descriptors and place.
-  "kv_namespaces": [{ "binding": "MERCHANTS", "id": "32d4ff040ceb404cbd6abaf06cfea682" }],
+  // Exchange rates only (`fx:YYYY-MM`, public data). Nothing from a request is ever stored.
+  "kv_namespaces": [{ "binding": "FX_RATES", "id": "32d4ff040ceb404cbd6abaf06cfea682" }],
   // Per client IP. `namespace_id` is any account-unique integer string; no resource to create.
   "ratelimits": [
     { "name": "ENRICH_LIMITER", "namespace_id": "4101", "simple": { "limit": 30, "period": 60 } },

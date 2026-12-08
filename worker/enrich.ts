@@ -4,9 +4,6 @@ import type { MerchantQuery } from '../src/ai/types.ts'
 import type { ChatMessage, JsonSchema } from './openrouter.ts'
 import { isRecord } from './validate.ts'
 
-/** Bumped whenever the prompt or the output rules change, so stale cache entries are ignored. */
-export const ENRICH_CACHE_VERSION = 'm2'
-
 const CATEGORY_GUIDE: Record<CategoryId, string> = {
   restaurants: 'sit-down restaurants, sodas, fast food, food courts, pizzerias, marisquerías',
   bars: 'bars, pubs, taverns, cantinas, nightclubs and discotecas, karaoke, gastrobars, liquor stores (licoreras), breweries, the bars at festivals',
@@ -131,17 +128,4 @@ export function parseEnrichOutput(output: unknown, asked: ReadonlySet<string>): 
     })
   }
   return result
-}
-
-/** Cache key: same descriptors and place, in any order or spacing, share one entry. */
-export async function merchantCacheKey(query: MerchantQuery): Promise<string> {
-  const descriptors = [...new Set(query.descriptors.map(normalise))].sort()
-  const material = `${descriptors.join('\n')}\n@${normalise(query.place ?? '')}`
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(material))
-  const hex = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')
-  return `${ENRICH_CACHE_VERSION}:${hex}`
-}
-
-function normalise(text: string): string {
-  return text.normalize('NFKC').toUpperCase().replace(/\s+/g, ' ').trim()
 }

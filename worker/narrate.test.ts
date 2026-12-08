@@ -53,7 +53,7 @@ describe('digest view', () => {
 
   it('lets copy repeat the salary phrases', () => {
     const narrative = parseNarrateOutput(
-      { ...base, observations: ['Más de veinte días de pago y hubo un buen aumento: la quincena te quiere.', 'Cerca de una quinta parte se fue antes de llegar.'] },
+      { ...base, observations: ['Más de veinte días de pago y hubo un buen aumento.', 'Cerca de una quinta parte se fue antes de llegar.'] },
       digest,
     )!
     expect(narrative.observations).toHaveLength(2)
@@ -71,7 +71,7 @@ describe('digest view', () => {
 
 const base = {
   persona: { title: 'Team delivery', reason: 'Uber te vio más de cien veces este año.' },
-  eras: MONTHS.map((mm) => ({ month: `2026-${mm}`, name: `Temporada ${mm === '05' ? 'madrileña' : `de ${['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l'][Number(mm) - 1]}`}` })),
+  eras: MONTHS.map((mm) => ({ month: `2026-${mm}`, name: `Club ${mm === '05' ? 'madrileño' : ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l'][Number(mm) - 1]}` })),
   observations: ['El domingo es tu día de compras.'],
   forecast: 'El otro año, más Uber.',
 }
@@ -145,10 +145,37 @@ describe('narrative checks', () => {
     expect(narrative.forecast).toBe('El otro año, más plata para Uber.')
   })
 
-  it('keeps eras unique and at most three named "La era"', () => {
-    const eras = MONTHS.map((mm, i) => ({ month: `2026-${mm}`, name: i < 6 ? `${i % 2 ? 'Era' : 'La era'} ${'abcdef'[i]}` : 'Modo súper' }))
+  it('keeps eras unique and no opening more than twice', () => {
+    const names = ['La era a', 'Era b', 'La era c', 'Modo turista en Madrid', 'Modo turista en Bogotá', 'Modo turista en Lima', 'El mes del sushi', 'El mes del gym', 'El mes del cine', 'Modo súper', 'Modo súper', 'Temporada de cine']
+    const eras = MONTHS.map((mm, i) => ({ month: `2026-${mm}`, name: names[i] }))
     const narrative = parseNarrateOutput({ ...base, eras }, digest)!
-    expect(Object.values(narrative.eras)).toEqual(['La era a', 'Era b', 'La era c', 'Modo súper'])
+    expect(Object.values(narrative.eras)).toEqual(['La era a', 'Era b', 'Modo turista en Madrid', 'Modo turista en Bogotá', 'El mes del sushi', 'El mes del gym', 'Modo súper', 'Temporada de cine'])
+  })
+
+  it('drops lines over their word limit', () => {
+    const narrative = parseNarrateOutput(
+      {
+        ...base,
+        persona: { title: 'Team delivery de los domingos', reason: 'Uber te vio más de cien veces este año.' },
+        eras: base.eras.map((era, i) => (i === 0 ? { ...era, name: 'El mes del súper y del cafecito' } : era)),
+        observations: [
+          'Uber fue lo que más visitaste este año, más que cualquier otro comercio de la lista entera.',
+          'Uber fue lo que más visitaste este año.',
+        ],
+        forecast: 'El otro año vas a seguir pidiendo Uber los domingos en la tarde después de almorzar con toda la familia.',
+      },
+      digest,
+    )!
+    expect(narrative.persona).toBeNull()
+    expect(narrative.eras['2026-01']).toBeUndefined()
+    expect(Object.keys(narrative.eras)).toHaveLength(11)
+    expect(narrative.observations).toEqual(['Uber fue lo que más visitaste este año.'])
+    expect(narrative.forecast).toBeNull()
+  })
+
+  it('drops "dineros"', () => {
+    const observations = ['Los dineros se te van rápido.', 'La plata se te va rápido.']
+    expect(parseNarrateOutput({ ...base, observations }, digest)!.observations).toEqual(['La plata se te va rápido.'])
   })
 })
 
