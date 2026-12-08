@@ -34,3 +34,22 @@ export function CheckIcon() {
     </Icon>
   )
 }
+
+/** Something that leaves the device. */
+export function SendIcon() {
+  return (
+    <Icon>
+      <path d="M7 17L17 7M9 7h8v8" />
+    </Icon>
+  )
+}
+
+/** Something that stays on the device. */
+export function LockIcon() {
+  return (
+    <Icon>
+      <rect x="5" y="11" width="14" height="9" rx="2" />
+      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+    </Icon>
+  )
+}

@@ -110,7 +110,7 @@ components:
 
 Every Costa Rican reads a bus before it stops: a stack of bright boards behind the windshield, each one a single colour with the names of the stops cut from vinyl and stretched to fill the board edge to edge. A year of money is told the same way. The year is a route, each story is a stop, and each fact arrives as a placard: one drenched colour, one message, letters fitted to the full width of the board. Around the placards runs the livery, the painted stripes of the bus itself, which never stop moving while a story plays.
 
-The system is daylight, flat and loud. Colour is the surface, not an accent on it. There is no gradient, no blur, no glow and no texture: vinyl on a board is flat, and the life comes from width, weight, scale and movement. The type does what sign cutters do, squeezing a long name narrow and pulling a short word wide so both end at the same edge. The stories are the full expression of this world; the shell (the upload flow and the working states) is the same world at rest: one red board from edge to edge, cream lettering, a cream placard to drop files on and one fluor action, built for getting a task done.
+The system is daylight, flat and loud. Colour is the surface, not an accent on it. There is no gradient, no blur, no glow and no texture: vinyl on a board is flat, and the life comes from width, weight, scale and movement. The type does what sign cutters do, squeezing a long name narrow and pulling a short word wide so both end at the same edge. The stories are the full expression of this world; the shell (the upload flow and the working states) is the same world at rest: one red board from edge to edge, cream lettering for the headings, cream placards for everything that is read, and fluor for what is chosen and for the one action, built for getting a task done.
 
 It is not Spotify Wrapped's dark ground with prismatic blurred arcs, not YouTube Recap's toys, stationery and speech bubbles, and not a BAC product: the shell wears BAC's red by the owner's decision, with none of the bank's logo, wordmark or trade dress, and the footer says so. It is not a neobrutalist page either: no black outlines, no hard offset shadows, no boxes inside boxes.
 
@@ -143,7 +143,7 @@ Sixteen cuts of vinyl. A theme picks one as the board, one as the ink, one accen
 - **Tiquete** (`paper`): the warm pale ground of the share sheet (`ticket` theme).
 - **Crema** (`cream`): text on dark and saturated boards, the shell included, and the surface of the drop area. Used in place of white so type sits in the same light as the board.
 - **Blanco** (`white`): surfaces on the ticket theme and one livery stripe on fluor. Never text.
-- **Peligro** (`danger`) and **Listo** (`success`): status on pale surfaces only, always with a label or icon. On the red shell an error is a cream sticker with an icon, never red on red.
+- **Peligro** (`danger`) and **Listo** (`success`): status on pale surfaces only, always with a label or icon. Never red on the red board: a file's error is read on the cream placard of the file list.
 
 ### Themes
 
@@ -210,7 +210,7 @@ Two layouts share one token file.
 
 **Stories** are a 9:16 frame that declares `container-type: size`. Everything inside is sized in container units through the `--story-*` tokens, so a phone, the centred desktop frame and the 1080×1920 poster are the same composition at different scales. The frame has a gutter of 6cqi, a top safe band of 11cqb for the route line and controls and a bottom safe band of 14cqb for the share bar. Content hangs from the left gutter: fitted blocks are flush left and span to the right gutter, or stop short of it where a livery band runs. Centred composition is the exception, used for the count-up. On viewports wider than the frame, the frame sits centred with rounded corners (`--radius-lg`) on a flat near-black surround, `--vinyl-ink` mixed halfway to black: darker than any board, so the surround never competes with the story and never changes with it. Nothing else sits beside the frame.
 
-**The upload flow** is a single column, at most 68rem wide with a text measure of 62ch, on the UI scale (`--text-*`, `--space-*`). It is one screen: heading, drop area, file list, the cardholder choice when the statements name more than one, consent choice, start button, in that reading order, with no cards around the groups. Spacing separates them: `--space-2xl` between groups, `--space-sm` inside.
+**The upload flow** is a single column, at most 68rem wide with a text measure of 62ch, on the UI scale (`--text-*`, `--space-*`). It is one screen: heading, drop area, file list, the cardholder choice when the statements name more than one, consent choice, start button, in that reading order. Anything to read at body size sits on a cream placard (the drop area, the file list, each option); only the heading, the legends, the lead, the buttons and the footer are lettered straight onto the red, because small cream type on the red was hard to read (owner's review, 2026-12). Spacing separates the groups: `--space-2xl` between groups, `--space-sm` inside.
 
 Breakpoints are not used. Fluid `clamp()` tokens and container units cover every width.
 
@@ -260,13 +260,13 @@ The background art. A set of three parallel bands (thick, medium, pinstripe) in 
 - **Kick:** at an impact the bands swell and the cuts surge ahead over `--duration-reveal`, inside the footprint's margin.
 
 ### Drop area
-A cream placard on the red board, with a 2px dashed border in its own ink at 45% and `--radius-lg`. Everything on it is set in ink. Dragging a file over it turns the placard fluor with a solid ink border and adds the lift shadow. It is also a button that opens the file picker.
+A cream placard on the red board, with a 2px dashed border in its own ink at 45% and `--radius-lg`. Everything on it is set in ink, the line that says the PDFs stay on the device included. Dragging a file over it turns the placard fluor with a solid ink border and adds the lift shadow. It is also a button that opens the file picker.
 
 ### File row
-One line per PDF: name, what it was read as (tarjetas or cuentas, with the month), and a remove button. An unreadable file shows the reason on a cream sticker with an icon, in place of the description: danger red cannot speak on a red board, so the error is carried by shape and value, not hue.
+The list is one cream placard; each PDF is a line on it, split by hairlines in the placard's ink: name, what it was read as (tarjetas or cuentas, with the month), and a remove button. An unreadable file shows the reason in `--color-danger` with an icon, in place of the description. The count of statements and months closes the placard.
 
 ### Choice
-The AI consent is two full-width radio rows with a 2px border in cream at 45%; the selected one takes a 2px `--color-accent` border and a filled mark. The marks are drawn (a 2px cream ring, filled fluor with an ink dot or check when on) so they take the shell's colours; under forced colours the native controls come back. No toggle. The cardholder choice uses the same rows with checkboxes: one row per cardholder, all checked at first, the name as the label and one line of detail under it.
+One cream placard per option, side by side: two across on a phone, more where there is room. The option's name is set in Anybody beside a drawn mark (an ink ring, filled when chosen); the chosen placard is cut from the accent, fluor with ink text. Text is kept to one short line; what leaves the device and what stays are stickers under a labelled icon (`Se envía`: filled ink stickers; `No se envía`: outlined ones), not sentences. Under forced colours the native controls come back and every placard takes a border. No toggle. The cardholder choice uses the same placards with checkboxes: one per cardholder, all chosen at first, the name as the label and one line of detail under it.
 
 ### Motion grammar
 - **Roll:** stories change by the whole panel travelling upward, `--duration-roll` with `--ease-roll`, incoming panel attached below.

@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { Fitted } from '../app/Fitted'
+import { LockIcon, SendIcon } from '../app/icons'
 import { Livery } from '../app/Livery'
 import type { Cardholder } from '../domain/types'
 import { cardholderDetail } from './cardholders'
@@ -11,27 +12,49 @@ import './upload.css'
 
 type AiChoice = 'with' | 'without'
 
+/** What an option sends or keeps: an icon, two words and one sticker per item. */
+function Fact({ kind, label, items }: { kind: 'sent' | 'kept'; label: string; items?: readonly string[] }) {
+  return (
+    <span className="choice-fact" data-kind={kind}>
+      <span className="choice-fact-label">
+        {kind === 'sent' ? <SendIcon /> : <LockIcon />}
+        {label}
+      </span>
+      {items && (
+        <span className="chips">
+          {items.map((item, index) => (
+            <Fragment key={item}>
+              {index > 0 && <span className="visually-hidden">, </span>}
+              <span className="chip">{item}</span>
+            </Fragment>
+          ))}
+        </span>
+      )}
+    </span>
+  )
+}
+
 const AI_OPTIONS: readonly ChoiceOption<AiChoice>[] = [
   {
     value: 'with',
     label: 'Con IA',
     detail: (
       <>
-        <span className="choice-line">Reconoce tus comercios (bares, restaurantes, súper…) y escribe los textos.</span>
-        <span className="choice-line choice-fact">
-          <strong>Se envía:</strong> los nombres de los comercios con su lugar, tus totales y lo que escribiste en tus SINPE
-          Móvil.
-        </span>
-        <span className="choice-line choice-fact">
-          <strong>No se envía:</strong> tu nombre, números de cuenta o tarjeta, IBAN, referencias ni los PDF.
-        </span>
+        <span>Reconoce tus comercios y escribe los textos.</span>
+        <Fact kind="sent" label="Se envía" items={['Comercios y lugar', 'Tus totales', 'Notas de SINPE']} />
+        <Fact kind="kept" label="No se envía" items={['Tu nombre', 'Cuentas', 'Tarjetas', 'IBAN', 'Referencias', 'Los PDF']} />
       </>
     ),
   },
   {
     value: 'without',
     label: 'Sin IA',
-    detail: 'Nada sale de este dispositivo. Reconoce menos comercios y los textos son genéricos.',
+    detail: (
+      <>
+        <span>Reconoce menos comercios y los textos son genéricos.</span>
+        <Fact kind="kept" label="Nada sale de este dispositivo" />
+      </>
+    ),
   },
 ]
 
@@ -141,8 +164,11 @@ export function UploadPage({
               event.currentTarget.value = ''
             }}
           />
+          <p className="drop-privacy">
+            <LockIcon />
+            Los PDF no salen de este dispositivo.
+          </p>
         </div>
-        <p className="upload-privacy">Los PDF no salen de este dispositivo.</p>
         {files.entries.length > 0 && <FileList entries={files.entries} onRemove={files.remove} />}
       </section>
 
