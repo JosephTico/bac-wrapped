@@ -33,7 +33,7 @@ export interface StoryProps {
   data: WrappedData
 }
 
-/** A tap, key or swipe that asks for the next or the previous thing. */
+/** A tap, key or button that asks for the next or the previous thing. */
 export type StepDirection = 'next' | 'previous'
 
 export interface StoryDefinition {

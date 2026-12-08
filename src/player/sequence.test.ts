@@ -3,7 +3,6 @@ import { sampleWrapped } from '../sample/wrapped'
 import type { StoryDefinition } from '../stories/types'
 import {
   advance,
-  isCloseSwipe,
   isVisitHeld,
   jump,
   mountedIndices,
@@ -208,14 +207,5 @@ describe('tapMove', () => {
     expect(tapMove(200, 80, 300, 800)).toBeNull()
     expect(tapMove(200, 700, 300, 800)).toBeNull()
     expect(tapMove(200, 88, 300, 800)).toBe('next')
-  })
-})
-
-describe('isCloseSwipe', () => {
-  it('needs a long, mostly vertical, downward drag', () => {
-    expect(isCloseSwipe(10, 140)).toBe(true)
-    expect(isCloseSwipe(10, 60)).toBe(false)
-    expect(isCloseSwipe(120, 140)).toBe(false)
-    expect(isCloseSwipe(0, -200)).toBe(false)
   })
 })

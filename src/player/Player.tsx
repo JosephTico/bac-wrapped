@@ -8,7 +8,6 @@ import { STORIES } from '../stories/registry'
 import { StorySlotContext, type StepDirection, type StoryActions, type StoryDefinition, type StorySlotState } from '../stories/types'
 import {
   advance,
-  isCloseSwipe,
   isVisitHeld,
   jump,
   mountedIndices,
@@ -28,8 +27,8 @@ import './player.css'
 
 /** A press this long pauses instead of navigating. */
 const HOLD_MS = 220
-/** Pointer travel, in px, after which a press is a drag and no longer a tap. */
-const DRAG_SLOP = 10
+/** Pointer travel, in px, after which a press is no longer a tap and navigates nowhere. */
+const TAP_SLOP = 10
 
 /** Targets that keep their own pointer and key behaviour inside the stage. */
 const INTERACTIVE = 'a[href], button, input, select, textarea, label, summary, [role="button"], [data-interactive]'
@@ -162,50 +161,37 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
   const closeButton = useRef<HTMLButtonElement>(null)
   useEffect(() => closeButton.current?.focus({ preventScroll: true }), [])
 
-  // Tap, hold and swipe down share one press.
-  const stage = useRef<HTMLDivElement>(null)
-  const press = useRef<{ pointerId: number; x: number; y: number; timer: number; held: boolean; dragging: boolean } | null>(null)
+  // Tap and hold share one press; a press that travels is neither.
+  const press = useRef<{ pointerId: number; x: number; y: number; timer: number; held: boolean; moved: boolean } | null>(null)
   function endPress() {
     const started = press.current
     if (!started) return
     clearTimeout(started.timer)
     press.current = null
     setHeld(false)
-    stage.current?.style.removeProperty('--drag')
-    stage.current?.removeAttribute('data-dragging')
   }
   function onPointerDown(event: PointerEvent<HTMLDivElement>) {
     if (!event.isPrimary || event.button !== 0) return
     if (event.target instanceof Element && event.target.closest(INTERACTIVE)) return
     event.currentTarget.setPointerCapture(event.pointerId)
     const timer = window.setTimeout(() => {
-      if (!press.current || press.current.dragging) return
+      if (!press.current || press.current.moved) return
       press.current.held = true
       setHeld(true)
     }, HOLD_MS)
-    press.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, timer, held: false, dragging: false }
+    press.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, timer, held: false, moved: false }
   }
   function onPointerMove(event: PointerEvent<HTMLDivElement>) {
     const started = press.current
     if (!started || started.pointerId !== event.pointerId) return
-    const dy = event.clientY - started.y
-    if (!started.dragging && Math.hypot(event.clientX - started.x, dy) > DRAG_SLOP) {
-      started.dragging = true
-      event.currentTarget.setAttribute('data-dragging', '')
-    }
-    if (started.dragging) event.currentTarget.style.setProperty('--drag', `${Math.max(0, dy)}px`)
+    if (Math.hypot(event.clientX - started.x, event.clientY - started.y) > TAP_SLOP) started.moved = true
   }
   function onPointerUp(event: PointerEvent<HTMLDivElement>) {
     const started = press.current
     if (!started || started.pointerId !== event.pointerId) return
     const rect = event.currentTarget.getBoundingClientRect()
-    const [dx, dy] = [event.clientX - started.x, event.clientY - started.y]
     endPress()
-    if (started.dragging) {
-      if (isCloseSwipe(dx, dy)) onClose()
-      return
-    }
-    if (started.held) return
+    if (started.moved || started.held) return
     const direction = tapMove(event.clientX - rect.left, event.clientY - rect.top, rect.width, rect.height)
     if (direction) go(direction)
   }
@@ -244,7 +230,6 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
       </button>
 
       <div
-        ref={stage}
         className="player-stage"
         data-theme={theme}
         data-playing={playing || undefined}

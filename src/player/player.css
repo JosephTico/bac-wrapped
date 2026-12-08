@@ -18,12 +18,11 @@
   overflow: clip;
   background: var(--color-bg);
   color: var(--color-fg);
-  /* Vertical drags are ours (swipe down closes); pinch zoom stays the browser's. */
+  /* The player does not scroll, and a pull must not reload the page: the Wrapped lives in memory. Pinch zoom stays the browser's. */
   touch-action: pinch-zoom;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
-  translate: 0 var(--drag, 0px);
 }
 
 /* Wider screens: a centred 9:16 frame, previous and next beside it in the surround. */
@@ -134,11 +133,6 @@
 
   .player-slot[data-roll='out-down'] {
     animation: player-roll-out-down var(--duration-roll) var(--ease-roll);
-  }
-
-  /* A released drag settles back; a drag in progress follows the finger. */
-  &:not([data-dragging]) {
-    transition: translate var(--duration-fast) var(--ease-out);
   }
 }
 

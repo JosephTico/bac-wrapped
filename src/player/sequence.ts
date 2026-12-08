@@ -106,8 +106,3 @@ export function tapMove(x: number, y: number, width: number, height: number): Mo
   if (y < height * 0.11 || y > height * 0.86) return null
   return x < width * 0.3 ? 'previous' : 'next'
 }
-
-/** A downward drag long and steep enough to close the player. */
-export function isCloseSwipe(dx: number, dy: number): boolean {
-  return dy > 96 && dy > Math.abs(dx) * 1.5
-}
