@@ -3,7 +3,8 @@ import { dayNumber, inDominantYear, isoFromDay, monthRange, weekdayOf } from './
 import { CATEGORY_LABELS } from './labels'
 import { groupMerchants, isSpendRow, resolveMerchant } from './merchants'
 import { Converter, DEFAULT_CRC_PER_USD, addTo, emptySum, mergeInto, round2, toDual, type MoneySum } from './money'
-import { buildDeductions, buildPeople, buildSalary, classifyIncome } from './bank'
+import { buildDeductions, buildPeople, buildSalary, classifyIncome, type PaydayEffect } from './bank'
+import { normaliseMemo, writtenMemo } from '../domain/memos'
 import { buildPersona, buildQuiz } from './persona'
 import { guessPlace, looksOnline, titleCase } from './normalize'
 import type {
@@ -130,7 +131,7 @@ export function buildWrapped(
     quiz: null,
     sinpe,
     people: buildPeople(bankRows, set, toCrc),
-    salary: buildSalary(income, toCrc, (dates) => paydayMultiplier(context, dates)),
+    salary: buildSalary(income, toCrc, (dates) => paydayEffect(context, dates)),
     deductions: buildDeductions(income, toCrc, year),
     bankCosts: buildBankCosts(set.transactions, isCard, toCrc),
     persona: { title: '', reason: '' },
@@ -293,12 +294,8 @@ function buildCategories(context: Context): CategoryStat[] {
 }
 
 function buildMonths(context: Context): MonthsInsight {
-  // The same qualification as `buildTravel`, so a month's trip is always one the travel story lists.
-  const yearly = new Map<string, number>()
-  for (const row of context.rows) {
-    const place = row.tx.kind === 'purchase' ? placeAbroad(row) : null
-    if (place) bump(yearly, place.id, 1)
-  }
+  // The same places as `buildTravel`, so a month's trip is always one the travel story lists.
+  const travel = travelRows(context)
   interface MonthSums {
     count: number
     sum: MoneySum
@@ -315,8 +312,8 @@ function buildMonths(context: Context): MonthsInsight {
     const month = months.get(row.tx.date.slice(0, 7))!
     if (row.tx.kind === 'purchase') {
       month.count += 1
-      const place = placeAbroad(row)
-      if (place && (yearly.get(place.id) ?? 0) >= TRAVEL_MIN_PURCHASES) {
+      const place = travel.get(row)
+      if (place) {
         bump(month.abroad, place.id, 1)
         month.places.set(place.id, { city: place.city, country: place.country })
       }
@@ -384,7 +381,7 @@ function buildWeekdays(context: Context): WeekdayInsight {
   return { list, busiest, weekendShare }
 }
 
-function paydayMultiplier(context: Context, payrollDates: string[]): number | null {
+function paydayEffect(context: Context, payrollDates: string[]): PaydayEffect | null {
   if (!payrollDates.length || !context.purchases.length) return null
   const first = dayNumber(context.coverage.from)
   const last = dayNumber(context.coverage.to)
@@ -404,7 +401,12 @@ function paydayMultiplier(context: Context, payrollDates: string[]): number | nu
   }
   const otherDays = last - first + 1 - paydays.size
   if (!paydays.size || !otherDays || otherSum <= 0) return null
-  return round2(paySum / paydays.size / (otherSum / otherDays))
+  const paydayMean = paySum / paydays.size
+  const otherMean = otherSum / otherDays
+  return {
+    multiplier: round2(paydayMean / otherMean),
+    spend: { paydayCrc: Math.round(paydayMean), otherCrc: Math.round(otherMean) },
+  }
 }
 
 function highlight(row: SpendRow): PurchaseHighlight {
@@ -554,7 +556,7 @@ function wherePurchased(row: SpendRow): { country: string | null; city: string |
   const { merchant, tx } = row
   if (merchant.online) return null
   if (tx.kind !== 'tax' && tx.place && !looksOnline([tx.description], tx.place)) {
-    const where = guessPlace(tx.place)
+    const where = guessPlace(tx.place, merchant.country)
     if (where.country) {
       return { country: where.country, city: where.city ?? (where.country === merchant.country ? merchant.city : null) }
     }
@@ -562,20 +564,69 @@ function wherePurchased(row: SpendRow): { country: string | null; city: string |
   return { country: merchant.country, city: merchant.city }
 }
 
-/** A single foreign charge is usually an online merchant read as in-person, so a place needs this many purchases to count as travel. */
-const TRAVEL_MIN_PURCHASES = 2
+interface PlaceAbroad {
+  id: string
+  city: string | null
+  country: string
+}
 
-function placeAbroad(row: SpendRow): { id: string; city: string | null; country: string } | null {
-  const where = wherePurchased(row)
-  if (!where?.country || where.country === 'CR') return null
-  return { id: `${where.country}|${where.city ?? ''}`, city: where.city, country: where.country }
+const travelByRows = new WeakMap<readonly SpendRow[], Map<SpendRow, PlaceAbroad>>()
+
+/**
+ * The place abroad of every row that belongs to a trip. A place counts as
+ * travel when the card was there in person:
+ * - at least two purchases, at two merchants or on two days: one foreign
+ *   charge is usually an online merchant read as in-person;
+ * - on at least half of its days the same card bought nothing in person in
+ *   Costa Rica: a billing address abroad shows up on days spent at home.
+ * Rows that name the country but no city join that country's busiest city,
+ * so a country is listed by its cities or alone, never both.
+ */
+function travelRows(context: Context): Map<SpendRow, PlaceAbroad> {
+  const known = travelByRows.get(context.rows)
+  if (known) return known
+
+  const atHome = new Set<string>()
+  const abroad = new Map<SpendRow, PlaceAbroad>()
+  for (const row of context.rows) {
+    const where = wherePurchased(row)
+    if (!where?.country) continue
+    if (where.country !== 'CR') abroad.set(row, { id: `${where.country}|${where.city ?? ''}`, city: where.city, country: where.country })
+    else if (row.tx.kind === 'purchase') atHome.add(`${row.tx.card ?? ''}|${row.tx.date}`)
+  }
+
+  const purchasesIn = (id: string) => [...abroad].filter(([row, place]) => place.id === id && row.tx.kind === 'purchase').map(([row]) => row)
+  const busiest = new Map<string, PlaceAbroad>()
+  for (const place of abroad.values()) {
+    if (place.city === null) continue
+    const best = busiest.get(place.country)
+    if (!best || (best.id !== place.id && purchasesIn(place.id).length > purchasesIn(best.id).length)) busiest.set(place.country, place)
+  }
+  for (const [row, place] of abroad) {
+    if (place.city === null && busiest.has(place.country)) abroad.set(row, busiest.get(place.country)!)
+  }
+
+  const result = new Map<SpendRow, PlaceAbroad>()
+  const verdicts = new Map<string, boolean>()
+  for (const [row, place] of abroad) {
+    let counts = verdicts.get(place.id)
+    if (counts === undefined) {
+      const purchases = purchasesIn(place.id)
+      const days = new Set(purchases.map((other) => `${other.tx.card ?? ''}|${other.tx.date}`))
+      const merchants = new Set(purchases.map((other) => other.merchant.key))
+      const away = [...days].filter((day) => !atHome.has(day)).length
+      counts = purchases.length >= 2 && (merchants.size >= 2 || new Set(purchases.map((other) => other.tx.date)).size >= 2) && away * 2 >= days.size
+      verdicts.set(place.id, counts)
+    }
+    if (counts) result.set(row, place)
+  }
+  travelByRows.set(context.rows, result)
+  return result
 }
 
 function buildTravel(context: Context): TravelInsight | null {
   const places = new Map<string, { city: string | null; country: string; count: number; sum: MoneySum; first: string }>()
-  for (const row of context.rows) {
-    const where = placeAbroad(row)
-    if (!where) continue
+  for (const [row, where] of travelRows(context)) {
     let place = places.get(where.id)
     if (!place) {
       place = { city: where.city, country: where.country, count: 0, sum: emptySum(), first: row.tx.date }
@@ -586,7 +637,6 @@ function buildTravel(context: Context): TravelInsight | null {
     addRow(place.sum, row)
   }
   const list = [...places.values()]
-    .filter((place) => place.count >= TRAVEL_MIN_PURCHASES)
     .sort((a, b) => cmp(a.first, b.first) || b.count - a.count)
     .map(({ city, country, count, sum, first }) => ({ city, country, count, total: toDual(sum), first }))
   if (!list.length) return null
@@ -622,19 +672,8 @@ function buildCards(context: Context, accounts: Account[]): CardStat[] | null {
   return cards.sort((a, b) => b.total.totalCrc - a.total.totalCrc || cmp(a.accountId, b.accountId))
 }
 
-/** Memos that say nothing: the bank's own default text and bare transfer words. */
-const GENERIC_MEMO =
-  /^(?:transferencia(?: sinpe?\w*)?(?: movil)?|transf\w*|sinpe(?: movil)?|sin descripcion|pago|envio|deposito|dinero|plata|varios|n\/?a)$/
-
-function normaliseMemo(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9ñ ]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-}
+/** Words people do type but that say nothing worth showing. */
+const EMPTY_MEMO = /^(?:dinero|plata|varios)$/
 
 function buildSinpe(bankRows: Transaction[], toCrc: (tx: Transaction) => number, set: StatementSet): SinpeInsight | null {
   const rows = bankRows.filter((tx) => tx.kind === 'sinpe-movil')
@@ -667,13 +706,13 @@ function buildSinpe(bankRows: Transaction[], toCrc: (tx: Transaction) => number,
   const memoRows = new Map<string, Transaction[]>()
   let blank = 0
   for (const tx of rows) {
-    const text = tx.detail?.trim()
+    const text = writtenMemo(tx.detail)
     if (!text) {
       blank += 1
       continue
     }
     const norm = normaliseMemo(text)
-    if (norm.length < 3 || /^\d+$/.test(norm.replace(/ /g, '')) || GENERIC_MEMO.test(norm)) continue
+    if (norm.length < 3 || /^\d+$/.test(norm.replace(/ /g, '')) || EMPTY_MEMO.test(norm)) continue
     if (ownNames.size && norm.split(' ').every((word) => ownNames.has(word))) continue
     const list = memoRows.get(norm)
     if (list) list.push(tx)
@@ -685,7 +724,7 @@ function buildSinpe(bankRows: Transaction[], toCrc: (tx: Transaction) => number,
     .slice(0, MAX_MEMOS)
     .map(([, list]) => {
       const tx = list[0]
-      return { detail: tx.detail!.trim(), amount: tx.amount, direction: tx.direction, date: tx.date }
+      return { detail: writtenMemo(tx.detail)!, amount: tx.amount, direction: tx.direction, date: tx.date }
     })
 
   return {
@@ -696,7 +735,7 @@ function buildSinpe(bankRows: Transaction[], toCrc: (tx: Transaction) => number,
       amount: biggest.amount,
       direction: biggest.direction,
       date: biggest.date,
-      ...(biggest.detail ? { detail: biggest.detail } : {}),
+      ...(writtenMemo(biggest.detail) ? { detail: writtenMemo(biggest.detail) } : {}),
     },
     memos,
     blankShare: blank / rows.length,

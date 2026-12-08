@@ -3,7 +3,7 @@ import type { Currency, StatementSet, Transaction } from '../domain/types'
 import { inDominantYear } from './dates'
 import { MERCHANT_RULES } from './merchantRules'
 import { DEFAULT_CRC_PER_USD } from './money'
-import { guessMerchant, guessPlace, normalizeMerchant } from './normalize'
+import { canonicalCity, guessMerchant, guessPlace, normalizeMerchant } from './normalize'
 import type { MerchantInfo } from './types'
 
 /** Card rows that make up spend: purchases add, refunds subtract, taxes add. */
@@ -127,17 +127,19 @@ export function listUnknownMerchants(set: StatementSet): MerchantQuery[] {
 /**
  * Rule first, then the AI's answer, then the heuristic guess. An in-person
  * merchant whose source could not tell the country, or the city within the
- * country it gave, gets it from the `Lugar`.
+ * country it gave, gets it from the `Lugar`; within the same country the
+ * `Lugar` also completes or corrects a city the source cut short.
  */
 export function resolveMerchant(group: MerchantGroup, fromAi: MerchantInfo | undefined): MerchantInfo {
   const info = lookupMerchantRule(group.key) ?? (fromAi ? { ...fromAi, key: group.key } : guessMerchant(group.key, group.descriptors, group.place))
   if (info.online) return info
-  const where = guessPlace(group.place)
+  const where = guessPlace(group.place, info.country)
   if (info.country === null) {
     info.country = where.country
     info.city ??= where.city
-  } else if (info.city === null && where.country === info.country) {
-    info.city = where.city
+  } else if (where.country === info.country) {
+    info.city = where.city ?? info.city
   }
+  info.city = canonicalCity(info.city, info.country)
   return info
 }

@@ -3,6 +3,33 @@ import type { Narrative, WrappedData } from './types'
 
 const OBSERVATIONS_MAX = 5
 
+/** A question or a dare to guess or answer: no teaser asks the person anything. */
+const GUESS_DARE = /adivin|a ver si|\bapost[aá]|\bcre[eé]s que\b|\?/i
+
+/** An interrogative or pronoun closing a clause with no noun to name what is coming: `Adiviná cuántas.`, `Mirá esto.` */
+const BARE_SUBJECT = /(?<!\p{L})(cu[aá]nt[oa]s?|cu[aá]l(?:es)?|esto|eso)\s*(?:[.!?…]|$)/iu
+
+/** A remark about withholding or about what is coming, instead of suspense from the statement itself. */
+const WITHHOLDING =
+  /no te lo (digo|voy a decir|cuento)|ya vas a ver|ahora vas a ver|spoiler|segu[ií] mirando|esper[aá]te|aguant[aá]te|ya viene|lo que viene|te lo cuento|te lo vamos a decir|ya te lo (?:digo|decimos|cuento)|mir[aá] lo que/i
+
+/** First sentence ends at `.`, `!` or `?` followed by more text; an ellipsis does not end it. */
+const SECOND_SENTENCE = /^(.*?(?<!\.)[.!?](?!\.))\s+\S/su
+
+/**
+ * A teaser as the stories may show it: its first sentence only, or null when
+ * that sentence is a question or a dare to guess, leaves its subject unnamed or
+ * is a withholding remark. Always null for `quiz`: only the app knows the
+ * quiz's question, so its built-in line shows. Shared with the Worker.
+ */
+export function cleanTeaser(story: string, text: string): string | null {
+  if (story === 'quiz') return null
+  const sentence = (SECOND_SENTENCE.exec(text)?.[1] ?? text).trim()
+  if (!sentence || /^[\p{P}\s]*$/u.test(sentence)) return null
+  if (GUESS_DARE.test(sentence) || BARE_SUBJECT.test(sentence) || WITHHOLDING.test(sentence)) return null
+  return sentence
+}
+
 /** Mirrors the Worker's `LIMITS` in `worker/validate.ts`: a digest over them is rejected. */
 const LIMITS = {
   topMerchants: 10,
@@ -210,7 +237,7 @@ export function sanitizeNarrative(narrative: Narrative, digest: Digest): Narrati
 
   const teasers: Narrative['teasers'] = {}
   for (const [id, text] of Object.entries(narrative.teasers) as [keyof Narrative['teasers'], string | undefined][]) {
-    const kept = clean(text)
+    const kept = cleanTeaser(id, clean(text))
     if (kept) teasers[id] = kept
   }
   const months = new Set(digest.monthly.map((m) => m.month))

@@ -1,3 +1,4 @@
+import { writtenMemo } from '../domain/memos'
 import type { Account, ControlTotal, Currency, ParsedStatement, Transaction, TransactionKind } from '../domain/types'
 import type { TextLine } from './extract'
 import { clean, columnEdges, fromCents, isAmount, isoDate, monthNumber, nearestColumn, toCents, valueAfter } from './text'
@@ -137,10 +138,9 @@ function findCutDate(lines: TextLine[]): { year: number; month: number; day: num
   return undefined
 }
 
-/** Free text left once the structural prefix is gone; `Sin_Descripcion` counts as none. */
+/** Free text left once the structural prefix is gone, without the bank's default texts (`Sin_Descripción`, `Transferencia SINPE`). */
 function freeText(raw: string): string | undefined {
-  const text = clean(raw.replace(/_/g, ' '))
-  return text === '' || /^Sin Descripcion$/i.test(text) ? undefined : text
+  return writtenMemo(clean(raw.replace(/_/g, ' ')))
 }
 
 type Described = Pick<Transaction, 'kind' | 'detail' | 'counterpartyAccount'>

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { buildDigest } from './digest'
-import { holderMatcher, payPeriod, salaryMonths } from './bank'
+import { holderMatcher, payPeriod, readSender, salaryMonths } from './bank'
 import { BANK_CRC, BANK_USD, bankRow, sinpe, statementSet, tx } from './testing'
 import { buildWrapped } from './wrapped'
 
@@ -44,11 +44,10 @@ describe('people', () => {
   const people = buildWrapped(statementSet(accounts, rows)).people!
 
   it('names the senders, most money first, merging cut variants and leaving out the holder', () => {
+    // The company and the cooperative are organisations, not people.
     expect(people.senders).toEqual([
-      { name: 'Empresa Ejemplo Sociedad', count: 1, total: { crc: 120000, usd: 0, totalCrc: 120000 } },
       { name: 'Carlos Ramirez Vega', count: 2, total: { crc: 80000, usd: 0, totalCrc: 80000 } },
       { name: 'Lucia Fonseca', count: 1, total: { crc: 10000, usd: 0, totalCrc: 10000 } },
-      { name: 'Cooperativa Demo R L', count: 1, total: { crc: 5000, usd: 0, totalCrc: 5000 } },
     ])
   })
 
@@ -60,7 +59,7 @@ describe('people', () => {
     const none = [outgoing('2026-04-01', 1000, '555018191'), sinpe('2026-05-10', 4000, 'in', 'Asado'), sinpe('2026-05-10', 1, 'in')]
     expect(buildWrapped(statementSet(accounts, none)).people).toBeNull()
     const collectionOnly = buildWrapped(statementSet(accounts, [...none, sinpe('2026-05-10', 2, 'in')])).people!
-    expect(collectionOnly).toEqual({ senders: [], collection: { date: '2026-05-10', count: 3, totalCrc: 4003, memos: ['Asado'] } })
+    expect(collectionOnly).toEqual({ senders: [], collection: { date: '2026-05-10', count: 3, totalCrc: 4003, memos: [] } })
   })
 
   it('never lets a sender name into the digest', () => {
@@ -73,6 +72,56 @@ describe('people', () => {
     }
     expect(buildDigest(data).sinpe!.memos).toContain('Comida')
     expect(json).not.toMatch(/\d{6,}/)
+  })
+})
+
+describe('sender names', () => {
+  it('drops the stub of a word the column cut, only when the name fills its column', () => {
+    // 23 characters after `TEF DE:`, 16 after `SINPE-PIN DE: `, 20 after `DTR SINPE ` and `CD SINPE `.
+    expect(readSender('TEF DE:MARCOS ANTONIO ROJAS SO')).toEqual({ name: 'MARCOS ANTONIO ROJAS', organisation: false })
+    expect(readSender('SINPE-PIN DE: LAURA_VEGA_RUA_M')).toEqual({ name: 'LAURA VEGA RUA', organisation: false })
+    expect(readSender('DTR SINPE PABLO_CHAVES_ROJAS_D')).toEqual({ name: 'PABLO CHAVES ROJAS', organisation: false })
+    // Shorter than the column: the short token is a whole word.
+    expect(readSender('TEF DE:ANA DE LA O')).toEqual({ name: 'ANA DE LA O', organisation: false })
+    expect(readSender('SINPE-PIN DE: LUIS_DA_SILVA')).toEqual({ name: 'LUIS DA SILVA', organisation: false })
+    // Filling the column but ending in a longer cut keeps it: it may be a whole surname.
+    expect(readSender('TEF DE:MARCOS ANTONIO ROJA SOL').name).toBe('MARCOS ANTONIO ROJA SOL')
+  })
+
+  it('marks organisations, including a company word the column cut', () => {
+    expect(readSender('TEF DE:REMESAS MUNDO EUROPE PL').organisation).toBe(true)
+    expect(readSender('TEF DE:REMESAS MUNDO EUROPE PLC').organisation).toBe(true)
+    expect(readSender('CD SINPE BANCO EJEMPLO S.A.').organisation).toBe(true)
+    expect(readSender('TEF DE:ALFA BETA SRL').organisation).toBe(true)
+    expect(readSender('SINPE-PIN DE: ASOCIACION_DEMO').organisation).toBe(true)
+    expect(readSender('TEF DE:MARIA PLATA SOLANO').organisation).toBe(false)
+  })
+
+  it('leaves organisations out of the senders and out of the collection day', () => {
+    const data = buildWrapped(
+      statementSet(accounts, [
+        incoming('2026-02-01', 900000, 'TEF DE:REMESAS MUNDO EUROPE PL'),
+        incoming('2026-02-02', 50000, 'TEF DE:MARCOS ANTONIO ROJAS SO'),
+        incoming('2026-02-03', 30000, 'TEF DE:MARCOS ANTONIO ROJAS'),
+        sinpe('2026-03-01', 5000, 'in', 'Pago planilla Empresa Demo S.A.'),
+        sinpe('2026-03-01', 5000, 'in', 'Pago planilla Empresa Demo S.A.'),
+        sinpe('2026-03-01', 3000, 'in', 'Pizza'),
+        sinpe('2026-03-01', 3000, 'in', 'Pizza viernes'),
+      ]),
+    )
+    expect(data.people!.senders).toEqual([{ name: 'Marcos Antonio Rojas', count: 2, total: { crc: 80000, usd: 0, totalCrc: 80000 } }])
+    // Two friends' SINPE on that day are below the three a collection needs once the company is out.
+    expect(data.people!.collection).toBeNull()
+  })
+})
+
+describe('collection day memos', () => {
+  it('shows only memos people wrote, and none when fewer than two remain', () => {
+    const day = (memos: (string | undefined)[]) =>
+      buildWrapped(statementSet(accounts, memos.map((memo) => sinpe('2026-05-10', 4000, 'in', memo)), 'ANA MORA SOLIS')).people!.collection!
+    expect(day(['Asado', 'Transferencia SINP', 'Lo del asado', 'Ana Mora']).memos).toEqual(['Asado', 'Lo del asado'])
+    const bare = day(['Transferencia SIN', 'Sin descripción', 'SINPE MOVIL', 'Asado'])
+    expect(bare).toEqual({ date: '2026-05-10', count: 4, totalCrc: 16000, memos: [] })
   })
 })
 
@@ -121,6 +170,7 @@ describe('salary', () => {
       aguinaldo: { amount: 800000, currency: 'CRC' },
       fcl: { amount: 150000, currency: 'CRC' },
       paydayMultiplier: null,
+      paydaySpend: null,
     })
   })
 
@@ -149,6 +199,8 @@ describe('salary', () => {
     )
     // 9 000 over 3 paydays against 1 000 over the 7 other days.
     expect(withCards.salary!.paydayMultiplier).toBe(21)
+    // 9 000 over 3 paydays is 3 000 a day; 1 000 over 7 other days is 143.
+    expect(withCards.salary!.paydaySpend).toEqual({ paydayCrc: 3000, otherCrc: 143 })
     // Two purchases are too few to call it a habit.
     expect(withCards.persona.title).not.toBe('Quincena en llamas')
   })

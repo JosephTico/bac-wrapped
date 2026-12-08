@@ -119,6 +119,25 @@ describe('bank account statements', () => {
     ])
     expectReconciled(statement)
   })
+
+  test('SINPE memos drop the bank defaults, whole or in front of what the person wrote', () => {
+    const memos: Record<string, string> = {
+      'SINPE MOVIL salario_de_mentira': 'SINPE MOVIL Sin_descripción',
+      'SINPE_Móvil_Comida-60000000': 'SINPE_Móvil_Transferencia_SINP',
+      'SINPE MOVIL PIZZA_AMIGO-600000': 'SINPE MOVIL Transferencia_SINPE-Pizza',
+      'SINPE MOVIL Cena_amigos___': 'SINPE MOVIL SINPEMOVIL:_Cena_amigos',
+    }
+    const swap = (text: string) => Object.entries(memos).reduce((out, [from, to]) => out.replace(from, to), text)
+    const lines = bankOtherBanks.map((line) => ({ ...line, text: swap(line.text), items: line.items.map((item) => ({ ...item, text: swap(item.text) })) }))
+    const statement = parseBankLines(lines, 'otros.pdf')
+    expect(statement.transactions.filter((row) => row.kind === 'sinpe-movil').map((row) => row.detail)).toEqual([
+      undefined,
+      undefined,
+      'Pizza',
+      'pan',
+      'Cena amigos',
+    ])
+  })
 })
 
 describe('mergeStatements', () => {

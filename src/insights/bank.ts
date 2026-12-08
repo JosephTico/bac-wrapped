@@ -4,6 +4,7 @@ import type { Currency, StatementSet, Transaction } from '../domain/types'
 import { estimateFromNet } from '../payroll'
 import { dayNumber } from './dates'
 import { addTo, emptySum, mergeInto, round2, toDual, type MoneySum } from './money'
+import { writtenMemo } from '../domain/memos'
 import { titleCase } from './normalize'
 import type { DeductionsInsight, Money, PeopleInsight, SalaryInsight } from './types'
 
@@ -38,6 +39,47 @@ function loadedAccounts(set: StatementSet): Set<string> {
 
 /** Incoming transfer prefixes that are followed by the sender's name. */
 const SENDER_PREFIX = /^(?:TEF DE\s*:|SINPE-PIN DE\s*:|DTR SINPE\b|CD SINPE\b)\s*/i
+
+/**
+ * The width at which each statement column cuts a sender's name, measured on
+ * real statements: the whole concept is cut at 30 characters, which leaves
+ * this much after each prefix.
+ */
+const NAME_WIDTH: [RegExp, number][] = [
+  [/^TEF DE\s*:\s*/i, 23],
+  [/^SINPE-PIN DE\s*:\s*/i, 16],
+  [/^DTR SINPE\s*/i, 20],
+  [/^CD SINPE\s*/i, 20],
+]
+
+/** Words that mark a company, an association or an institution rather than a person. */
+const ORGANISATION_WORD =
+  /\b(?:PLC|LTD|LTDA|LLC|INC|CORP|CORPORACION|SRL|LIMITADA|GMBH|BV|AG|NV|ASOCIACION|ASOC|COOPERATIVA|COOPE\w*|FUNDACION|BANCO|BANK|MUTUAL|SOCIEDAD|EMPRESA|COMPANIA|CIA|GRUPO|SOLIDARISTA|MUNICIPALIDAD|UNIVERSIDAD|INSTITUTO|MINISTERIO|HOLDINGS?|SERVICES|PAYMENTS?)\b|\bS A\b|\bS R L\b|\bR L\b/
+/** The start of a company word the column cut off: `… EUROPE PL`. */
+const CUT_ORGANISATION_STUB = /^(?:PL|LT|GM)$/
+
+/** True for a counterparty or memo naming a company or an institution. */
+export function isOrganisation(text: string): boolean {
+  return ORGANISATION_WORD.test(plainText(text))
+}
+
+/**
+ * The sender an incoming transfer names. When the printed name fills its
+ * column and ends in a one- or two-letter token (`ANA MORA SO`), that token
+ * is the start of a word the bank cut off, never a whole word, and is
+ * dropped; a stub that starts a company word (`… EUROPE PL`) still marks an
+ * organisation.
+ */
+export function readSender(description: string): { name: string; organisation: boolean } {
+  const raw = description.replace(SENDER_PREFIX, '')
+  const name = plainText(raw).replace(/\s+\d+$/, '')
+  const width = NAME_WIDTH.find(([prefix]) => prefix.test(description))?.[1]
+  const stub = width !== undefined && raw.length >= width ? /\s([A-Z]{1,2})$/.exec(name)?.[1] : undefined
+  return {
+    name: stub ? name.slice(0, -stub.length - 1) : name,
+    organisation: isOrganisation(name) || (!!stub && CUT_ORGANISATION_STUB.test(stub)),
+  }
+}
 
 /**
  * Recognises the holder's own name as a counterparty, in any word order and
@@ -83,8 +125,8 @@ export function buildPeople(bankRows: Transaction[], set: StatementSet, toCrc: T
   const senders = new Map<string, Tally>()
   for (const tx of bankRows) {
     if (tx.direction !== 'in' || tx.kind !== 'transfer' || !SENDER_PREFIX.test(tx.description)) continue
-    const raw = tx.description.replace(SENDER_PREFIX, '')
-    const name = plainText(raw).replace(/\s+\d+$/, '')
+    const { name, organisation } = readSender(tx.description)
+    if (organisation) continue
     // `TEF DE: 912345678` names an account, not a person.
     if (!/[A-Z]{2}/.test(name) || /^\d+$/.test(name.replace(/ /g, '')) || isHolder(name)) continue
     if (tx.counterpartyAccount && own.has(accountDigits(tx.counterpartyAccount))) continue
@@ -107,15 +149,24 @@ export function buildPeople(bankRows: Transaction[], set: StatementSet, toCrc: T
       .map(([name, t]) => ({ name: titleCase(name), count: t.count, total: toDual(t.sum) }))
       .sort((a, b) => b.total.totalCrc - a.total.totalCrc || b.count - a.count)
       .slice(0, MAX_SENDERS),
-    collection: buildCollection(bankRows, toCrc),
+    collection: buildCollection(bankRows, toCrc, set),
   }
   return people.senders.length || people.collection ? people : null
 }
 
-function buildCollection(bankRows: Transaction[], toCrc: ToCrc): PeopleInsight['collection'] {
+/** Fewer written memos than this on a collection day are not worth showing. */
+const MIN_COLLECTION_MEMOS = 2
+
+function buildCollection(bankRows: Transaction[], toCrc: ToCrc, set: StatementSet): PeopleInsight['collection'] {
+  const holder = set.statements.find((s) => s.holderName?.trim())?.holderName
+  const ownWords = new Set(holder ? plainText(holder).split(' ') : [])
+  const isOwnName = (text: string) => ownWords.size > 0 && plainText(text).split(' ').every((word) => ownWords.has(word))
+
   const days = new Map<string, Transaction[]>()
   for (const tx of bankRows) {
     if (tx.kind !== 'sinpe-movil' || tx.direction !== 'in') continue
+    // A company paying by SINPE Móvil is not a friend chipping in.
+    if (tx.detail && isOrganisation(tx.detail)) continue
     const list = days.get(tx.date)
     if (list) list.push(tx)
     else days.set(tx.date, [tx])
@@ -125,7 +176,11 @@ function buildCollection(bankRows: Transaction[], toCrc: ToCrc): PeopleInsight['
     if (rows.length < MIN_COLLECTION) continue
     const totalCrc = round2(rows.reduce((sum, tx) => sum + toCrc(tx), 0))
     if (best && (rows.length < best.count || (rows.length === best.count && totalCrc <= best.totalCrc))) continue
-    best = { date, count: rows.length, totalCrc, memos: rows.flatMap((tx) => (tx.detail?.trim() ? [tx.detail.trim()] : [])) }
+    const memos = rows.flatMap((tx) => {
+      const memo = writtenMemo(tx.detail)
+      return memo && !isOwnName(memo) ? [memo] : []
+    })
+    best = { date, count: rows.length, totalCrc, memos: memos.length >= MIN_COLLECTION_MEMOS ? memos : [] }
   }
   return best
 }
@@ -210,10 +265,16 @@ function findRaise(paydays: Transaction[], currency: Currency): SalaryInsight['r
   return null
 }
 
+/** Mean daily card spend around paydays and on other days, and their ratio; null without card purchases. */
+export interface PaydayEffect {
+  multiplier: number
+  spend: { paydayCrc: number; otherCrc: number }
+}
+
 export function buildSalary(
   income: Income,
   toCrc: ToCrc,
-  paydayMultiplier: (dates: string[]) => number | null,
+  paydayEffect: (dates: string[]) => PaydayEffect | null,
 ): SalaryInsight | null {
   const { paydays } = income
   if (!paydays.length) return null
@@ -225,6 +286,7 @@ export function buildSalary(
   }
   const currency: Currency = byCurrency.USD.length > byCurrency.CRC.length ? 'USD' : 'CRC'
   const biggest = largest(paydays, toCrc)!
+  const effect = paydayEffect(paydays.map((tx) => tx.date))
   return {
     paydays: paydays.length,
     total: toDual(total),
@@ -233,7 +295,8 @@ export function buildSalary(
     raise: findRaise(paydays, currency),
     aguinaldo: money(largest(income.aguinaldo, toCrc)),
     fcl: money(largest(income.fcl, toCrc)),
-    paydayMultiplier: paydayMultiplier(paydays.map((tx) => tx.date)),
+    paydayMultiplier: effect?.multiplier ?? null,
+    paydaySpend: effect?.spend ?? null,
   }
 }
 

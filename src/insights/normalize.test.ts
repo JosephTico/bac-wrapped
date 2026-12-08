@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { MERCHANT_RULES } from './merchantRules'
-import { guessMerchant, normalizeMerchant, titleCase } from './normalize'
+import { canonicalCity, guessMerchant, guessPlace, normalizeMerchant, titleCase } from './normalize'
 
 describe('normalizeMerchant', () => {
   it('joins ride-hailing variants across processors and countries', () => {
@@ -146,5 +146,43 @@ describe('titleCase', () => {
   it('keeps small words and domains lowercase', () => {
     expect(titleCase('BAR DE LA ESQUINA Y MAS')).toBe('Bar de la Esquina y Mas')
     expect(titleCase('SHOP.EXAMPLE.COM')).toBe('shop.example.com')
+  })
+})
+
+describe('guessPlace', () => {
+  const city = (place: string, hint?: string) => guessPlace(place, hint)
+
+  it('reads the country code and completes a city cut at either end', () => {
+    expect(city('RID _ESP')).toEqual({ country: 'ES', city: 'Madrid' })
+    expect(city('ico City_ MEX')).toEqual({ country: 'MX', city: 'Ciudad de México' })
+    expect(city('Ciudad De Mex')).toEqual({ country: 'MX', city: 'Ciudad de México' })
+    expect(city('DAD DE')).toEqual({ country: 'MX', city: 'Ciudad de México' })
+    expect(city('Alvaro Obreg?')).toEqual({ country: 'MX', city: 'Ciudad de México' })
+  })
+
+  it('keeps the country when the stub names no city it knows', () => {
+    expect(city('XYZW_ USA')).toEqual({ country: 'US', city: null })
+  })
+
+  it('never takes a generic word for a city', () => {
+    expect(city('CIUDAD')).toEqual({ country: null, city: null })
+    expect(city('SAN')).toEqual({ country: null, city: null })
+    expect(city('SAN', 'US')).toEqual({ country: null, city: null })
+    expect(city('CIUDAD', 'AR')).toEqual({ country: null, city: null })
+  })
+
+  it('leaves short names that are also towns at home alone', () => {
+    expect(city('SAN PEDRO')).toEqual({ country: null, city: null })
+    expect(city('SANTIAGO')).toEqual({ country: null, city: null })
+    expect(city('SANTIAGO_ CHL')).toEqual({ country: 'CL', city: 'Santiago' })
+  })
+})
+
+describe('canonicalCity', () => {
+  it('spells a known city as the gazetteer does and drops a generic stub', () => {
+    expect(canonicalCity('Mexico City', 'MX')).toBe('Ciudad de México')
+    expect(canonicalCity('Ciudad', 'AR')).toBeNull()
+    expect(canonicalCity('Ciudad', null)).toBeNull()
+    expect(canonicalCity('Tamarindo', 'CR')).toBe('Tamarindo')
   })
 })

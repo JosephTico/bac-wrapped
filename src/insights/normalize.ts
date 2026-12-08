@@ -126,7 +126,7 @@ export function looksOnline(descriptors: readonly string[], place: string | null
     if (/WWW\.|HTTP|\.(?:COM|NET|ORG|IO|AI|CO|APP|DEV)\b|\.COM\/|\/BILL|HELP|BILL\b/.test(p)) return true
     if (/^(?:EC|FAC|C)$|E-COMMERCE|ECOMMERCE|ONLINE|INTERNET|\bWEB\b/.test(p)) return true
   }
-  return descriptors.some((d) => /HELP\.|WWW\.|\.COM\b|\.NET\b|\bWEB\b|EN LINEA|ONLINE|E-COMMERCE/i.test(d))
+  return descriptors.some((d) => /HELP\.|WWW\.|\.COM\b|\.NET\b|\.CR\b|\bWEB\b|EN LINEA|ONLINE|E-COMMERCE/i.test(d))
 }
 
 const ISO3_TO_ISO2: Record<string, string> = {
@@ -136,37 +136,134 @@ const ISO3_TO_ISO2: Record<string, string> = {
   DOM: 'DO', ECU: 'EC', URY: 'UY', CUB: 'CU', SGP: 'SG', HKG: 'HK', CHN: 'CN', KOR: 'KR', AUS: 'AU',
 }
 
-/** Well-known cities as printed in the `Lugar`, with their country and Spanish name. */
-const CITIES: [RegExp, string, string][] = [
-  [/^NEW YORK|^BROOKLYN/, 'US', 'Nueva York'],
-  [/^MIAMI/, 'US', 'Miami'],
-  [/^LOS ANGELES/, 'US', 'Los Ángeles'],
-  [/^ORLANDO/, 'US', 'Orlando'],
-  [/^MEDELLIN|^RIONEGRO/, 'CO', 'Medellín'],
-  [/^BOGOTA/, 'CO', 'Bogotá'],
-  [/^CARTAGENA/, 'CO', 'Cartagena'],
-  [/^CIUDAD DE M|^CIUDAD DE$|^CDMX|^MEXICO( DF| CITY)?$|^CD DE MEXICO|^CUAUHTEMOC|^MIGUEL HIDALG|^BENITO JU|^ALVARO OBREG/, 'MX', 'Ciudad de México'],
-  [/^MADRID/, 'ES', 'Madrid'],
-  [/^BARCELONA/, 'ES', 'Barcelona'],
-  [/^PANAMA/, 'PA', 'Panamá'],
-  [/^SAN SALVADOR/, 'SV', 'San Salvador'],
-  [/^GUATEMALA/, 'GT', 'Guatemala'],
-  [/^LIMA$/, 'PE', 'Lima'],
-  [/^PARIS$/, 'FR', 'París'],
-  [/^LONDON$/, 'GB', 'Londres'],
-  [/^TOKYO$/, 'JP', 'Tokio'],
-]
+/**
+ * Cities Costa Ricans travel to, by country: the Spanish name, then every way
+ * the `Lugar` prints it (accents stripped, upper case), boroughs and airports'
+ * towns included. Within a country the most visited comes first.
+ */
+const GAZETTEER: Record<string, [name: string, ...printed: string[]][]> = {
+  US: [
+    ['Nueva York', 'NEW YORK', 'NYC', 'BROOKLYN', 'MANHATTAN', 'QUEENS', 'BRONX', 'LONG ISLAND CITY'],
+    ['Miami', 'MIAMI', 'MIAMI BEACH', 'DORAL', 'CORAL GABLES'],
+    ['Orlando', 'ORLANDO', 'KISSIMMEE', 'LAKE BUENA VISTA'],
+    ['Los Ángeles', 'LOS ANGELES'],
+    ['Las Vegas', 'LAS VEGAS'],
+    ['Fort Lauderdale', 'FORT LAUDERDALE', 'FT LAUDERDALE'],
+    ['Houston', 'HOUSTON'],
+    ['San Francisco', 'SAN FRANCISCO'],
+    ['Washington', 'WASHINGTON'],
+    ['Chicago', 'CHICAGO'],
+    ['Boston', 'BOSTON'],
+    ['Atlanta', 'ATLANTA'],
+    ['Dallas', 'DALLAS'],
+  ],
+  MX: [
+    ['Ciudad de México', 'CIUDAD DE MEXICO', 'CIUDAD DE', 'MEXICO', 'MEXICO DF', 'MEXICO D.F.', 'MEXICO CITY', 'CDMX', 'CD DE MEXICO', 'CD MEXICO', 'CUAUHTEMOC', 'CUAUHT', 'MIGUEL HIDALGO', 'BENITO JUAREZ', 'ALVARO OBREGON', 'COYOACAN'],
+    ['Cancún', 'CANCUN'],
+    ['Guadalajara', 'GUADALAJARA'],
+    ['Monterrey', 'MONTERREY'],
+    ['Playa del Carmen', 'PLAYA DEL CARMEN'],
+    ['Tulum', 'TULUM'],
+  ],
+  CO: [
+    ['Bogotá', 'BOGOTA', 'BOGOTA DC', 'BOGOTA D.C.'],
+    ['Medellín', 'MEDELLIN', 'RIONEGRO', 'ENVIGADO', 'SABANETA', 'ITAGUI'],
+    ['Cartagena', 'CARTAGENA'],
+    ['Cali', 'CALI'],
+    ['Barranquilla', 'BARRANQUILLA'],
+    ['Santa Marta', 'SANTA MARTA'],
+  ],
+  PA: [['Ciudad de Panamá', 'PANAMA', 'CIUDAD DE PANAMA', 'PANAMA CITY']],
+  ES: [
+    ['Madrid', 'MADRID'],
+    ['Barcelona', 'BARCELONA'],
+    ['Sevilla', 'SEVILLA'],
+    ['Valencia', 'VALENCIA'],
+    ['Segovia', 'SEGOVIA'],
+    ['Toledo', 'TOLEDO'],
+    ['Málaga', 'MALAGA'],
+    ['Bilbao', 'BILBAO'],
+    ['Granada', 'GRANADA'],
+  ],
+  GT: [['Ciudad de Guatemala', 'GUATEMALA', 'CIUDAD DE GUATEMALA'], ['Antigua', 'ANTIGUA GUATEMALA']],
+  SV: [['San Salvador', 'SAN SALVADOR']],
+  NI: [['Managua', 'MANAGUA']],
+  HN: [['Tegucigalpa', 'TEGUCIGALPA'], ['San Pedro Sula', 'SAN PEDRO SULA'], ['Roatán', 'ROATAN']],
+  AR: [['Buenos Aires', 'BUENOS AIRES', 'CIUDAD AUTONOMA DE BUENOS AIRES', 'CIUDAD DE BUENOS AIRES', 'CABA', 'CAPITAL FEDERAL']],
+  PE: [['Lima', 'LIMA', 'MIRAFLORES'], ['Cusco', 'CUSCO', 'CUZCO']],
+  CL: [['Santiago', 'SANTIAGO']],
+  BR: [['São Paulo', 'SAO PAULO'], ['Río de Janeiro', 'RIO DE JANEIRO']],
+  DO: [['Punta Cana', 'PUNTA CANA'], ['Santo Domingo', 'SANTO DOMINGO']],
+  CU: [['La Habana', 'LA HABANA', 'HAVANA']],
+  CA: [['Toronto', 'TORONTO'], ['Vancouver', 'VANCOUVER'], ['Montreal', 'MONTREAL']],
+  FR: [['París', 'PARIS']],
+  GB: [['Londres', 'LONDON']],
+  IT: [['Roma', 'ROMA', 'ROME'], ['Milán', 'MILANO', 'MILAN']],
+  PT: [['Lisboa', 'LISBOA', 'LISBON']],
+  NL: [['Ámsterdam', 'AMSTERDAM']],
+  DE: [['Berlín', 'BERLIN'], ['Múnich', 'MUNCHEN', 'MUNICH']],
+  JP: [['Tokio', 'TOKYO']],
+}
 
-/** Country and city where the cardholder was, as far as the `Lugar` tells. */
-export function guessPlace(place: string | null): { country: string | null; city: string | null } {
-  if (!place) return { country: null, city: null }
-  const p = stripAccents(place).toUpperCase().replace(/\s+/g, ' ').trim()
-  for (const [pattern, country, city] of CITIES) {
-    if (pattern.test(p)) return { country, city }
+/** Words that start many city names: alone, or cut after them, they name no city. */
+const GENERIC_STUB = /^(?:CIUDAD|CD|CITY|SAN|SANTA|SANTO|SAO|NEW|LOS|LAS|LA|EL|PUERTO|PORT|FORT|SAINT|ST)$/
+
+/** Gazetteer names that are also towns in Costa Rica: without a country they say nothing. */
+const ALSO_AT_HOME = /^(?:SANTIAGO|GRANADA|TOLEDO|VALENCIA|MIRAFLORES|CARTAGENA|SANTA MARTA|SEVILLA)$/
+
+/** A stub cut by the statement is at least this long; a shorter one has to be the whole name when no country is known. */
+const CUT_LENGTH = 10
+
+/**
+ * The statement cuts the city: at the end when it is long (`CIUDAD DE MEX`),
+ * and at the start when the name runs into the description column, which
+ * keeps its first three letters (`RID _ESP` is Madrid, `DAD DE` is Ciudad
+ * de…). With the country known, a stub matches a printed name it starts, with
+ * or without those three letters. Without it, only a whole name or a stub
+ * long enough to have been cut matches, so `SAN PEDRO` stays at home.
+ */
+function matchesStub(printed: string, stub: string, inCountry: boolean): boolean {
+  const tail = printed.slice(3)
+  if (inCountry) return printed.startsWith(stub) || tail.startsWith(stub)
+  if (ALSO_AT_HOME.test(printed)) return false
+  if (printed === stub || (tail === stub && stub.length >= 5)) return true
+  return stub.length >= CUT_LENGTH && (printed.startsWith(stub) || tail.startsWith(stub))
+}
+
+/** The gazetteer city a stub stands for, in `country` or anywhere. */
+function findCity(stub: string, country: string | null): { country: string; city: string } | null {
+  // A generic word alone is the start of too many names to be one of them.
+  if (stub.length < 3 || /\d/.test(stub) || GENERIC_STUB.test(stub)) return null
+  // Several fit: the most visited, which the gazetteer lists first.
+  for (const code of country ? [country] : Object.keys(GAZETTEER)) {
+    for (const [city, ...printed] of GAZETTEER[code] ?? []) {
+      if (printed.some((name) => matchesStub(name, stub, country !== null))) return { country: code, city }
+    }
   }
-  const code = /(?:^|[\s_,])([A-Z]{3})$/.exec(p)?.[1]
-  if (code && ISO3_TO_ISO2[code]) return { country: ISO3_TO_ISO2[code], city: null }
-  return { country: null, city: null }
+  return null
+}
+
+/**
+ * Country and city where the cardholder was, as far as the `Lugar` tells.
+ * A trailing ISO code gives the country; the rest is a city stub looked up in
+ * the gazetteer: in the country the `Lugar` names, else in `hint` (the
+ * country the merchant is known to be in), else anywhere.
+ */
+export function guessPlace(place: string | null, hint: string | null = null): { country: string | null; city: string | null } {
+  if (!place) return { country: null, city: null }
+  // A letter the statement could not print arrives as `?`.
+  const p = stripAccents(place).toUpperCase().replace(/[_,]/g, ' ').replace(/\?.*$/, '').replace(/\s+/g, ' ').trim()
+  const code = / ([A-Z]{3})$/.exec(` ${p}`)?.[1]
+  const printed = code && ISO3_TO_ISO2[code] ? ISO3_TO_ISO2[code] : null
+  if (printed) return findCity(p.slice(0, -3).trim(), printed) ?? { country: printed, city: null }
+  return (hint ? findCity(p, hint) : null) ?? findCity(p, null) ?? { country: null, city: null }
+}
+
+/** A city name from another source (the AI) as the gazetteer spells it; null for a generic stub such as `Ciudad`. */
+export function canonicalCity(city: string | null, country: string | null): string | null {
+  if (!city) return null
+  const stub = stripAccents(city).toUpperCase().replace(/\s+/g, ' ').trim()
+  return findCity(stub, country)?.city ?? (GENERIC_STUB.test(stub) ? null : city)
 }
 
 /**

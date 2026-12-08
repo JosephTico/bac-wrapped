@@ -157,7 +157,7 @@ export function buildDigestView(digest: Digest): DigestView {
   if (digest.weekendShare !== null) add(`Compras en fin de semana: ${say(shareWords(digest.weekendShare))} del total.`)
   if (digest.paydayMultiplier !== null) add(`Gasto en los días después de pago: ${say(paydayWords(digest.paydayMultiplier))}.`)
   if (digest.biggestPurchase) add(`Compra más grande del año: en ${name(digest.biggestPurchase.merchant)}, en ${month(digest.biggestPurchase.month)}.`)
-  if (digest.bigNight) add(`La noche más cara: ${digest.bigNight.places.map(name).join(' y ')}.`)
+  if (digest.bigNight) add(`La salida más cara (un mismo día; no se sabe la hora): ${digest.bigNight.places.map(name).join(' y ')}.`)
   if (digest.subscriptions.length) add(`Suscripciones: ${digest.subscriptions.map(name).join(', ')}.`)
   if (digest.travel.length) {
     const places = digest.travel.map((p) => (p.city ? `${p.city}, ${country(p.country)}` : country(p.country)))

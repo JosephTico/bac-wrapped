@@ -96,6 +96,37 @@ describe('sanitizeNarrative', () => {
   it('trims the persona', () => {
     expect(clean.persona).toEqual({ title: 'Team delivery', reason: 'Pediste 2 veces.' })
   })
+
+  it('drops a question, a guess-dare, a bare subject, a withholding remark and any quiz teaser', () => {
+    const teasers: Narrative['teasers'] = {
+      'top-merchant': 'A ver si te acordás del lugar que más te cobró.',
+      'big-night': 'Mirá esto.',
+      travel: '¿Dónde anduvo tu tarjeta?',
+      salary: 'Spoiler: hubo aumento.',
+      persona: 'Tu forma de gastar tiene un nombre y ya te lo vamos a decir.',
+      people: 'No te lo digo todavía.',
+      quiz: 'Tu propio año te va a tomar examen.',
+      regular: 'Hubo un lugar que te vio más que tu propia casa.',
+    }
+    expect(sanitizeNarrative({ ...narrative, teasers }, digest).teasers).toEqual({
+      regular: 'Hubo un lugar que te vio más que tu propia casa.',
+    })
+  })
+
+  it('keeps only the first sentence of a teaser, and drops it when that sentence is hollow', () => {
+    const teasers: Narrative['teasers'] = {
+      people: 'Alguien te mandó más harina que nadie. No te lo digo.',
+      subscriptions: 'Te cobran aunque no te acordés. Adiviná cuántas.',
+      'big-night': 'Ya vas a ver. Una noche se llevó el premio.',
+      travel: '¡Esperate! Tu tarjeta anduvo paseando.',
+      regular: 'Hubo un lugar… que te vio más que tu casa.',
+    }
+    expect(sanitizeNarrative({ ...narrative, teasers }, digest).teasers).toEqual({
+      people: 'Alguien te mandó más harina que nadie.',
+      subscriptions: 'Te cobran aunque no te acordés.',
+      regular: 'Hubo un lugar… que te vio más que tu casa.',
+    })
+  })
 })
 
 describe('digest privacy', () => {

@@ -318,6 +318,11 @@ export interface SalaryInsight {
    * the mean on every other day. Null without card purchases.
    */
   paydayMultiplier: number | null
+  /**
+   * Mean daily card spend in colones: on a payday and the two days after it,
+   * and on every other day. Null without card purchases.
+   */
+  paydaySpend: { paydayCrc: number; otherCrc: number } | null
 }
 
 /**

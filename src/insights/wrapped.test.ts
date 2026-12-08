@@ -125,6 +125,10 @@ describe('buildWrapped on a full data set', () => {
     expect(data.weekdays!.weekendShare).toBe(0.5)
     // Paydays Jan 15–17 average 1 000; the other 83 days average 128 900 / 83.
     expect(data.salary!.paydayMultiplier).toBe(0.64)
+    const spend = data.salary!.paydaySpend!
+    expect(spend.paydayCrc / spend.otherCrc).toBeCloseTo(data.salary!.paydayMultiplier!, 2)
+    // Paydays Jan 15–17: 3 000 over 3 days. Other days: 128 900 over 83.
+    expect(spend).toEqual({ paydayCrc: 1000, otherCrc: 1553 })
   })
 
   it('finds the extremes and streaks', () => {
@@ -215,7 +219,8 @@ describe('buildWrapped on a full data set', () => {
         { detail: 'Entradas concierto', amount: 20000, direction: 'in', date: '2026-02-02' },
         { detail: 'Pizza viernes', amount: 5000, direction: 'out', date: '2026-01-16' },
       ],
-      blankShare: 0.2,
+      // `Transferencia SINPE` is the bank's default, so it counts as no description.
+      blankShare: 0.4,
       cashWithdrawals: 1,
     })
   })
@@ -278,6 +283,7 @@ describe('buildWrapped edge cases', () => {
     expect(data.sinpe!.sent).toEqual({ count: 2, totalCrc: 10000 })
     expect(data.salary!.paydays).toBe(1)
     expect(data.salary!.paydayMultiplier).toBeNull()
+    expect(data.salary!.paydaySpend).toBeNull()
     // Two SINPE sends are too few to make anyone a SINPE person.
     expect(data.persona).toEqual({ title: 'Cuentas claras', reason: 'Revisamos 1 estado de cuenta de tu año.' })
   })
@@ -373,15 +379,76 @@ describe('travel per purchase', () => {
       ),
     )
     expect(data.travel).toEqual({
-      places: [{ city: null, country: 'MX', count: 2, total: { crc: 0, usd: 16, totalCrc: 8000 }, first: '2026-06-10' }],
+      places: [{ city: 'Ciudad de México', country: 'MX', count: 2, total: { crc: 0, usd: 16, totalCrc: 8000 }, first: '2026-06-10' }],
       countries: 1,
     })
     expect(data.months!.list.map((m) => [m.month, m.abroad])).toEqual([
       ['2026-05', null],
-      ['2026-06', { city: null, country: 'MX' }],
+      ['2026-06', { city: 'Ciudad de México', country: 'MX' }],
       ['2026-07', null],
     ])
     expect(data.merchants!.bySpend.find((m) => m.key === 'UBER')!.count).toBe(6)
+  })
+
+  const abroad = (date: string, name: string, place: string) => purchase(date, name, 10, { currency: 'USD', place })
+
+  it('lists one city once, whatever stub of its name each purchase prints', () => {
+    const data = buildWrapped(
+      statementSet(
+        [CARD_A],
+        [
+          abroad('2026-09-01', 'CAFE DEL PARQUE NORTE', 'CIUDAD DE'),
+          abroad('2026-09-01', 'LIBRERIA LA ESQUINA_ CIU', 'DAD DE'),
+          abroad('2026-09-02', 'TAQUERIA EL FAROLITO', 'MEXICO'),
+          abroad('2026-09-02', 'PANADERIA LA ESPIGA', 'Ciudad De Mex'),
+          abroad('2026-09-03', 'MUSEO DEL BARRIO', 'CDMX'),
+          abroad('2026-09-03', 'FONDA LA TIA', 'MIGUEL HIDALG'),
+          // The country and nothing else: it joins the city of that trip.
+          abroad('2026-09-04', 'TIENDA DE LA ESQUINA 12_ MEX', 'XYZ_ MEX'),
+        ],
+      ),
+    )
+    expect(data.travel!.places.map((place) => [place.city, place.country, place.count])).toEqual([['Ciudad de México', 'MX', 7]])
+  })
+
+  it('reads a city whose first letters stayed in the description column', () => {
+    const data = buildWrapped(
+      statementSet(
+        [CARD_A],
+        [
+          abroad('2026-05-05', 'ZAPATERIA GRAN VIA_ MAD', 'RID _ESP'),
+          abroad('2026-05-06', 'BAR LA TERRAZA MAD', 'RID_ ESP'),
+          abroad('2026-05-07', 'HORNO DEL PUERTO BAR', 'CELONA _ESP'),
+          abroad('2026-05-07', 'CAFETERIA DEL MAR BAR', 'CELONA _ESP'),
+        ],
+      ),
+    )
+    expect(data.travel!.places.map((place) => [place.city, place.count])).toEqual([
+      ['Madrid', 2],
+      ['Barcelona', 2],
+    ])
+  })
+
+  it('does not call a billing address abroad a trip', () => {
+    const home = (date: string) => purchase(date, 'SODA LA ESQUINA_ SAN JOSE_ CRI', 3000, { place: 'SAN JOSE_ CRI' })
+    const data = buildWrapped(
+      statementSet(
+        [CARD_A],
+        [
+          // Two merchants on three days, each of them a day the card was also used in person at home.
+          home('2026-07-23'),
+          abroad('2026-07-23', 'BOLETERIA EL TELON', 'TORONTO'),
+          home('2026-08-02'),
+          abroad('2026-08-02', 'ENTRADAS LA CARPA', 'TORONTO'),
+          home('2026-08-20'),
+          abroad('2026-08-20', 'BOLETERIA EL TELON', 'TORONTO'),
+          // One merchant, one day.
+          abroad('2026-10-01', 'KIOSCO DEL ANDEN', 'LONDON'),
+          abroad('2026-10-01', 'KIOSCO DEL ANDEN', 'LONDON'),
+        ],
+      ),
+    )
+    expect(data.travel).toBeNull()
   })
 })
 
