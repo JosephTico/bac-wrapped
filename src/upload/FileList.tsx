@@ -20,7 +20,7 @@ export function FileList({ entries, onRemove }: FileListProps) {
 
   return (
     <div className="files">
-      <ul className="files-list" aria-label="Archivos">
+      <ul className="files-list">
         {entries.map((entry) => (
           <FileRow key={entry.id} entry={entry} onRemove={onRemove} />
         ))}
@@ -63,20 +63,6 @@ function FileRow({ entry, onRemove }: { entry: FileEntry; onRemove(id: number): 
   )
 }
 
-/**
- * Overpass draws `·` with no advance, so it lands on the space after it.
- * The separator is set in the mono face, where it has its own cell.
- */
-function withSeparator(text: string) {
-  const [product, month] = text.split(' · ')
-  if (month === undefined) return text
-  return (
-    <>
-      {product} <span className="file-separator">·</span> {month}
-    </>
-  )
-}
-
 /** Text that changes in place: the old line leaves upward, the new one comes up from below. */
 function SwapText({ text }: { text: string }) {
   const [current, setCurrent] = useState(text)
@@ -89,11 +75,11 @@ function SwapText({ text }: { text: string }) {
     <span className="swap">
       {previous !== null && (
         <span key={previous} className="swap-out" aria-hidden="true">
-          {withSeparator(previous)}
+          {previous}
         </span>
       )}
       <span key={current} className="swap-in" data-swapped={previous !== null || undefined} onAnimationEnd={() => setPrevious(null)}>
-        {withSeparator(current)}
+        {current}
       </span>
     </span>
   )

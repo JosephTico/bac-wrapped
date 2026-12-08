@@ -9,7 +9,7 @@ function story(id: StoryDefinition['id'], overrides: Partial<StoryDefinition> = 
 
 describe('playableStories', () => {
   it('drops unavailable stories and keeps order', () => {
-    const stories = [story('cover'), story('movements', { available: () => false }), story('total-spent')]
+    const stories = [story('cover'), story('purchases', { available: () => false }), story('total-spent')]
     expect(playableStories(stories, sampleWrapped).map((s) => s.id)).toEqual(['cover', 'total-spent'])
   })
 

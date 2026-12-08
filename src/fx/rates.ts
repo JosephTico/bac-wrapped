@@ -4,8 +4,12 @@ import { addDays, costaRicaToday, expandYearFile, FX_API_MAX_DAYS, isRate, lastD
  * `venta` rates for every day from `from` to `to` that has one: the bundled
  * `/fx/<year>.json` files first, then `/api/fx` for the days after the last bundled
  * entry. Never throws; a missing year or a failed API call just leaves days out.
+ *
+ * With `api: false` only the static files are requested, so the dates of the
+ * statements stay on the device; `rateOn` then gives the days after the last
+ * bundled one that day's rate.
  */
-export async function loadRates(from: string, to: string): Promise<Record<string, number>> {
+export async function loadRates(from: string, to: string, { api = true }: { api?: boolean } = {}): Promise<Record<string, number>> {
   const firstYear = Number(from.slice(0, 4))
   const lastYear = Number(to.slice(0, 4))
   const years: number[] = []
@@ -23,6 +27,7 @@ export async function loadRates(from: string, to: string): Promise<Record<string
     if (bundledUntil === null || last > bundledUntil) bundledUntil = last
   }
 
+  if (!api) return rates
   const today = costaRicaToday()
   const tailFrom = bundledUntil === null || addDays(bundledUntil, 1) < from ? from : addDays(bundledUntil, 1)
   const tailTo = to < today ? to : today

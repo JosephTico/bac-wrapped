@@ -129,7 +129,11 @@ export function buildPersona(data: WrappedData): Persona {
     }
   }
   if (strongest) return { title: strongest.title, reason: strongest.reason }
-  return { title: 'Cuentas claras', reason: `Revisamos ${formatCount(data.totals.movements)} movimientos de tu año.` }
+  const statements = data.coverage.statements
+  return {
+    title: 'Cuentas claras',
+    reason: `Revisamos ${formatCount(statements)} ${statements === 1 ? 'estado de cuenta' : 'estados de cuenta'} de tu año.`,
+  }
 }
 
 /** FNV-1a over a string: a stable 32-bit seed. */

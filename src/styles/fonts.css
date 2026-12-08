@@ -14,7 +14,13 @@
   font-display: swap;
 }
 
-/* Overpass: body and UI. Drawn from highway signage lettering. */
+/*
+ * Overpass: body and UI. Drawn from highway signage lettering.
+ * Patched file, do not replace it with a fresh download: upstream classes the
+ * middle dot (`periodcentered`, U+00B7) as a mark in GDEF and lists it in the
+ * GPOS mark-to-base lookup, so browsers set it with no advance and `a · b`
+ * renders as `a ·b`. Both entries are removed; nothing else differs.
+ */
 @font-face {
   font-family: 'Overpass';
   src: url('/fonts/Overpass-VF.woff2') format('woff2');

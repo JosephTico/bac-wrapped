@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Tone } from '../ai/types'
 import { Fitted } from '../app/Fitted'
 import { Livery } from '../app/Livery'
+import type { Cardholder } from '../domain/types'
+import { cardholderDetail } from './cardholders'
 import { Choice, type ChoiceOption } from './Choice'
 import { loadDemoStatements } from './demo'
 import { FileList } from './FileList'
@@ -34,25 +35,33 @@ const AI_OPTIONS: readonly ChoiceOption<AiChoice>[] = [
   },
 ]
 
-const TONE_OPTIONS: readonly ChoiceOption<Tone>[] = [
-  { value: 'hype', label: 'Tuanis', detail: 'Te celebra.' },
-  { value: 'roast', label: 'Sin filtro', detail: 'Te vacila.' },
-]
-
 interface UploadPageProps {
   files: StatementFiles
+  /** Everyone named on a card in the statements read so far. */
+  cardholders: readonly Cardholder[]
+  /** Keys of the cardholders whose purchases stay out. */
+  excludedCardholders: readonly string[]
+  onCardholderChange(key: string, included: boolean): void
   /** Null until the user chooses. */
   ai: boolean | null
-  tone: Tone
   onAiChange(ai: boolean): void
-  onToneChange(tone: Tone): void
   onStart(): void
   onSample(): void
   /** Set while a Wrapped built earlier is still in memory. */
   onReopen?: () => void
 }
 
-export function UploadPage({ files, ai, tone, onAiChange, onToneChange, onStart, onSample, onReopen }: UploadPageProps) {
+export function UploadPage({
+  files,
+  cardholders,
+  excludedCardholders,
+  ai,
+  onCardholderChange,
+  onAiChange,
+  onStart,
+  onSample,
+  onReopen,
+}: UploadPageProps) {
   const [dragging, setDragging] = useState(false)
   const picker = useRef<HTMLInputElement>(null)
   const { add } = files
@@ -95,13 +104,15 @@ export function UploadPage({ files, ai, tone, onAiChange, onToneChange, onStart,
     }
   }, [add])
 
-  const canStart = ai !== null && files.entries.some((entry) => entry.status === 'read')
+  // Bank statements name no cardholder; with a choice on screen, someone has to stay checked.
+  const someoneIncluded = excludedCardholders.length === 0 || excludedCardholders.length < cardholders.length
+  const canStart = ai !== null && someoneIncluded && files.entries.some((entry) => entry.status === 'read')
 
   return (
     <main className="page upload">
       <header className="upload-header">
         <Fitted as="h1" className="upload-wordmark" lines={['BAC', 'WRAPPED']} />
-        <p className="upload-lead">Tu año en plata, contado con tus estados de cuenta del BAC.</p>
+        <p className="upload-lead">Tu año en plata.</p>
       </header>
 
       <section className="upload-files" aria-labelledby="drop-title">
@@ -131,9 +142,21 @@ export function UploadPage({ files, ai, tone, onAiChange, onToneChange, onStart,
             }}
           />
         </div>
-        <p className="upload-privacy">Los PDF se leen en tu navegador y no salen de este dispositivo.</p>
+        <p className="upload-privacy">Los PDF no salen de este dispositivo.</p>
         {files.entries.length > 0 && <FileList entries={files.entries} onRemove={files.remove} />}
       </section>
+
+      {cardholders.length >= 2 && (
+        <div className="upload-choices">
+          <Choice
+            multiple
+            legend="¿Las compras de quién?"
+            value={cardholders.flatMap(({ key }) => (excludedCardholders.includes(key) ? [] : [key]))}
+            options={cardholders.map((cardholder) => ({ value: cardholder.key, label: cardholder.name, detail: cardholderDetail(cardholder) }))}
+            onChange={onCardholderChange}
+          />
+        </div>
+      )}
 
       <div className="upload-choices">
         <Choice
@@ -142,7 +165,6 @@ export function UploadPage({ files, ai, tone, onAiChange, onToneChange, onStart,
           options={AI_OPTIONS}
           onChange={(choice) => onAiChange(choice === 'with')}
         />
-        {ai && <Choice compact legend="¿En qué tono?" value={tone} options={TONE_OPTIONS} onChange={onToneChange} />}
       </div>
 
       <div className="upload-actions">

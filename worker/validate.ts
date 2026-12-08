@@ -1,7 +1,7 @@
 import { CATEGORY_IDS } from '../src/insights/types.ts'
 import type { CategoryId } from '../src/insights/types.ts'
 import { MAX_MERCHANTS_PER_REQUEST } from '../src/ai/types.ts'
-import type { Digest, EnrichRequest, MerchantQuery, NarrateRequest, Tone } from '../src/ai/types.ts'
+import type { Digest, EnrichRequest, MerchantQuery, NarrateRequest } from '../src/ai/types.ts'
 
 /**
  * Hard caps on what a caller may send. The endpoint is public and every byte
@@ -101,14 +101,12 @@ export function parseEnrichRequest(body: unknown): EnrichRequest {
   return { merchants: parsed }
 }
 
-const TONES: readonly Tone[] = ['hype', 'roast']
 const CATEGORY_SET: ReadonlySet<string> = new Set(CATEGORY_IDS)
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/
 
 export function parseNarrateRequest(body: unknown): NarrateRequest {
   if (!isRecord(body)) throw new BadRequest('body must be an object')
-  if (!TONES.includes(body.tone as Tone)) throw new BadRequest('tone must be hype or roast')
-  return { digest: parseDigest(body.digest), tone: body.tone as Tone }
+  return { digest: parseDigest(body.digest) }
 }
 
 function parseDigest(value: unknown): Digest {

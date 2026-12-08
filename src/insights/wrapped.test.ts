@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { MerchantInfo } from './types'
+import { buildDigest } from './digest'
 import { buildWrapped } from './wrapped'
 import { BANK_CRC, BANK_USD, CARD_A, CARD_B, bankRow, purchase, refund, sinpe, statementSet, tax, tx } from './testing'
 
@@ -55,8 +56,8 @@ describe('buildWrapped on a full data set', () => {
   })
 
   it('counts spend as purchases minus refunds plus taxes', () => {
-    expect(data.totals.movements).toBe(27)
-    expect(data.totals.activeDays).toBe(24)
+    expect(data.totals.activeDays).toBe(11)
+    expect(data.totals.mostInADay).toEqual({ date: '2026-02-14', count: 2 })
     expect(data.totals.purchases).toBe(12)
     expect(data.totals.merchants).toBe(7)
     expect(data.totals.spent).toEqual({ crc: 103000, usd: 57.8, totalCrc: 131900 })
@@ -139,7 +140,16 @@ describe('buildWrapped on a full data set', () => {
   })
 
   it('finds the big night', () => {
-    expect(data.bigNight).toEqual({ date: '2026-02-14', spentCrc: 50000, places: ['La Parrilla Feliz', 'Bar Luna'] })
+    expect(data.bigNight).toEqual({
+      date: '2026-02-14',
+      spentCrc: 50000,
+      stops: [
+        { name: 'La Parrilla Feliz', category: 'restaurants', crc: 30000 },
+        { name: 'Bar Luna', category: 'bars', crc: 20000 },
+      ],
+      outings: 1,
+      multiple: 1,
+    })
   })
 
   it('detects subscriptions billed at a steady price', () => {
@@ -261,7 +271,7 @@ describe('buildWrapped edge cases', () => {
     for (const section of ['merchants', 'categories', 'months', 'weekdays', 'extremes', 'bigNight', 'subscriptions', 'travel', 'cards', 'quiz'] as const) {
       expect(data[section]).toBeNull()
     }
-    expect(data.totals).toMatchObject({ purchases: 0, merchants: 0, spent: { crc: 0, usd: 0, totalCrc: 0 }, averageTicketCrc: 0 })
+    expect(data.totals).toMatchObject({ purchases: 0, merchants: 0, spent: { crc: 0, usd: 0, totalCrc: 0 }, averageTicketCrc: 0, activeDays: 0, mostInADay: null })
     expect(data.sinpe!.sent).toEqual({ count: 2, totalCrc: 10000 })
     expect(data.salary!.paydays).toBe(1)
     expect(data.salary!.paydayMultiplier).toBeNull()
@@ -314,7 +324,7 @@ describe('buildWrapped edge cases', () => {
     expect(data.year).toBe(2026)
     expect(data.coverage).toEqual({ from: '2026-01-03', to: '2026-01-04', months: 1, statements: 2, cards: 2, bankAccounts: 0 })
     expect(data.months!.list.map((m) => m.month)).toEqual(['2026-01'])
-    expect(data.totals).toMatchObject({ movements: 2, purchases: 2, spent: { crc: 3000, usd: 0, totalCrc: 3000 } })
+    expect(data.totals).toMatchObject({ purchases: 2, activeDays: 2, mostInADay: { date: '2026-01-03', count: 1 }, spent: { crc: 3000, usd: 0, totalCrc: 3000 } })
     expect(data.cards).toBeNull()
   })
 })
@@ -432,3 +442,76 @@ describe('dollar conversion', () => {
   })
 })
 
+
+describe('big night', () => {
+  const rows = [
+    purchase('2026-04-03', 'LA PARRILLA FELIZ_ SAN', 8000),
+    purchase('2026-04-10', 'BAR LUNA_ SAN', 10000),
+    purchase('2026-04-17', 'LA PARRILLA FELIZ_ SAN', 12000),
+    // Dinner, two rounds at the bar, and a groceries stop that is not part of the outing.
+    purchase('2026-05-02', 'LA PARRILLA FELIZ_ SAN', 25000),
+    purchase('2026-05-02', 'BAR LUNA_ SAN', 9000),
+    purchase('2026-05-02', 'MXM CENTRO OCN00PV_ SAN', 7000),
+    purchase('2026-05-02', 'BAR LUNA_ SAN', 6000),
+  ]
+  const build = (extra: typeof rows = []) => buildWrapped(statementSet([CARD_A], [...rows, ...extra]), { merchants: AI })
+
+  it('lists one stop per merchant in statement order and compares the night with a usual outing', () => {
+    expect(build().bigNight).toEqual({
+      date: '2026-05-02',
+      spentCrc: 40000,
+      stops: [
+        { name: 'La Parrilla Feliz', category: 'restaurants', crc: 25000 },
+        { name: 'Bar Luna', category: 'bars', crc: 15000 },
+      ],
+      outings: 4,
+      // Outing spends 8 000, 10 000, 12 000, 40 000: median 11 000.
+      multiple: 3.64,
+    })
+  })
+
+  it('is the most expensive outing of the year even with a single stop', () => {
+    const data = build([purchase('2026-04-24', 'LA PARRILLA FELIZ_ SAN', 60000)])
+    expect(data.bigNight).toEqual({
+      date: '2026-04-24',
+      spentCrc: 60000,
+      stops: [{ name: 'La Parrilla Feliz', category: 'restaurants', crc: 60000 }],
+      outings: 5,
+      // Outing spends 8 000, 10 000, 12 000, 40 000, 60 000: median 12 000.
+      multiple: 5,
+    })
+    expect(buildDigest(data).bigNight).toEqual({ places: ['La Parrilla Feliz'], spentCrc: 60000 })
+  })
+
+  it('reaches the digest as the stop names', () => {
+    expect(buildDigest(build()).bigNight).toEqual({ places: ['La Parrilla Feliz', 'Bar Luna'], spentCrc: 40000 })
+  })
+
+  it('is null only without a restaurant or bar purchase', () => {
+    expect(buildWrapped(statementSet([CARD_A], [purchase('2026-04-03', 'MXM CENTRO OCN00PV_ SAN', 7000)])).bigNight).toBeNull()
+  })
+})
+
+describe('totals', () => {
+  it('counts purchase days and the busiest one, earliest on a tie', () => {
+    const data = buildWrapped(
+      statementSet(
+        [CARD_A, BANK_CRC],
+        [
+          purchase('2026-02-01', 'TIENDA UNO_ SAN', 1000),
+          purchase('2026-02-01', 'TIENDA DOS_ SAN', 1000),
+          purchase('2026-03-01', 'TIENDA UNO_ SAN', 1000),
+          purchase('2026-03-01', 'TIENDA DOS_ SAN', 1000),
+          refund('2026-03-02', 'TIENDA UNO_ SAN', 1000),
+          sinpe('2026-03-03', 5000, 'out', 'Pan'),
+        ],
+      ),
+    )
+    expect(data.totals).toMatchObject({ purchases: 4, activeDays: 2, mostInADay: { date: '2026-02-01', count: 2 } })
+  })
+
+  it('falls back to a persona that quotes the statements read', () => {
+    const data = buildWrapped(statementSet([BANK_CRC], [bankRow('2026-04-15', 400000, { kind: 'interest', direction: 'in', description: 'INTERESES' })]))
+    expect(data.persona).toEqual({ title: 'Cuentas claras', reason: 'Revisamos 1 estado de cuenta de tu año.' })
+  })
+})

@@ -1,2 +1,2 @@
 /** Public hostname, printed on share posters. */
-export const SITE_HOST = 'wrapped.josvar.com'
+export const SITE_HOST = 'bacwrapped.josvar.com'

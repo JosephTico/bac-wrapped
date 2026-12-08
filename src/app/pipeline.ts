@@ -7,12 +7,11 @@
  */
 
 import { enrichMerchants, narrate } from '../ai/client'
-import type { Tone } from '../ai/types'
 import type { ParsedStatement } from '../domain/types'
 import { loadRates } from '../fx/rates'
 import { buildDigest, buildWrapped, listUnknownMerchants, sanitizeNarrative } from '../insights'
 import type { MerchantInfo, WrappedData } from '../insights/types'
-import { mergeStatements } from '../parser'
+import { excludeCardholders, mergeStatements } from '../parser'
 import type { PipelineEvent } from './pipeline-state'
 
 export { parseStatement } from '../parser'
@@ -20,7 +19,8 @@ export { parseStatement } from '../parser'
 export interface PipelineOptions {
   /** Send merchant names and an anonymous digest to the AI layer. */
   ai: boolean
-  tone: Tone
+  /** Keys of the cardholders whose card purchases stay out of the analysis. */
+  excludedCardholders: readonly string[]
 }
 
 /**
@@ -32,12 +32,13 @@ export async function buildFromStatements(
   options: PipelineOptions,
   dispatch: (event: PipelineEvent) => void,
 ): Promise<WrappedData | null> {
-  const set = mergeStatements(statements)
+  // Before anything else reads the set: the people left out are not counted, and their merchants never reach the AI layer.
+  const set = excludeCardholders(mergeStatements(statements), options.excludedCardholders)
   if (set.transactions.length === 0) return null
 
-  // Starts with the merchant step and runs with or without AI: every dollar amount needs its day's rate.
+  // Every dollar amount needs its day's rate. Without AI nothing leaves the device, so only the bundled rates are read.
   const dates = set.transactions.map((tx) => tx.date).sort()
-  const rates = loadRates(dates[0], dates.at(-1)!)
+  const rates = loadRates(dates[0], dates.at(-1)!, { api: options.ai })
 
   dispatch({ type: 'step', step: 'merchants' })
   let aiAnswers = options.ai
@@ -65,7 +66,7 @@ export async function buildFromStatements(
     dispatch({ type: 'step', step: 'narrating' })
     try {
       const digest = buildDigest(wrapped)
-      const narrative = sanitizeNarrative(await narrate(digest, options.tone), digest)
+      const narrative = sanitizeNarrative(await narrate(digest), digest)
       wrapped = { ...wrapped, narrative }
     } catch (error) {
       console.error(error)

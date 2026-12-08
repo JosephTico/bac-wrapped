@@ -101,4 +101,16 @@ describe('loadRates', () => {
     serve([file2026], () => answer({ error: 'upstream' }, 502))
     expect(await loadRates('2025-12-30', '2026-01-01')).toEqual({ '2026-01-01': 502 })
   })
+
+  it('requests only the bundled files when the API is off, leaving later days to the last bundled rate', async () => {
+    const api = vi.fn(() => answer({ rates: { '2026-01-04': 505, '2026-01-05': 506 } }))
+    const fetcher = serve([file2025, file2026], api)
+
+    const rates = await loadRates('2025-12-31', '2026-01-05', { api: false })
+
+    expect(rates).toEqual({ '2025-12-31': 501, '2026-01-01': 502, '2026-01-02': 503, '2026-01-03': 504 })
+    expect(rateOn(rates, '2026-01-05')).toBe(504)
+    expect(api).not.toHaveBeenCalled()
+    expect(fetcher.mock.calls.map(([input]) => String(input))).toEqual(['/fx/2025.json', '/fx/2026.json'])
+  })
 })

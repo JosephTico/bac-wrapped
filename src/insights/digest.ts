@@ -97,7 +97,7 @@ export function buildDigest(data: WrappedData): Digest {
           }
         : null,
     bigNight: data.bigNight
-      ? { places: names(data.bigNight.places, LIMITS.bigNightPlaces), spentCrc: thousands(data.bigNight.spentCrc) }
+      ? { places: names(data.bigNight.stops.map((stop) => stop.name), LIMITS.bigNightPlaces), spentCrc: thousands(data.bigNight.spentCrc) }
       : null,
     subscriptions: names((data.subscriptions?.list ?? []).map((s) => s.merchant), LIMITS.subscriptions),
     travel: (data.travel?.places ?? []).slice(0, LIMITS.travel).map((p) => ({

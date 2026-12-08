@@ -7,40 +7,51 @@ export interface ChoiceOption<T extends string> {
   detail?: ReactNode
 }
 
-interface ChoiceProps<T extends string> {
+interface ChoiceBase<T extends string> {
   legend: string
-  /** Null leaves every option unselected. */
-  value: T | null
   options: readonly ChoiceOption<T>[]
-  onChange(value: T): void
-  /** A follow-up choice: smaller legend, options side by side. */
-  compact?: boolean
 }
 
-/** Radio rows. The selected row takes the accent border. */
-export function Choice<T extends string>({ legend, value, options, onChange, compact }: ChoiceProps<T>) {
+interface OneChoice<T extends string> extends ChoiceBase<T> {
+  multiple?: false
+  /** Null leaves every option unselected. */
+  value: T | null
+  onChange(value: T): void
+}
+
+interface AnyChoice<T extends string> extends ChoiceBase<T> {
+  /** Checkbox rows: any number of options, none included. */
+  multiple: true
+  value: readonly T[]
+  onChange(value: T, checked: boolean): void
+}
+
+/** Radio rows, or checkbox rows with `multiple`. A selected row takes the accent border. */
+export function Choice<T extends string>(props: OneChoice<T> | AnyChoice<T>) {
   const id = useId()
   return (
-    <fieldset className="choice" data-compact={compact || undefined}>
-      <legend className="choice-legend">{legend}</legend>
+    <fieldset className="choice">
+      <legend className="choice-legend">{props.legend}</legend>
       <div className="choice-rows">
-        {options.map((option) => (
+        {props.options.map((option, index) => (
           <label key={option.value} className="choice-row">
             <input
-              type="radio"
-              name={id}
+              type={props.multiple ? 'checkbox' : 'radio'}
+              name={props.multiple ? undefined : id}
               value={option.value}
-              checked={value === option.value}
-              aria-labelledby={`${id}-${option.value}-label`}
-              aria-describedby={option.detail ? `${id}-${option.value}-detail` : undefined}
-              onChange={() => onChange(option.value)}
+              checked={props.multiple ? props.value.includes(option.value) : props.value === option.value}
+              aria-labelledby={`${id}-${index}-label`}
+              aria-describedby={option.detail ? `${id}-${index}-detail` : undefined}
+              onChange={(event) =>
+                props.multiple ? props.onChange(option.value, event.currentTarget.checked) : props.onChange(option.value)
+              }
             />
             <span className="choice-text">
-              <span id={`${id}-${option.value}-label`} className="choice-label">
+              <span id={`${id}-${index}-label`} className="choice-label">
                 {option.label}
               </span>
               {option.detail && (
-                <span id={`${id}-${option.value}-detail`} className="choice-detail">
+                <span id={`${id}-${index}-detail`} className="choice-detail">
                   {option.detail}
                 </span>
               )}

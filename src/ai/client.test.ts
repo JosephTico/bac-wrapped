@@ -75,19 +75,19 @@ describe('enrichMerchants', () => {
 describe('narrate', () => {
   const digest = { year: 2026 } as Digest
 
-  it('returns the narrative and posts digest and tone', async () => {
+  it('returns the narrative and posts the digest', async () => {
     const narrative = { persona: { title: 'T', reason: 'R' }, teasers: {}, eras: {}, observations: ['o'], forecast: 'f' }
     const upstream = vi.fn(async (_path: string, _init: RequestInit) => answer({ narrative }))
     vi.stubGlobal('fetch', upstream)
-    expect(await narrate(digest, 'roast')).toEqual(narrative)
+    expect(await narrate(digest)).toEqual(narrative)
     expect(upstream.mock.calls[0][0]).toBe('/api/narrate')
-    expect(JSON.parse(upstream.mock.calls[0][1].body as string)).toEqual({ digest, tone: 'roast' })
+    expect(JSON.parse(upstream.mock.calls[0][1].body as string)).toEqual({ digest })
   })
 
   it('rejects with AiError on failure, including network errors', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => answer({ error: 'upstream' }, 502)))
-    await expect(narrate(digest, 'hype')).rejects.toMatchObject({ code: 'upstream' })
+    await expect(narrate(digest)).rejects.toMatchObject({ code: 'upstream' })
     vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('offline'))))
-    await expect(narrate(digest, 'hype')).rejects.toBeInstanceOf(AiError)
+    await expect(narrate(digest)).rejects.toBeInstanceOf(AiError)
   })
 })

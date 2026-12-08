@@ -26,7 +26,7 @@ describe('buildDigest', () => {
 
   it('rounds colones to the nearest thousand', () => {
     // 12 400 + 8 700 + 15.49 × 500 = 28 845
-    expect(digest.totals).toEqual({ purchases: 3, merchants: 2, spentCrc: 29000, averageTicketCrc: 10000, activeDays: 5 })
+    expect(digest.totals).toEqual({ purchases: 3, merchants: 2, spentCrc: 29000, averageTicketCrc: 10000, activeDays: 3 })
     expect(digest.topMerchants).toEqual([
       { name: 'Uber Eats', category: 'delivery', count: 2, spentCrc: 21000 },
       { name: 'Netflix', category: 'streaming', count: 1, spentCrc: 8000 },

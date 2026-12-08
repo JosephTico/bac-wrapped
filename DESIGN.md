@@ -107,7 +107,7 @@ components:
 
 **Creative North Star: "El rótulo de bus"**
 
-Every Costa Rican reads a bus before it stops: a stack of bright boards behind the windshield, each one a single colour with the names of the stops cut from vinyl and stretched to fill the board edge to edge. A year of money is told the same way. The year is a route, each story is a stop, and each fact arrives as a placard: one drenched colour, one message, letters fitted to the full width of the board. Around the placards runs the livery, the painted stripes of the bus itself, which carry the motion.
+Every Costa Rican reads a bus before it stops: a stack of bright boards behind the windshield, each one a single colour with the names of the stops cut from vinyl and stretched to fill the board edge to edge. A year of money is told the same way. The year is a route, each story is a stop, and each fact arrives as a placard: one drenched colour, one message, letters fitted to the full width of the board. Around the placards runs the livery, the painted stripes of the bus itself, which never stop moving while a story plays.
 
 The system is daylight, flat and loud. Colour is the surface, not an accent on it. There is no gradient, no blur, no glow and no texture: vinyl on a board is flat, and the life comes from width, weight, scale and movement. The type does what sign cutters do, squeezing a long name narrow and pulling a short word wide so both end at the same edge. The stories are the full expression of this world; the upload flow is the same world at rest, a pale ticket with one accent, built for getting a task done.
 
@@ -116,7 +116,8 @@ It is not Spotify Wrapped's dark ground with prismatic blurred arcs, not YouTube
 **Key Characteristics:**
 - One drenched board colour per story, chosen from eight themes.
 - Headlines set in Anybody with each line's width axis fitted to the board, 50 to 150.
-- Livery stripes at the edges carry motion; the centre stays clear for type.
+- Livery stripes keep a fixed footprint at the edges and are always in motion; no band passes behind text or behind the player's chrome.
+- Every headline figure is built up before it lands: question, run, hold, impact, echo.
 - Stories change like a destination blind: the whole panel rolls upward.
 - The route line with its stops is the player's progress and nothing else.
 - Flat. One contact shadow exists, under a card while it turns.
@@ -204,9 +205,9 @@ Subset: Basic Latin, Latin-1, `ı Œ œ`, dashes, curly quotes, `• … ‰ ‹
 
 Two layouts share one token file.
 
-**Stories** are a 9:16 frame that declares `container-type: size`. Everything inside is sized in container units through the `--story-*` tokens, so a phone, the centred desktop frame and the 1080×1920 poster are the same composition at different scales. The frame has a gutter of 6cqi, a top safe band of 11cqb for the route line and controls and a bottom safe band of 14cqb for the share bar. Content hangs from the left gutter: fitted blocks are flush left and span to the right gutter. Centred composition is the exception, used for the count-up and the persona. On viewports wider than the frame the page ground takes the story's board colour and the frame sits centred with nothing else beside it.
+**Stories** are a 9:16 frame that declares `container-type: size`. Everything inside is sized in container units through the `--story-*` tokens, so a phone, the centred desktop frame and the 1080×1920 poster are the same composition at different scales. The frame has a gutter of 6cqi, a top safe band of 11cqb for the route line and controls and a bottom safe band of 14cqb for the share bar. Content hangs from the left gutter: fitted blocks are flush left and span to the right gutter, or stop short of it where a livery band runs. Centred composition is the exception, used for the count-up. On viewports wider than the frame, the frame sits centred with rounded corners (`--radius-lg`) on a flat near-black surround, `--vinyl-ink` mixed halfway to black: darker than any board, so the surround never competes with the story and never changes with it. Nothing else sits beside the frame.
 
-**The upload flow** is a single column, at most 68rem wide with a text measure of 62ch, on the UI scale (`--text-*`, `--space-*`). It is one screen: heading, drop area, file list, consent choice, start button, in that reading order, with no cards around the groups. Spacing separates them: `--space-2xl` between groups, `--space-sm` inside.
+**The upload flow** is a single column, at most 68rem wide with a text measure of 62ch, on the UI scale (`--text-*`, `--space-*`). It is one screen: heading, drop area, file list, the cardholder choice when the statements name more than one, consent choice, start button, in that reading order, with no cards around the groups. Spacing separates them: `--space-2xl` between groups, `--space-sm` inside.
 
 Breakpoints are not used. Fluid `clamp()` tokens and container units cover every width.
 
@@ -248,7 +249,12 @@ A pill or circle, ink on board or board on ink, holding one amount, rank or unit
 The player's progress. A 3px line across the top with one stop per story: passed stops are solid, the current leg fills as the story plays, later stops are `--color-route-track`. It takes its colour from the story's ink and is never used as decoration inside a story.
 
 ### Livery
-The background art. Two or three parallel bands in `--color-stripe-a` and `--color-stripe-b`, drawn as SVG strokes, kept to the outer third of the frame. They draw in along their path over `--duration-stripe` and then drift along it on a `--duration-drift` loop.
+The background art. A set of three parallel bands (thick, medium, pinstripe) in `--color-stripe-a` and `--color-stripe-b`, drawn as SVG strokes along one of five patterns: `sweep`, `arc`, `speed`, `chevron`, `rail`. Each pattern has a fixed footprint at the edge of the frame and never leaves it.
+- **Clear of text:** no band passes behind text set on the ground. Text stays out of the footprint with a 1.5cqi margin, or sits on a board.
+- **Clear of the chrome:** no band passes behind the route line, the wordmark, the close button, the pause pill or the share bar. There the livery gives way, never the chrome.
+- **Draw-in:** bands draw along their path over `--duration-stripe`, thick band first.
+- **Travel:** short cuts in the board colour run along every band for as long as the story plays, each band at its own speed and neighbours in opposite directions. The bands themselves do not slide.
+- **Kick:** at an impact the bands swell and the cuts surge ahead over `--duration-reveal`, inside the footprint's margin.
 
 ### Drop area
 A white surface with a 2px dashed `--color-line` border and `--radius-lg`. Dragging a file over it makes the border solid in `--color-accent` and adds the lift shadow. It is also a button that opens the file picker.
@@ -257,23 +263,26 @@ A white surface with a 2px dashed `--color-line` border and `--radius-lg`. Dragg
 One line per PDF: name, what it was read as (tarjetas or cuentas, with the month), and a remove button. An unreadable file shows the reason in `--color-danger` with an icon, in place of the description.
 
 ### Choice
-The AI consent is two full-width radio rows with a 2px `--color-line` border; the selected one takes a 2px `--color-accent` border and a filled radio mark. No toggle.
+The AI consent is two full-width radio rows with a 2px `--color-line` border; the selected one takes a 2px `--color-accent` border and a filled radio mark. No toggle. The cardholder choice uses the same rows with checkboxes: one row per cardholder, all checked at first, the name as the label and one line of detail under it.
 
 ### Motion grammar
 - **Roll:** stories change by the whole panel travelling upward, `--duration-roll` with `--ease-roll`, incoming panel attached below.
 - **Drop:** placards and fitted lines arrive from above with one small overshoot (`--ease-detent`).
 - **Stretch:** a fitted line animates its width axis from 50% to its fitted value as it lands.
 - **Count:** figures count with `--ease-count`; reaction words land with `--ease-snap`.
+- **Build-up:** a headline figure is never shown at its final value at once. Its slot arrives empty with the word that says what is counted (question); it rolls or counts for at least 2.2 s, slowing, digits locking one by one from the last to the first (run); it hangs one step short for about half a second (hold); it lands with a punch, a livery kick and a nudge of the frame (impact); nothing new arrives for half a second, then the supporting lines (echo).
 - **Turn:** cards rotate on their vertical axis in `--duration-flip`.
-- **Drift:** livery moves slowly and continuously; it is the only motion after a story settles.
-- With `prefers-reduced-motion`, every story shows its settled composition, changes are 150ms fades, counts show the final figure, livery is still.
+- **Travel:** cuts run along the livery bands continuously; after a story settles it is the only motion.
+- With `prefers-reduced-motion`, every story shows its settled composition, changes are 150ms fades, counts show the final figure with no impact, livery is solid and still.
 
 ## Do's and Don'ts
 
 ### Do:
 - **Do** give each story one board colour edge to edge and pick it from the eight themes.
 - **Do** fit every display line to the block's width with `font-stretch` between 50% and 150%.
-- **Do** keep livery stripes in the outer third so the centre stays clear for type.
+- **Do** keep every livery band clear of text: move the text out of the footprint or set it on a board.
+- **Do** keep every livery band out from behind the route line, the wordmark, the close button, the pause pill and the share bar.
+- **Do** give every headline figure its build-up before the supporting lines appear.
 - **Do** write colours as `oklch()` tokens and derive tints with `color-mix(in oklch, …)`.
 - **Do** size everything inside a story with the `--story-*` tokens so the share poster is the same composition.
 - **Do** label "no oficial" wherever the product name appears on a share image.

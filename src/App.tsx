@@ -1,14 +1,16 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import type { Tone } from './ai/types'
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import type { PipelineOptions } from './app/pipeline'
 import { changeScreen } from './app/transition'
 import { usePipeline } from './app/usePipeline'
 import { Working } from './app/Working'
 import type { WrappedData } from './insights/types'
+// The pure module, not the parser's index: that one brings pdf.js into the first paint.
+import { listCardholders } from './parser/cardholders'
 import type { Player as PlayerComponent } from './player/Player'
 import type { StoryId } from './stories/ids'
+import { excludedAmong, setIncluded } from './upload/cardholders'
 import { loadDemoStatements, readDemoLink } from './upload/demo'
-import { readingProgress } from './upload/files'
+import { readingProgress, readStatements } from './upload/files'
 import { UploadPage } from './upload/UploadPage'
 import { useStatementFiles } from './upload/useStatementFiles'
 import './app/app.css'
@@ -35,11 +37,16 @@ export default function App() {
   const [link] = useState(() => (import.meta.env.DEV ? readDemoLink(location.search) : null))
   const [screen, setScreen] = useState<Screen>({ name: 'upload' })
   const [ai, setAi] = useState<boolean | null>(link?.demo === 'local' ? link.ai : null)
-  const [tone, setTone] = useState<Tone>(link?.demo === 'local' ? link.tone : 'hype')
   /** The last Wrapped built, kept so closing the player does not lose it. */
   const [wrapped, setWrapped] = useState<WrappedData | null>(null)
   const files = useStatementFiles()
   const pipeline = usePipeline()
+
+  // Whose card purchases stay out. Adjusted while rendering, so a person whose files were removed is forgotten at once.
+  const cardholders = useMemo(() => listCardholders(readStatements(files.entries)), [files.entries])
+  const [excludedKeys, setExcludedKeys] = useState<readonly string[]>([])
+  const excluded = excludedAmong(excludedKeys, cardholders)
+  if (excluded !== excludedKeys) setExcludedKeys(excluded)
 
   async function play(data: WrappedData, sample: boolean, transition: 'fade' | 'roll', entry: Entry = {}) {
     const { Player } = await loadPlayer()
@@ -82,7 +89,7 @@ export default function App() {
       else {
         void loadDemoStatements().then((statements) => {
           files.add(statements)
-          return start({ ai: link.ai, tone: link.tone }, link)
+          return start({ ai: link.ai, excludedCardholders: [] }, link)
         })
       }
     }
@@ -100,11 +107,12 @@ export default function App() {
       return (
         <UploadPage
           files={files}
+          cardholders={cardholders}
+          excludedCardholders={excluded}
           ai={ai}
-          tone={tone}
+          onCardholderChange={(key, included) => setExcludedKeys(setIncluded(excluded, key, included))}
           onAiChange={setAi}
-          onToneChange={setTone}
-          onStart={() => void start({ ai: ai === true, tone })}
+          onStart={() => void start({ ai: ai === true, excludedCardholders: excluded })}
           onSample={() => void playSample()}
           onReopen={wrapped ? () => void play(wrapped, false, 'fade') : undefined}
         />

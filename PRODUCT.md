@@ -31,7 +31,7 @@ Success: a person loads their statements, watches the stories to the end, laughs
 
 - Input: one PDF per month per product family, as e-mailed by BAC. Credit card statements (several cards per PDF, about 18 pages) and bank account statements (several accounts per PDF, about 6 pages). Two currencies everywhere, CRC and USD. Statements carry dates, not times of day, and no exchange rate.
 - A typical full load is 12 to 24 PDFs for one year. A partial load (one statement type, a few months) still produces a Wrapped; stories whose data is missing are skipped.
-- Flow: load PDFs, choose whether to use AI, wait through three working phases (reading statements, classifying merchants, writing the story), watch the stories, share.
+- Flow: load PDFs, choose whose purchases count when the statements name more than one cardholder (additional cards), choose whether to use AI, wait through three working phases (reading statements, classifying merchants, writing the story), watch the stories, share.
 - Sharing target: 1080×1920 images, one per story, plus a summary image.
 - Language: Spanish with Costa Rican voseo ("Subí", "Mirá", "Gastaste", "vos"). Amounts in es-CR format (₡ and $).
 
@@ -44,7 +44,7 @@ Success: a person loads their statements, watches the stories to the end, laughs
 - Never sent: holder name, account or card numbers, IBANs, references, the PDFs.
 - The AI never supplies a number. Any AI line that cites a figure absent from the digest is discarded.
 - Declining AI still yields a full Wrapped from the local merchant dictionary and built-in copy.
-- 21 stories in a fixed order (`src/stories/ids.ts`); a story is skipped when its data is null.
+- 23 stories in a fixed order (`src/stories/ids.ts`); a story is skipped when its data is null.
 - Every story needs a text alternative.
 - Deployed as a Cloudflare Worker with static assets. No server-side storage of user data.
 - Stack is fixed by the repository: Vite, React, TypeScript, plain CSS, GSAP.

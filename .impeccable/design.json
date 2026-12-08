@@ -378,7 +378,7 @@
       {
         "name": "duration-drift",
         "value": "24s",
-        "purpose": "One loop of the background drift."
+        "purpose": "Base period of the cuts that travel along the livery bands."
       },
       {
         "name": "ease-smooth-out",
@@ -460,11 +460,12 @@
   ],
   "narrative": {
     "northStar": "El rótulo de bus",
-    "overview": "Every Costa Rican reads a bus before it stops: a stack of bright boards behind the windshield, each one a single colour with the names of the stops cut from vinyl and stretched to fill the board edge to edge. A year of money is told the same way. The year is a route, each story is a stop, and each fact arrives as a placard: one drenched colour, one message, letters fitted to the full width of the board. Around the placards runs the livery, the painted stripes of the bus itself, which carry the motion.\n\nThe system is daylight, flat and loud. Colour is the surface, not an accent on it. There is no gradient, no blur, no glow and no texture: vinyl on a board is flat, and the life comes from width, weight, scale and movement. The type does what sign cutters do, squeezing a long name narrow and pulling a short word wide so both end at the same edge. The stories are the full expression of this world; the upload flow is the same world at rest, a pale ticket with one accent, built for getting a task done.\n\nIt is not Spotify Wrapped's dark ground with prismatic blurred arcs, not YouTube Recap's toys, stationery and speech bubbles, and not BAC's red identity. It is not a neobrutalist page either: no black outlines, no hard offset shadows, no boxes inside boxes.",
+    "overview": "Every Costa Rican reads a bus before it stops: a stack of bright boards behind the windshield, each one a single colour with the names of the stops cut from vinyl and stretched to fill the board edge to edge. A year of money is told the same way. The year is a route, each story is a stop, and each fact arrives as a placard: one drenched colour, one message, letters fitted to the full width of the board. Around the placards runs the livery, the painted stripes of the bus itself, which never stop moving while a story plays.\n\nThe system is daylight, flat and loud. Colour is the surface, not an accent on it. There is no gradient, no blur, no glow and no texture: vinyl on a board is flat, and the life comes from width, weight, scale and movement. The type does what sign cutters do, squeezing a long name narrow and pulling a short word wide so both end at the same edge. The stories are the full expression of this world; the upload flow is the same world at rest, a pale ticket with one accent, built for getting a task done.\n\nIt is not Spotify Wrapped's dark ground with prismatic blurred arcs, not YouTube Recap's toys, stationery and speech bubbles, and not BAC's red identity. It is not a neobrutalist page either: no black outlines, no hard offset shadows, no boxes inside boxes.",
     "keyCharacteristics": [
       "One drenched board colour per story, chosen from eight themes.",
       "Headlines set in Anybody with each line's width axis fitted to the board, 50 to 150.",
-      "Livery stripes at the edges carry motion; the centre stays clear for type.",
+      "Livery stripes keep a fixed footprint at the edges and are always in motion; no band passes behind text.",
+      "Every headline figure is built up before it lands: question, run, hold, impact, echo.",
       "Stories change like a destination blind: the whole panel rolls upward.",
       "The route line with its stops is the player's progress and nothing else.",
       "Flat. One contact shadow exists, under a card while it turns."
@@ -509,7 +510,8 @@
     "dos": [
       "**Do** give each story one board colour edge to edge and pick it from the eight themes.",
       "**Do** fit every display line to the block's width with `font-stretch` between 50% and 150%.",
-      "**Do** keep livery stripes in the outer third so the centre stays clear for type.",
+      "**Do** keep every livery band clear of text: move the text out of the footprint or set it on a board.",
+      "**Do** give every headline figure its build-up before the supporting lines appear.",
       "**Do** write colours as `oklch()` tokens and derive tints with `color-mix(in oklch, …)`.",
       "**Do** size everything inside a story with the `--story-*` tokens so the share poster is the same composition.",
       "**Do** label \"no oficial\" wherever the product name appears on a share image."

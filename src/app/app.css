@@ -126,40 +126,49 @@
 .fitted-line {
   display: block;
   inline-size: max-content;
+  /* Below 1 only for a single word too long for the block at its narrowest. */
+  font-size: calc(1em * var(--fit-scale, 1));
   font-stretch: var(--fit, 100%);
   white-space: nowrap;
 }
 
-/* Too long even at the narrowest width: wrap instead of running out of the block. */
-.fitted-line[data-wraps] {
-  inline-size: auto;
-  white-space: normal;
-}
-
-.fitted-probes {
+/*
+ * The ruler holds each line, a space and each word, measured at five stretches.
+ * A clipped box of no size, so rows wider than the page add no scroll range.
+ */
+.fitted-ruler {
   position: absolute;
   inset-block-start: 0;
   inset-inline-start: 0;
-  display: grid;
-  justify-items: start;
+  inline-size: 0;
+  block-size: 0;
+  overflow: clip;
   visibility: hidden;
   pointer-events: none;
+  white-space: pre;
 }
 
-/* ── Livery: the sweep across the bottom of the viewport ───────── */
+.fitted-ruler > span {
+  display: block;
+  inline-size: max-content;
+}
+
+.fitted-ruler > span > span {
+  display: inline-block;
+}
+
+/* ── Livery: the sweep, with the viewport as its frame (see Livery.tsx) ── */
 
 .livery {
-  --livery-unit: clamp(0.22rem, 1vw, 0.5rem);
   --livery-a: var(--color-stripe-a);
   --livery-b: var(--color-stripe-b);
 
   position: fixed;
-  inset-block-end: 0;
-  inset-inline: 0;
+  inset: 0;
   z-index: 0;
   inline-size: 100%;
   max-inline-size: none;
-  block-size: 34svh;
+  block-size: 100%;
   overflow: visible;
   pointer-events: none;
 }
@@ -170,26 +179,13 @@
   --livery-b: color-mix(in oklch, var(--color-stripe-b) 30%, var(--color-bg));
 }
 
-.livery-band {
-  fill: none;
+.livery line {
   stroke: var(--livery-a);
   stroke-linecap: round;
 }
 
-/* Thick, medium, pinstripe: 5, 2.2 and 0.7 units wide, 1.2 apart. */
-.livery-band-thick {
-  stroke-width: calc(5 * var(--livery-unit));
-}
-
-.livery-band-medium {
+.livery line[data-stripe='b'] {
   stroke: var(--livery-b);
-  stroke-width: calc(2.2 * var(--livery-unit));
-  translate: 0 calc(4.8 * var(--livery-unit));
-}
-
-.livery-band-pin {
-  stroke-width: calc(0.7 * var(--livery-unit));
-  translate: 0 calc(7.45 * var(--livery-unit));
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -201,11 +197,11 @@
 /* Along the sweep's own direction. */
 @keyframes livery-drift {
   from {
-    translate: calc(-2 * var(--livery-unit)) calc(0.6 * var(--livery-unit));
+    translate: calc(-1 * var(--drift-x)) calc(-1 * var(--drift-y));
   }
 
   to {
-    translate: calc(2 * var(--livery-unit)) calc(-0.6 * var(--livery-unit));
+    translate: var(--drift-x) var(--drift-y);
   }
 }
 

@@ -90,11 +90,11 @@ describe('narrative checks', () => {
   })
 
   it('drops gendered address but not adjectives about things', () => {
-    const teasers = { ...base.teasers, cover: '¿Listo para tu año?', movements: 'Maleta lista y tarjeta caliente.', regular: 'Sos el rey del súper.' }
+    const teasers = { ...base.teasers, cover: '¿Listo para tu año?', purchases: 'Maleta lista y tarjeta caliente.', regular: 'Sos el rey del súper.' }
     const narrative = parseNarrateOutput({ ...base, teasers }, digest)!
     expect(narrative.teasers.cover).toBeUndefined()
     expect(narrative.teasers.regular).toBeUndefined()
-    expect(narrative.teasers.movements).toBe('Maleta lista y tarjeta caliente.')
+    expect(narrative.teasers.purchases).toBe('Maleta lista y tarjeta caliente.')
   })
 
   it('nulls a failing persona or forecast and keeps the rest', () => {
@@ -146,20 +146,20 @@ describe('narrative checks', () => {
 describe('digest validation', () => {
   it('requires the month merchants and trip fields', () => {
     const monthly = digest.monthly.map(({ merchants: _merchants, ...rest }) => rest)
-    expect(() => parseNarrateRequest({ digest: { ...digest, monthly }, tone: 'hype' })).toThrow(BadRequest)
+    expect(() => parseNarrateRequest({ digest: { ...digest, monthly } })).toThrow(BadRequest)
     const tooMany = digest.monthly.map((m) => ({ ...m, merchants: ['a', 'b', 'c', 'd'] }))
-    expect(() => parseNarrateRequest({ digest: { ...digest, monthly: tooMany }, tone: 'hype' })).toThrow(BadRequest)
-    expect(parseNarrateRequest({ digest, tone: 'roast' }).digest.monthly[4].abroad).toBe('Madrid, España')
+    expect(() => parseNarrateRequest({ digest: { ...digest, monthly: tooMany } })).toThrow(BadRequest)
+    expect(parseNarrateRequest({ digest }).digest.monthly[4].abroad).toBe('Madrid, España')
   })
 
   it('checks the salary block and rejects the retired payroll count', () => {
-    expect(parseNarrateRequest({ digest, tone: 'hype' }).digest.salary).toEqual({ paydays: 24, raise: true, withheldShare: 0.19 })
-    expect(parseNarrateRequest({ digest: { ...digest, salary: null }, tone: 'hype' }).digest.salary).toBeNull()
+    expect(parseNarrateRequest({ digest }).digest.salary).toEqual({ paydays: 24, raise: true, withheldShare: 0.19 })
+    expect(parseNarrateRequest({ digest: { ...digest, salary: null } }).digest.salary).toBeNull()
     for (const salary of [{ paydays: 24, raise: 'yes', withheldShare: 0.2 }, { paydays: 24, raise: true, withheldShare: 1.5 }, { paydays: 2.5, raise: false, withheldShare: null }]) {
-      expect(() => parseNarrateRequest({ digest: { ...digest, salary }, tone: 'hype' })).toThrow(BadRequest)
+      expect(() => parseNarrateRequest({ digest: { ...digest, salary } })).toThrow(BadRequest)
     }
     const { salary: _salary, ...legacy } = digest
-    expect(() => parseNarrateRequest({ digest: { ...legacy, payrollCount: 24 }, tone: 'hype' })).toThrow(BadRequest)
+    expect(() => parseNarrateRequest({ digest: { ...legacy, payrollCount: 24 } })).toThrow(BadRequest)
   })
 
   it('asks for a teaser for every story id', () => {

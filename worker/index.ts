@@ -54,7 +54,7 @@ async function handleApi(request: Request, env: Env, ctx: ExecutionContext, url:
     const result = await enrich(merchants, models.enrich, env, ctx)
     return json({ merchants: result } satisfies EnrichResponse)
   }
-  const { digest, tone } = parseNarrateRequest(await readJson(request, LIMITS.narrateBodyBytes))
+  const { digest } = parseNarrateRequest(await readJson(request, LIMITS.narrateBodyBytes))
   const view = buildDigestView(digest)
   const narrative = await generate(
     env.OPENROUTER_API_KEY,
@@ -62,7 +62,7 @@ async function handleApi(request: Request, env: Env, ctx: ExecutionContext, url:
     models.narrate,
     (choice) => ({
       choice,
-      messages: narrateMessages(digest, tone, view),
+      messages: narrateMessages(digest, view),
       schemaName: 'narrative',
       schema: NARRATE_SCHEMA,
       maxTokens: NARRATE_MAX_TOKENS,

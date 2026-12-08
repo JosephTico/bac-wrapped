@@ -3,7 +3,6 @@
  * here reaches a production build.
  */
 
-import type { Tone } from '../ai/types'
 import { STORY_IDS, type StoryId } from '../stories/ids'
 
 /**
@@ -27,8 +26,8 @@ export async function loadDemoStatements(): Promise<File[]> {
 export type DemoLink =
   /** `/?demo=sample&story=<id>&paused=1`: the sample, at a story, optionally held at its settled state. */
   | { demo: 'sample'; story?: StoryId; paused: boolean }
-  /** `/?demo=local&ai=0|1&tone=hype|roast&story=<id>`: the local statements through the whole pipeline. */
-  | { demo: 'local'; ai: boolean; tone: Tone; story?: StoryId; paused: boolean }
+  /** `/?demo=local&ai=0|1&story=<id>`: the local statements through the whole pipeline, everyone included. */
+  | { demo: 'local'; ai: boolean; story?: StoryId; paused: boolean }
 
 export function readDemoLink(search: string): DemoLink | null {
   const params = new URLSearchParams(search)
@@ -39,7 +38,7 @@ export function readDemoLink(search: string): DemoLink | null {
     case 'sample':
       return { demo: 'sample', story, paused }
     case 'local':
-      return { demo: 'local', ai: params.get('ai') === '1', tone: params.get('tone') === 'roast' ? 'roast' : 'hype', story, paused }
+      return { demo: 'local', ai: params.get('ai') === '1', story, paused }
     default:
       return null
   }

@@ -111,7 +111,7 @@ export function buildDigestView(digest: Digest): DigestView {
   add(`Compras con tarjeta: ${say(magnitude(t.purchases))}. Comercios distintos: ${say(magnitude(t.merchants))}.`)
   const coveredDays = Math.max(1, months * 30.4)
   const activeShare = t.activeDays / coveredDays
-  add(`Días con alguna compra: ${say(activeShare > 0.85 ? 'casi todos los días' : `${shareWords(activeShare)} de los días`)}.`)
+  add(`Días con alguna compra con tarjeta: ${say(activeShare > 0.85 ? 'casi todos los días' : `${shareWords(activeShare)} de los días`)}.`)
 
   if (digest.topMerchants.length) {
     add('Comercios donde más gastó, de mayor a menor:')

@@ -1,6 +1,6 @@
 import type { MerchantInfo, Narrative } from '../insights/types'
 import { MAX_MERCHANTS_PER_REQUEST } from './types'
-import type { ApiError, Digest, EnrichResponse, MerchantQuery, NarrateResponse, Tone } from './types'
+import type { ApiError, Digest, EnrichResponse, MerchantQuery, NarrateResponse } from './types'
 
 const CONCURRENCY = 4
 
@@ -56,8 +56,8 @@ export async function enrichMerchants(
   return results
 }
 
-export async function narrate(digest: Digest, tone: Tone): Promise<Narrative> {
-  const { narrative } = await post<NarrateResponse>('/api/narrate', { digest, tone })
+export async function narrate(digest: Digest): Promise<Narrative> {
+  const { narrative } = await post<NarrateResponse>('/api/narrate', { digest })
   return narrative
 }
 

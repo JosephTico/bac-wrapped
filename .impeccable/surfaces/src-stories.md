@@ -9,7 +9,7 @@ related_targets: ["src/player","src/share"]
 
 Scope: `src/stories`, `src/player`, `src/share`. Visitor mode: Experience.
 
-Audience and job: a BAC customer on a phone, watching their own year and looking for the frame worth posting. Content: 21 stories from `WrappedData`, each with a share poster and a text alternative. Constraints: stories with null data are skipped; no account identifiers on any poster; "no oficial" in every poster footer. Full storyboard: the `bac-wrapped-stories.md` artifact of the build session.
+Audience and job: a BAC customer on a phone, watching their own year and looking for the frame worth posting. Content: 23 stories from `WrappedData`, each with a share poster and a text alternative. Constraints: stories with null data are skipped; no account identifiers on any poster; "no oficial" in every poster footer. Full storyboard: the `bac-wrapped-stories.md` artifact of the build session.
 
 Memorable moment: the total-spent count-up, where the fare-sticker figure climbs while the reaction word above it gets wider and louder at each milestone.
 

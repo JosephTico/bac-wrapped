@@ -28,8 +28,8 @@ export const sampleWrapped: WrappedData = {
     bankAccounts: 2,
   },
   totals: {
-    movements: 1_412,
     activeDays: 318,
+    mostInADay: { date: '2026-12-05', count: 9 },
     purchases: 864,
     merchants: 173,
     spent: SPENT,
@@ -242,7 +242,14 @@ export const sampleWrapped: WrappedData = {
   bigNight: {
     date: '2026-07-18',
     spentCrc: 87_400,
-    places: ['Sushi To Go', 'Nube', 'Taco Bar'],
+    stops: [
+      { name: 'Sushi To Go', category: 'restaurants', crc: 31_200 },
+      { name: 'Nube', category: 'bars', crc: 38_500 },
+      { name: 'Taco Bar', category: 'restaurants', crc: 17_700 },
+    ],
+    // A usual outing of the year cost 23 000.
+    outings: 41,
+    multiple: 3.8,
   },
   subscriptions: {
     list: [
@@ -354,7 +361,7 @@ export const sampleWrapped: WrappedData = {
     },
     teasers: {
       cover: 'Valeria, tu ruta del año ya salió de la terminal.',
-      movements: 'Tu plata anduvo más que el bus de Sabana-Cementerio.',
+      purchases: 'Tu tarjeta anduvo más que el bus de Sabana-Cementerio.',
       'total-spent': 'Sumamos todo. Agarrate del tubo.',
       'top-merchant': 'Hay una parada donde siempre te bajás.',
       'top-merchants': 'Tus paradas fijas, en orden.',

@@ -30,9 +30,6 @@ export interface EnrichResponse {
 /** Merchants per `/api/enrich` call. Batches of 60 sometimes came back as malformed JSON; 30 never did. */
 export const MAX_MERCHANTS_PER_REQUEST = 30
 
-/** How the narrative should sound. */
-export type Tone = 'hype' | 'roast'
-
 /**
  * The anonymous summary the narrative is written from: aggregates and
  * merchant names only. Every figure the model may quote is in here.
@@ -68,7 +65,6 @@ export interface Digest {
 /** `POST /api/narrate`. */
 export interface NarrateRequest {
   digest: Digest
-  tone: Tone
 }
 
 export interface NarrateResponse {

@@ -2,7 +2,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "bac-wrapped",
   "account_id": "f0948c0abf7bec3afd97e13215d31786",
-  "routes": [{ "pattern": "wrapped.josvar.com", "custom_domain": true }],
+  "routes": [{ "pattern": "bacwrapped.josvar.com", "custom_domain": true }],
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
   "assets": {

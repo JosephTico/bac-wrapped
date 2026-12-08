@@ -1,7 +1,7 @@
 /** Every story, in the order it plays. A story is skipped when its data is missing. */
 export const STORY_IDS = [
   'cover',
-  'movements',
+  'purchases',
   'total-spent',
   'top-merchant',
   'top-merchants',

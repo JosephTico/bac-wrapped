@@ -1,0 +1,10 @@
+/* `LA TARJETA` fills y 54–61: between the headline and figure steps of the scale. */
+.purchases-claim-main [data-size] {
+  --kit-size: 17cqi;
+}
+
+/* One stack, so a first line that wraps pushes the record line down instead of landing on it. */
+.purchases-lines {
+  display: grid;
+  gap: 3cqi;
+}

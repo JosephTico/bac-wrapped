@@ -92,8 +92,8 @@ export function buildWrapped(
   const spent = toDual(spentSum)
   const coveredDays = dayNumber(coverage.to) - dayNumber(coverage.from) + 1
   const totals: Totals = {
-    movements: set.transactions.length,
-    activeDays: new Set(set.transactions.map((tx) => tx.date)).size,
+    activeDays: new Set(purchases.map((row) => row.tx.date)).size,
+    mostInADay: mostInADay(purchases),
     purchases: purchases.length,
     merchants: new Set(purchases.map((row) => row.merchant.key)).size,
     spent,
@@ -139,6 +139,17 @@ export function buildWrapped(
   data.quiz = buildQuiz(data)
   data.persona = buildPersona(data)
   return data
+}
+
+/** The date with the most card purchases; the earliest one on a tie. */
+function mostInADay(purchases: SpendRow[]): Totals['mostInADay'] {
+  const counts = new Map<string, number>()
+  for (const row of purchases) bump(counts, row.tx.date, 1)
+  let best: Totals['mostInADay'] = null
+  for (const [date, count] of counts) {
+    if (!best || count > best.count || (count === best.count && date < best.date)) best = { date, count }
+  }
+  return best
 }
 
 function kindFromId(accountId: string): Account['kind'] {
@@ -454,14 +465,29 @@ function buildBigNight(context: Context): BigNightInsight | null {
     if (list) list.push(row)
     else nights.set(row.tx.date, [row])
   }
-  let best: BigNightInsight | null = null
+  const spendOf = (rows: SpendRow[]) => rows.reduce((sum, row) => sum + row.crc, 0)
+  let best: { date: string; rows: SpendRow[]; spent: number } | null = null
   for (const [date, rows] of nights) {
-    const places = [...new Set(rows.map((row) => row.merchant.name))]
-    if (places.length < 2) continue
-    const spentCrc = round2(rows.reduce((sum, row) => sum + row.crc, 0))
-    if (!best || spentCrc > best.spentCrc) best = { date, spentCrc, places }
+    const spent = spendOf(rows)
+    if (!best || spent > best.spent) best = { date, rows, spent }
   }
-  return best
+  if (!best) return null
+
+  // One stop per merchant, in the order the statement printed them.
+  const stops = new Map<string, BigNightInsight['stops'][number]>()
+  for (const row of best.rows) {
+    const stop = stops.get(row.merchant.key)
+    if (stop) stop.crc += row.crc
+    else stops.set(row.merchant.key, { name: row.merchant.name, category: row.merchant.category, crc: row.crc })
+  }
+  const usual = median([...nights.values()].map(spendOf))
+  return {
+    date: best.date,
+    spentCrc: round2(best.spent),
+    stops: [...stops.values()].map((stop) => ({ ...stop, crc: round2(stop.crc) })),
+    outings: nights.size,
+    multiple: usual > 0 ? round2(best.spent / usual) : 1,
+  }
 }
 
 function median(values: number[]): number {

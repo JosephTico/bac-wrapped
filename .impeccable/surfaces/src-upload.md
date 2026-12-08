@@ -13,6 +13,6 @@ Task: load one or more statement PDFs, choose whether AI is used, start, and wai
 
 Constraints: the consent choice states what is sent and what is never sent, once, at the choice. No sign-up, no modal. One primary action per screen.
 
-Composition: one column on the pale ticket theme, cobalt as the only accent, heading in Anybody, everything else in Overpass. The product name is the page heading, fitted, with "no oficial" beside it.
+Composition: one column on the pale ticket theme, cobalt as the only accent, heading in Anybody, everything else in Overpass. The product name is the page heading, fitted.
 
 Unresolved: none.

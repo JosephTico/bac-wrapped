@@ -94,7 +94,7 @@ const digest: Digest = {
 
 const narrative = {
   persona: { title: 'Team súper', reason: 'Automercado fue tu segunda casa.' },
-  teasers: { cover: 'Agarrate, que viene tu año.', movements: 'Adiviná cuántas compras hiciste.' },
+  teasers: { cover: 'Agarrate, que viene tu año.', purchases: 'Adiviná cuántas compras hiciste.' },
   eras: [
     { month: '2026-01', name: 'La era del súper' },
     { month: '2026-07', name: 'Un mes que no existe' },
@@ -165,12 +165,12 @@ describe('body validation', () => {
     expect(response.status).toBe(400)
   })
 
-  it('rejects a digest with an unknown tone or an oversized memo list', async () => {
+  it('rejects a missing digest or an oversized memo list', async () => {
     const { env } = makeEnv()
-    const tone = await handle(post('/api/narrate', { digest, tone: 'sarcastic' }), env, makeCtx().ctx)
-    expect(tone.status).toBe(400)
+    const missing = await handle(post('/api/narrate', {}), env, makeCtx().ctx)
+    expect(missing.status).toBe(400)
     const memos = { ...digest, sinpe: { sent: 1, received: 1, blankShare: 0, memos: Array.from({ length: 41 }, () => 'birras') } }
-    const long = await handle(post('/api/narrate', { digest: memos, tone: 'roast' }), env, makeCtx().ctx)
+    const long = await handle(post('/api/narrate', { digest: memos }), env, makeCtx().ctx)
     expect(long.status).toBe(400)
   })
 })
@@ -256,7 +256,7 @@ describe('narrate', () => {
   it('returns a narrative keyed by the digest months only', async () => {
     const { env } = makeEnv()
     vi.stubGlobal('fetch', vi.fn(async () => completion(narrative)))
-    const response = await handle(post('/api/narrate', { digest, tone: 'hype' }), env, makeCtx().ctx)
+    const response = await handle(post('/api/narrate', { digest }), env, makeCtx().ctx)
     expect(response.status).toBe(200)
     const body = (await response.json()) as { narrative: Narrative }
     expect(body.narrative.eras).toEqual({ '2026-01': 'La era del súper' })
@@ -268,7 +268,7 @@ describe('narrate', () => {
     const { env } = makeEnv()
     const upstream = vi.fn(async () => completion({ ...narrative, forecast: 'El otro año, 300 viajes.' }))
     vi.stubGlobal('fetch', upstream)
-    const response = await handle(post('/api/narrate', { digest, tone: 'roast' }), env, makeCtx().ctx)
+    const response = await handle(post('/api/narrate', { digest }), env, makeCtx().ctx)
     expect(response.status).toBe(200)
     const body = (await response.json()) as { narrative: Narrative }
     expect(body.narrative.forecast).toBeNull()

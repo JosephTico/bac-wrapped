@@ -103,13 +103,14 @@ export interface Coverage {
   bankAccounts: number
 }
 
+/** Card activity of the year. Bank movements are not counted here. */
 export interface Totals {
-  /** Every movement read, of any kind. */
-  movements: number
-  /** Distinct dates with at least one movement. */
-  activeDays: number
   /** Card purchases, counted. */
   purchases: number
+  /** Distinct dates with at least one card purchase. */
+  activeDays: number
+  /** The most card purchases made on a single date, and that date. Null without purchases. */
+  mostInADay: { date: string; count: number } | null
   /** Distinct merchants with at least one card purchase. */
   merchants: number
   /** Card purchases minus refunds, plus the taxes billed next to them. */
@@ -214,12 +215,20 @@ export interface ExtremesInsight {
   quietStreak: { days: number; from: string; to: string }
 }
 
-/** The single date with the highest spend across `restaurants` and `bars`. */
+/**
+ * The most expensive outing of the year: the date with the highest spend
+ * across `restaurants` and `bars`, whatever its number of stops, so the
+ * claim "the most expensive" is exact.
+ */
 export interface BigNightInsight {
   date: string
   spentCrc: number
-  /** Display names in statement order, de-duplicated. At least two. */
-  places: string[]
+  /** That date's stops in statement order, one per merchant, with what was spent at each. At least one. */
+  stops: { name: string; category: CategoryId; crc: number }[]
+  /** Dates in the year with at least one such purchase. */
+  outings: number
+  /** `spentCrc` divided by the median spend of those dates: 3.2 means 3.2 times a usual outing. */
+  multiple: number
 }
 
 export interface Subscription {
@@ -411,7 +420,7 @@ export interface WrappedData {
   months: MonthsInsight | null
   weekdays: WeekdayInsight | null
   extremes: ExtremesInsight | null
-  /** Null without a date holding two or more restaurant or bar purchases. */
+  /** Null without a restaurant or bar purchase. */
   bigNight: BigNightInsight | null
   /** Null when fewer than two subscriptions were detected. */
   subscriptions: SubscriptionsInsight | null
