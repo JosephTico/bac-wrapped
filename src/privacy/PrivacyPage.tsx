@@ -84,8 +84,9 @@ export function PrivacyPage({ arrived }: PrivacyPageProps) {
           <h2 id="policy-who">Quién es responsable de tus datos</h2>
           <p>
             Joseph Vargas, una persona física en Costa Rica, es el responsable de BAC Wrapped. BAC Wrapped es un proyecto personal y sin
-            fines comerciales, y no está afiliado a BAC Credomatic. Para hacer una consulta sobre tus datos o sobre la política de
-            privacidad, escribile a Joseph en su perfil de GitHub, <a href={CONTACT.href}>{CONTACT.label}</a>.
+            fines comerciales, y no está afiliado a BAC Credomatic. BAC Credomatic no recibe ningún dato de BAC Wrapped. Para hacer una
+            consulta sobre tus datos o sobre la política de privacidad, escribile a Joseph en su perfil de GitHub,{' '}
+            <a href={CONTACT.href}>{CONTACT.label}</a>.
           </p>
         </section>
 
@@ -128,9 +129,13 @@ export function PrivacyPage({ arrived }: PrivacyPageProps) {
         <section aria-labelledby="policy-sent">
           <h2 id="policy-sent">Qué datos enviamos para personalizar tu historia</h2>
           <p>
-            Si la personalización está activada, enviamos algunos datos a nuestro servidor, y el servidor los pasa a un modelo de IA. Usamos
-            la IA para reconocer comercios y para escribir las etiquetas de tu historia, que son los apodos de los meses, las
+            Si la personalización está activada, enviamos algunos datos a nuestro servidor, y el servidor los pasa a un proveedor de modelos
+            de IA. Usamos la IA para reconocer comercios y para escribir las etiquetas de tu historia, que son los apodos de los meses, las
             observaciones, un pronóstico y un personaje.
+          </p>
+          <p>
+            En cada solicitud le pedimos al proveedor de IA que no conserve ni recopile los datos. Dependemos de que el proveedor cumpla lo
+            que pedimos, porque no podemos comprobarlo por nuestra cuenta. El proveedor puede tratar los datos fuera de Costa Rica.
           </p>
           <p>
             Para reconocer comercios, enviamos tres datos de cada comercio que BAC Wrapped no conoce: el nombre del comercio como aparece en
@@ -211,26 +216,6 @@ export function PrivacyPage({ arrived }: PrivacyPageProps) {
           <p>
             No vendemos datos ni mostramos publicidad. Tampoco armamos perfiles de vos para otras personas o empresas. El personaje de tu
             historia es una etiqueta de humor que la IA escribe para vos, y no lo guardamos.
-          </p>
-        </section>
-
-        <section aria-labelledby="policy-recipients">
-          <h2 id="policy-recipients">Qué empresas reciben datos</h2>
-          <p>Cloudflare, OpenRouter y el proveedor del modelo de IA reciben datos cuando usás BAC Wrapped.</p>
-          <ul>
-            <li>Cloudflare aloja el sitio y ejecuta el código de nuestro servidor.</li>
-            <li>OpenRouter recibe los datos que enviamos para personalizar y los reenvía a un proveedor de modelos de IA.</li>
-            <li>
-              El proveedor del modelo de IA responde la solicitud.
-            </li>
-          </ul>
-          <p>
-            En cada solicitud le pedimos a OpenRouter que los proveedores no conserven los datos ni los recopilen. Dependemos de que
-            OpenRouter y los proveedores cumplan lo que pedimos, porque no podemos comprobarlo por nuestra cuenta.
-          </p>
-          <p>
-            Las tres empresas pueden tratar los datos fuera de Costa Rica, principalmente en Estados Unidos. BAC Credomatic no recibe ningún
-            dato de BAC Wrapped.
           </p>
         </section>
 
