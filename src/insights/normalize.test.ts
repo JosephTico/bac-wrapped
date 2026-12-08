@@ -70,11 +70,49 @@ describe('normalizeMerchant', () => {
 })
 
 describe('merchant rules', () => {
-  it('are sorted by key and keyed by what normalizeMerchant produces', () => {
-    const keys = MERCHANT_RULES.map((rule) => rule.key)
-    expect(keys).toEqual([...keys].sort())
-    expect(new Set(keys).size).toBe(keys.length)
-    for (const key of keys) expect(normalizeMerchant(key)).toBe(key)
+  it('are sorted by pattern, one rule per pattern', () => {
+    const patterns = MERCHANT_RULES.map((rule) => rule.pattern)
+    expect(patterns).toEqual([...patterns].sort())
+    expect(new Set(patterns).size).toBe(patterns.length)
+  })
+
+  it('are all reachable: each pattern normalises to its own key', () => {
+    const unreachable = MERCHANT_RULES.filter((rule) => normalizeMerchant(rule.pattern.toUpperCase()) !== rule.key)
+    expect(unreachable.map((rule) => rule.pattern)).toEqual([])
+  })
+
+  it('give one merchant the same fields under every pattern', () => {
+    const first = new Map<string, object>()
+    for (const { key, name, category, online, country, city } of MERCHANT_RULES) {
+      const info = { key, name, category, online, country, city }
+      if (!first.has(key)) first.set(key, info)
+      expect(info).toEqual(first.get(key))
+    }
+  })
+
+  it('try the longest pattern first', () => {
+    expect(normalizeMerchant('MAXI PALI ALAJUELA VCN00PV_ ALA', 'JUELA_ CRI')).toBe('MAXI PALI')
+    expect(normalizeMerchant('PALI LIBERIA VCN00PV_ GUA', 'NACASTE_ CRI')).toBe('PALI')
+    expect(normalizeMerchant('UE *COSTA RICA_ 800', '5928996_ NLD')).toBe('UBER EATS')
+    expect(normalizeMerchant('AMZN DIGITAL*5A00Z0AA0', '888-802-3080')).toBe('AMAZON DIGITAL')
+    expect(normalizeMerchant('AMAZON.COM*B00AA0000', 'AMZN.COM/BILL')).toBe('AMAZON')
+  })
+
+  it('match a prefix only on a word boundary', () => {
+    expect(normalizeMerchant('PALISADES MARKET', 'NEW YORK')).toBe('PALISADES MARKET')
+    expect(normalizeMerchant('BKLYN BAGELS', 'BROOKLYN')).toBe('BKLYN BAGELS')
+  })
+
+  it('collapse every branch of a chain into one merchant', () => {
+    const branches = [
+      ['AUTO MERCADO LINDORSAN', 'JOSE_ CRI'],
+      ['AUTO MERCADO CALDERAPUN', 'TARENAS_ CRI'],
+      ['AUTO MERCADO ESCAZU_SAN', 'JOSE_ CRI'],
+      ['AUTO MERCADO LINDORA', 'SAN JOSE'],
+    ] as const
+    expect(new Set(branches.map(([description, place]) => normalizeMerchant(description, place)))).toEqual(new Set(['AUTO MERCADO']))
+    expect(normalizeMerchant('SUPERMERCADO COMPRE BIALA', 'JUELA_ CRI')).toBe(normalizeMerchant('COMPRE BIEN LIMON_ ALA', 'JUELA_ CRI'))
+    expect(normalizeMerchant('LA VETE ESCAZU_ SAN', 'JOSE_ CRI')).toBe(normalizeMerchant('LA VETE HEREDIA_ SAN', 'JOSE_ CRI'))
   })
 })
 

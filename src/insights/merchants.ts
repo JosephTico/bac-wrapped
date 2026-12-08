@@ -107,9 +107,11 @@ export function listMerchants(set: StatementSet): MerchantQuery[] {
     .map(toQuery)
 }
 
-const RULES_BY_KEY: Record<string, MerchantInfo> = Object.fromEntries(
-  MERCHANT_RULES.map((rule) => [rule.key, { ...rule }]),
-)
+/** Rules sharing a key carry the same fields, so the first one per key stands for the merchant. */
+const RULES_BY_KEY: Record<string, MerchantInfo> = {}
+for (const { key, name, category, online, country, city } of MERCHANT_RULES) {
+  RULES_BY_KEY[key] ??= { key, name, category, online, country, city }
+}
 
 /** The curated rule for a normalised merchant key, or null when there is none. */
 export function lookupMerchantRule(key: string): MerchantInfo | null {

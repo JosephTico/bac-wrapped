@@ -27,7 +27,8 @@ export interface EnrichResponse {
   merchants: MerchantInfo[]
 }
 
-export const MAX_MERCHANTS_PER_REQUEST = 60
+/** Merchants per `/api/enrich` call. Batches of 60 sometimes came back as malformed JSON; 30 never did. */
+export const MAX_MERCHANTS_PER_REQUEST = 30
 
 /** How the narrative should sound. */
 export type Tone = 'hype' | 'roast'

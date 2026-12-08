@@ -19,8 +19,8 @@
     // Chosen by the measured bake-off in artifacts/tmp/ai (see the AI models report).
     "AI_MODELS": {
       "enrich": [
-        { "model": "openai/gpt-6-luna", "effort": "none" },
-        { "model": "google/gemini-3.1-flash-lite", "effort": "none" }
+        { "model": "google/gemini-3.1-flash-lite", "effort": "none" },
+        { "model": "openai/gpt-6-luna", "effort": "none" }
       ],
       "narrate": [
         { "model": "deepseek/deepseek-v4.1-flash", "effort": "none" },

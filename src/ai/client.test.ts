@@ -23,7 +23,7 @@ function echoMerchants(init: RequestInit) {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('enrichMerchants', () => {
-  it('sends chunks of at most 60, at most four at a time, and reports progress', async () => {
+  it('sends chunks of at most 30, at most four at a time, and reports progress', async () => {
     let inFlight = 0
     let peak = 0
     const sizes: number[] = []
@@ -40,7 +40,7 @@ describe('enrichMerchants', () => {
     )
     const progress: [number, number][] = []
     const result = await enrichMerchants(queries, (done, total) => progress.push([done, total]))
-    expect(sizes.sort((a, b) => b - a)).toEqual([60, 60, 10])
+    expect(sizes.sort((a, b) => b - a)).toEqual([30, 30, 30, 30, 10])
     expect(peak).toBeLessThanOrEqual(4)
     expect(result).toHaveLength(130)
     expect(progress[0]).toEqual([0, 130])
@@ -54,9 +54,9 @@ describe('enrichMerchants', () => {
       vi.fn(async (_path: string, init: RequestInit) => (call++ === 1 ? answer({ error: 'upstream' }, 502) : echoMerchants(init))),
     )
     const result = await enrichMerchants(queries)
-    // Lanes start chunks in order, so the second call carries m60..m119.
-    expect(result).toHaveLength(70)
-    expect(result.some((m) => m.key === "m60")).toBe(false)
+    // Lanes start chunks in order, so the second call carries m30..m59.
+    expect(result).toHaveLength(100)
+    expect(result.some((m) => m.key === "m30")).toBe(false)
   })
 
   it('rejects with the API error code only when every chunk failed', async () => {

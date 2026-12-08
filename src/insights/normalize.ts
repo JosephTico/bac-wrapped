@@ -8,6 +8,8 @@
  * acquirer uses underscores (`DLC*UBER RIDES_ SAN` / `JOSE_ CRI`).
  */
 
+import { MERCHANT_RULES } from './merchantRules'
+import type { MerchantRule } from './merchantRules'
 import type { CategoryId, MerchantInfo } from './types'
 
 /** Payment processors and gateways that prefix the real merchant name. */
@@ -17,96 +19,20 @@ const PROCESSOR_PREFIX =
 /** Shopify (`SP YOUNGLA`) and similar processors that use a space instead of a star. */
 const SPACED_PROCESSOR_PREFIX = /^(?:SP|SQ|TST)\s+(?=\S{3})/
 
+/** Rules longest pattern first, so `uber eats` is tried before `uber`. */
+const RULES_BY_LENGTH: readonly MerchantRule[] = [...MERCHANT_RULES].sort((a, b) => b.pattern.length - a.pattern.length)
+
 /**
- * Descriptor variants of one brand that the generic clean-up cannot join.
- * First match wins; order the specific before the general (`UBER EATS` before `UBER`).
+ * The rule a cleaned, upper-case name falls under, or undefined. A prefix
+ * ends on a word boundary unless the pattern itself ends in a symbol (`ue *`).
  */
-const ALIASES: [RegExp, string][] = [
-  [/\bUBER ?EATS\b|^UE$/, 'UBER EATS'],
-  [/\bUBER\b|^UBR\b/, 'UBER'],
-  [/\bDIDI ?FOODS?\b/, 'DIDI FOOD'],
-  [/\bDIDI|^DDMX$/, 'DIDI'],
-  [/\bRAPPI\b/, 'RAPPI'],
-  [/^LYFT\b/, 'LYFT'],
-  [/^MXM\b|^MAS ?X ?MENOS\b/, 'MAS X MENOS'],
-  [/^WALMART\b/, 'WALMART'],
-  [/^PALI\b/, 'PALI'],
-  [/^PEQUENO MUNDO\b/, 'PEQUENO MUNDO'],
-  [/^AUTO ?MERCADO\b/, 'AUTO MERCADO'],
-  [/^PRICE ?SMART\b/, 'PRICESMART'],
-  [/^FRESH MARKET\b/, 'FRESH MARKET'],
-  [/^AM ?PM\b/, 'AMPM'],
-  [/^MEGA SUPER\b/, 'MEGA SUPER'],
-  [/^AMAZON ?PRIME\b/, 'AMAZON PRIME'],
-  [/^AMZN DIGITAL\b|^AMAZON DOWNLOADS\b|^AMAZON DIGITAL\b/, 'AMAZON DIGITAL'],
-  [/^AMAZON\b|^AMZN\b/, 'AMAZON'],
-  [/^SPOTIFY\b/, 'SPOTIFY'],
-  [/^NETFLIX\b/, 'NETFLIX'],
-  [/YOUTUBE ?PREMIU/, 'YOUTUBE PREMIUM'],
-  [/^GOOGLE ?\*? ?FI\b/, 'GOOGLE FI'],
-  [/^GOOGLE ?\*? ?(?:GOOGLE ?\*? ?)?ONE\b/, 'GOOGLE ONE'],
-  [/^APPLE\b/, 'APPLE'],
-  [/^OPENAI\b|^CHATGPT\b/, 'OPENAI'],
-  [/^ANTHROPIC\b|^CLAUDE\.AI\b/, 'ANTHROPIC'],
-  [/^AIRBNB\b/, 'AIRBNB'],
-  [/\bBOOKING\b/, 'BOOKING.COM'],
-  [/^TEMU\b/, 'TEMU'],
-  [/^MC ?DONALD/, 'MCDONALDS'],
-  [/^BURGER KING\b|^BK\b/, 'BURGER KING'],
-  [/^KFC\b/, 'KFC'],
-  [/^STARBUCKS\b/, 'STARBUCKS'],
-  [/^CINEMARK\b/, 'CINEMARK'],
-  [/^NOVA(?: CINEMAS)?$/, 'NOVA CINEMAS'],
-  [/^(?:MI )?CLARO\b/, 'CLARO'],
-  [/^KOLBI\b/, 'KOLBI'],
-  [/^C\.?N\.?F\.?L\b/, 'CNFL'],
-  [/^TELECABLE\b/, 'TELECABLE'],
-  [/^VINDI\b/, 'VINDI'],
-  [/^NOVEX\b/, 'NOVEX'],
-  [/^UNIMART\b/, 'UNIMART'],
-  [/^ZARA\b/, 'ZARA'],
-  [/^BERSHKA\b/, 'BERSHKA'],
-  [/^STRADIVARIUS\b/, 'STRADIVARIUS'],
-  [/^PULL ?(?:Y|AND|&) ?BEAR\b/, 'PULL&BEAR'],
-  [/^(?:H ?& ?M|HYM)\b/, 'H&M'],
-  [/^NIKE\b/, 'NIKE'],
-  [/^ADIDAS\b/, 'ADIDAS'],
-  [/^PLAYSTATION\b/, 'PLAYSTATION'],
-  [/^NINTENDO/, 'NINTENDO'],
-  [/^STEAM(?:GAMES|POWERED)?\b/, 'STEAM'],
-  [/^SEPHORA\b/, 'SEPHORA'],
-  [/^TARGET\b/, 'TARGET'],
-  [/^OXXO\b/, 'OXXO'],
-  [/^7 ?-?ELEVEN\b/, '7-ELEVEN'],
-  [/^GNC\b/, 'GNC'],
-  [/^(?:FERRETERIA )?EPA\b/, 'EPA'],
-  [/^(?:ALMACENES )?SIMAN\b/, 'SIMAN'],
-  [/^GOLLO\b/, 'GOLLO'],
-  [/^OFFICE DEPOT\b/, 'OFFICE DEPOT'],
-  [/^CLOUDFLARE\b/, 'CLOUDFLARE'],
-  [/^HETZNER\b/, 'HETZNER'],
-  [/^X CORP\b/, 'X'],
-  [/^PATREON\b/, 'PATREON'],
-  [/^METAPAY\b|^FACEBK\b|^META PLATFORMS\b/, 'META'],
-  [/^JETBLUE\b/, 'JETBLUE'],
-  [/^AVIANCA\b/, 'AVIANCA'],
-  [/^COPA AIR/, 'COPA AIRLINES'],
-  [/^AEROMEXICO\b/, 'AEROMEXICO'],
-  [/^EVENTCR\b|^EVENT CR\b/, 'EVENTCR'],
-  [/^GLOBAL ?BLUE/, 'GLOBAL BLUE'],
-  [/^SINPE[ -]?TP\b/, 'SINPE TP'],
-  [/^DUANE READE\b/, 'DUANE READE'],
-  [/^MERCADO ?LIBRE\b/, 'MERCADO LIBRE'],
-  [/^SHEIN\b/, 'SHEIN'],
-  [/^ALIEXPRESS\b/, 'ALIEXPRESS'],
-  [/^EBAY\b/, 'EBAY'],
-  [/^HOLAFLY\b/, 'HOLAFLY'],
-  [/^1PASSWORD\b/, '1PASSWORD'],
-  [/^GITHUB\b/, 'GITHUB'],
-  [/^MICROSOFT\b|^MSFT\b/, 'MICROSOFT'],
-  [/^DISNEY ?PLUS\b|^DISNEY\+/, 'DISNEY+'],
-  [/^HBO ?MAX\b|^MAX\.COM\b/, 'MAX'],
-]
+function findMerchantRule(text: string): MerchantRule | undefined {
+  const name = text.toLowerCase()
+  return RULES_BY_LENGTH.find(({ pattern, match }) => {
+    if (match === 'exact' || name.length === pattern.length) return name === pattern
+    return name.startsWith(pattern) && (!/[a-z0-9]/.test(pattern.at(-1)!) || !/[a-z0-9]/.test(name[pattern.length]))
+  })
+}
 
 /** `Lugar` of a domestic-format descriptor: ends in `_<country>` (`JOSE_ CRI`, `RID _ESP`). */
 const DOMESTIC_PLACE = /_\s?[A-Z]{3}$/i
@@ -148,9 +74,8 @@ export function normalizeMerchant(description: string, place?: string): string {
     text = text.replace(PROCESSOR_PREFIX, '').replace(SPACED_PROCESSOR_PREFIX, '').replace(/^[^A-Z0-9]+/, '')
   }
   // Before the star cut and the debris filter, which can drop the brand (`GOOGLE *FI`, `GOLLO-144`).
-  for (const [pattern, key] of ALIASES) {
-    if (pattern.test(text)) return key
-  }
+  const early = findMerchantRule(text)
+  if (early) return early.key
   const fallback = text
 
   // `UBER *TRIP`, `OPENAI *CHATGPT SUBSCR`, `AMAZON MKTPL*0A1B2C3D4`: the brand comes first.
@@ -172,9 +97,8 @@ export function normalizeMerchant(description: string, place?: string): string {
     text = text.replace(/[\s.,'&/(-]+$/, '').replace(LEGAL_SUFFIX, '').trim()
   }
 
-  for (const [pattern, key] of ALIASES) {
-    if (pattern.test(text)) return key
-  }
+  const late = findMerchantRule(text)
+  if (late) return late.key
   return text || fallback || stripAccents(description).toUpperCase().trim()
 }
 

@@ -54,7 +54,7 @@ describe('merchant rules', () => {
       key: 'UBER EATS',
       name: 'Uber Eats',
       category: 'delivery',
-      online: true,
+      online: false,
       country: null,
       city: null,
     })

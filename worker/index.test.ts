@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { MAX_MERCHANTS_PER_REQUEST } from '../src/ai/types.ts'
 import type { Digest, MerchantQuery } from '../src/ai/types.ts'
 import type { Narrative } from "../src/insights/types.ts"
 import worker from './index.ts'
@@ -140,7 +141,7 @@ describe('routing and guards', () => {
 describe('body validation', () => {
   const cases: [string, unknown][] = [
     ['no merchants', { merchants: [] }],
-    ['too many merchants', { merchants: Array.from({ length: 61 }, (_, i) => ({ ...uber, key: `k${i}` })) }],
+    ['too many merchants', { merchants: Array.from({ length: MAX_MERCHANTS_PER_REQUEST + 1 }, (_, i) => ({ ...uber, key: `k${i}` })) }],
     ['descriptor too long', { merchants: [{ ...uber, descriptors: ['X'.repeat(81)] }] }],
     ['too many descriptors', { merchants: [{ ...uber, descriptors: ['A', 'B', 'C', 'D'] }] }],
     ['repeated key', { merchants: [uber, uber] }],

@@ -5,25 +5,25 @@ import type { ChatMessage, JsonSchema } from './openrouter.ts'
 import { isRecord } from './validate.ts'
 
 /** Bumped whenever the prompt or the output rules change, so stale cache entries are ignored. */
-export const ENRICH_CACHE_VERSION = 'm1'
+export const ENRICH_CACHE_VERSION = 'm2'
 
 const CATEGORY_GUIDE: Record<CategoryId, string> = {
-  restaurants: 'sit-down restaurants, sodas, fast food, food courts, pizzerias',
-  bars: 'bars, pubs, clubs, liquor stores (licoreras), breweries, the bars at festivals',
-  cafes: 'coffee shops, bakeries (panaderías, reposterías), ice cream, juice bars',
+  restaurants: 'sit-down restaurants, sodas, fast food, food courts, pizzerias, marisquerías',
+  bars: 'bars, pubs, taverns, cantinas, nightclubs and discotecas, karaoke, gastrobars, liquor stores (licoreras), breweries, the bars at festivals',
+  cafes: 'coffee shops, tea and bubble tea bars, bakeries (panaderías, reposterías, pastelerías, cake shops), ice cream (heladerías, gelato), açaí and juice bars',
   delivery: 'food and grocery delivery apps: Uber Eats, DiDi Food, Rappi, PedidosYa',
-  groceries: 'supermarkets and wholesale clubs: Automercado, Más x Menos, Walmart, PriceSmart, Pali, Fresh Market, Megasuper, Perimercados, Maxi Palí',
-  convenience: 'convenience stores and minisupers: AM PM, Fresh Market express, minisúper, pulperías, gas station shops',
+  groceries: 'supermarkets, wholesale clubs and food shops whose goods you take home: Automercado, Más x Menos, Walmart, PriceSmart, Pali, Megasuper, Perimercados, Maxi Palí, cheese shops (queserías), butchers (carnicerías), charcuterie, bulk stores (a granel), Asian markets, food makers selling sauces or preserves',
+  convenience: 'convenience stores and minisupers: AM PM, Fresh Market, Vindi, minisúper, pulperías, gas station shops',
   transport: 'ride hailing (Uber rides, DiDi), taxis, buses, trains, tolls (peajes, Quick Pass), parking, scooters',
   fuel: 'fuel stations (gasolineras, bombas, servicentros): Delta, Uno, Gas Pacífico, Total',
   travel: 'airlines, hotels, Airbnb, Booking, travel agencies, car rental, airport duty free',
-  streaming: 'consumer subscriptions: Netflix, Spotify, Disney+, HBO Max, YouTube Premium, Apple, Google Play, PlayStation Plus, Xbox',
+  streaming: 'consumer subscriptions: Netflix, Spotify, Disney+, HBO Max, YouTube Premium, Apple, Google Play, Google One, Patreon, X Premium',
   software: 'developer tools, AI, hosting, domains and SaaS: OpenAI, Anthropic, GitHub, Cloudflare, AWS, Google Cloud, Notion, Figma',
-  shopping: 'clothing, shoes, electronics, marketplaces (Amazon, AliExpress, Temu, Shein), department stores, malls, gifts, cosmetics',
-  home: 'hardware stores and home goods: EPA, Construplaza, El Lagar, Novex, Pequeño Mundo, Ekono, furniture, home improvement',
-  health: 'pharmacies (Fischel, La Bomba, Sucre), clinics, hospitals, dentists, labs, opticians, insurance (INS)',
+  shopping: 'clothing, shoes, underwear, electronics and phone shops, marketplaces (Amazon, AliExpress, Temu, Shein), department and variety stores (Pequeño Mundo), malls, gifts, party supplies, florists, cosmetics, toys and collectibles, records, auto parts',
+  home: 'hardware stores and home goods: EPA, Construplaza, El Lagar, Novex, Ekono, furniture, home improvement',
+  health: 'pharmacies (Fischel, La Bomba, Sucre), supplements (GNC), natural products (macrobióticas), clinics, hospitals, dentists, labs, opticians, insurance (INS)',
   fitness: 'gyms, sports clubs, yoga, sporting goods stores',
-  entertainment: 'concerts, cinema (Cinépolis, CCM), theatre, games, ticketing (eticket, Ticketera), events, theme parks',
+  entertainment: 'concerts, cinema (Cinépolis, CCM), theatre, video games and consoles (PlayStation, Xbox, Nintendo, Steam), ticketing (eticket, Ticketera), events and parties, festivals, museums, theme parks',
   utilities: 'electricity, water, internet and mobile plans, municipal bills: ICE, Kölbi, Liberty, Claro, CNFL, AyA, Tigo',
   education: 'schools, universities, courses, books for study, online learning',
   pets: 'veterinarians, pet shops, pet food',
@@ -49,6 +49,12 @@ For each merchant return:
 - "category": exactly one of:
 ${CATEGORY_IDS.map((id) => `  - "${id}": ${CATEGORY_GUIDE[id]}`).join('\n')}
   Uber or DiDi rides are "transport"; Uber Eats, DiDi Food and Rappi are "delivery". Choose "other" rather than guessing wildly.
+  Most merchants left for you are small local businesses you will not recognise. Read the words in the name before falling back on "restaurants", which is the most common wrong answer:
+  - Words that mean a shop, not food: "store", "tienda", "boutique", "outlet", "bazar", "party", "regalos", "floristería", "cel" or "celulares", "calzado", "ropa", "repuestos", "discos", "cosméticos", "makeup", "beauty". These are "shopping" even when the rest of the name sounds tasty.
+  - Words that mean food to take home: "quesería" or "queso", "carnes" or "carnicería", "charcutería", "salsas", "conservas", "a granel", "trading" of food products, "market" with an ethnic or bulk theme. These are "groceries".
+  - Words that mean a café: "café", "cafetería", "coffee", "pan" or "panadería", "repostería", "pastelería", "cake" or "cakery", "bakery", "delicias" or "deliciosa" for sweets, "gelato", "helados", "ice cream", "tea", "açaí". "ICE" next to "ice cream" or "Costa Rica Ice" is ice cream; the ICE utility prints as ICE or KOLBI with a service, never with food words.
+  - Words that mean a bar: "bar" at the start of the name, "pub", "taberna", "cantina", "club" for a night venue, "discoteca", "gastrobar", "karaoke", "cervecería", "brewing", "licorera". A "bar restaurante" or "rest bar" is "bars" only when the drinks come first in the name.
+  - "vete", "veterinaria", "agro vet", "mascotas" are "pets"; "clínica", "laboratorio", "farma" are "health".
 - "online": true when the purchase was made on the internet or billed remotely with no physical presence (subscriptions, app stores, software, marketplaces, online shops), false when the cardholder was physically there. Ride hailing, food delivery and transit are false: the ride or the meal happened where the cardholder was, so give its city and country when the descriptor or Lugar shows them.
 - "country": ISO 3166-1 alpha-2 code of the country where the cardholder physically was ("CR" for Costa Rica, "ES" for Spain, "CO" for Colombia). Use null when "online" is true or the place cannot be told.
 - "city": the city where the cardholder physically was, in Spanish with accents ("San José", "Escazú", "Bogotá", "Palma"), or null when online or unknown.
