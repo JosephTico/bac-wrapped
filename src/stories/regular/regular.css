@@ -1,0 +1,85 @@
+/* ── Punch card: fifty spots, one punched through per visit ──────── */
+
+.regular-grid {
+  grid-template-columns: repeat(10, 1fr);
+  align-content: space-between;
+  place-items: center;
+}
+
+.regular-spot {
+  position: relative;
+  inline-size: 5.4cqi;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  /* A spot not yet punched: the card's own colour, one step down. */
+  background: color-mix(in oklch, var(--placard-fg) 9%, var(--placard-bg));
+}
+
+/* A punched spot shows the board behind the card. */
+.regular-hole {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--color-bg);
+}
+
+.regular-more {
+  justify-self: end;
+  padding-inline: 0.35em;
+}
+
+/* ── Figure and word on one baseline ─────────────────────────────── */
+
+.regular-count {
+  display: flex;
+  align-items: end;
+  gap: 3cqi;
+}
+
+.regular-figure {
+  display: grid;
+  font-family: var(--font-display);
+  font-weight: var(--weight-poster);
+  font-size: var(--story-text-figure);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-display);
+  line-height: var(--leading-tight);
+  white-space: nowrap;
+}
+
+@supports (text-box: trim-both cap alphabetic) {
+  .regular-figure {
+    text-box: trim-both cap alphabetic;
+  }
+}
+
+.regular-figure > * {
+  grid-area: 1 / 1;
+}
+
+.regular-figure-size {
+  visibility: hidden;
+}
+
+/* The name stands on the foot of its band, right above the card. */
+.regular-name {
+  --name-align: end;
+}
+
+.regular-word {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+/* ── Lines: one that would reach the share bar is left out whole ─── */
+
+.regular-lines {
+  display: flex;
+  flex-flow: column wrap;
+  gap: 2.2cqi 0;
+  overflow: clip;
+}
+
+.regular-line {
+  inline-size: 100%;
+}

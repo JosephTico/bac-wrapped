@@ -1,0 +1,53 @@
+/* ── The route: a line down x 12 with a stop per place ───────────── */
+
+.night-line {
+  inline-size: var(--stroke-route);
+  margin-inline-start: calc(var(--stroke-route) / -2);
+  border-radius: var(--radius-pill);
+  background: var(--color-fg);
+  transform-origin: center top;
+}
+
+/* A stop hangs from its point on the line: the dot on the line, the name from x 20. */
+.night-stop {
+  block-size: 0;
+}
+
+.night-dot {
+  position: absolute;
+  inset-block-start: -1.8cqi;
+  inset-inline-start: -1.8cqi;
+  inline-size: 3.6cqi;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--color-fg);
+}
+
+/* The name is centred on its stop and may take the room between two stops. */
+.night-name {
+  position: absolute;
+  inset-inline: 8cqi 0;
+  block-size: min(14.4cqi, (30cqb / max(1, var(--stops) - 1)) - 2.5cqi);
+  translate: 0 -50%;
+  --name-align: center;
+}
+
+/* ── The bill ────────────────────────────────────────────────────── */
+
+.night-total {
+  display: flex;
+  align-items: center;
+  gap: 3cqi;
+}
+
+.night-amount {
+  display: inline-grid;
+}
+
+.night-amount > * {
+  grid-area: 1 / 1;
+}
+
+.night-amount-size {
+  visibility: hidden;
+}

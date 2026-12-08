@@ -1,0 +1,13 @@
+/*
+ * The box a name may fill: the block inside steps down in size until it fits.
+ * What still does not fit is cut at the foot and the sides; the top stays
+ * open for the accents of capitals, which stand above the trimmed line.
+ */
+.name-block {
+  display: grid;
+  align-content: var(--name-align, start);
+  block-size: 100%;
+  min-block-size: 0;
+  min-inline-size: 0;
+  clip-path: inset(-4cqi 0 0 0);
+}

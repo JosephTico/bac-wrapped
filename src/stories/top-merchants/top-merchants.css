@@ -1,0 +1,126 @@
+.tms-visual {
+  position: absolute;
+  inset: 0;
+}
+
+/* ── The stack: each row overlaps the one above it ───────────────── */
+
+.tms-row,
+.tms-button {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(var(--row-y) * 1cqb);
+  block-size: calc(var(--row-h) * 1cqb);
+  z-index: var(--row-z);
+}
+
+.tms-row {
+  perspective: 260cqi;
+}
+
+/* A row showing its back swings clear of its neighbours. */
+.tms-row[data-open] {
+  z-index: 10;
+}
+
+.tms-flip {
+  position: relative;
+  block-size: 100%;
+  transform-style: preserve-3d;
+}
+
+.tms-row[data-open] .tms-flip {
+  rotate: x 180deg;
+}
+
+.tms-face {
+  position: absolute;
+  inset: 0;
+  padding-inline: 4cqi;
+  border-radius: var(--story-radius-board);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+/* `--dim` runs 0 → 1 while a later row lands: the board mixes 15% toward the ground. */
+.tms-front {
+  display: flex;
+  align-items: center;
+  gap: 3cqi;
+  background: color-mix(in oklch, var(--placard-bg), var(--color-bg) calc(var(--dim, 0) * 15%));
+  color: color-mix(in oklch, var(--placard-fg), var(--color-bg) calc(var(--dim, 0) * 15%));
+}
+
+.tms-name {
+  flex: 1;
+  align-self: stretch;
+  min-inline-size: 0;
+  padding-block: 2.6cqi;
+  --name-align: center;
+}
+
+.tms-amount {
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-stretch: var(--wdth-narrow);
+  font-size: var(--story-text-lead);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* The back: ink, lettered in the row's own colour. */
+.tms-back {
+  display: grid;
+  grid-template-rows: auto auto;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-auto-flow: column;
+  align-content: center;
+  gap: 1.4cqi 6cqi;
+  rotate: x 180deg;
+  background: var(--vinyl-ink);
+  color: var(--placard-bg);
+  font-size: var(--story-text-note);
+  font-weight: var(--weight-strong);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.tms-back span {
+  overflow: clip;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tms-hint {
+  font-weight: var(--weight-strong);
+}
+
+/* ── Controls: one button over each row ──────────────────────────── */
+
+.tms-button {
+  padding: 0;
+  border: 0;
+  border-radius: var(--story-radius-board);
+  background: transparent;
+  cursor: pointer;
+}
+
+.tms-button:focus-visible {
+  z-index: 11;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tms-flip {
+    transition: rotate var(--duration-flip) var(--ease-in-out);
+  }
+
+  /* Turning back, the row keeps its place above the others until it lies flat. */
+  .tms-row {
+    transition: z-index 0s var(--duration-flip);
+  }
+
+  .tms-row[data-open] {
+    transition: none;
+  }
+}

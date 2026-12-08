@@ -1,0 +1,234 @@
+.quiz-visual,
+.quiz-controls {
+  position: absolute;
+  inset: 0;
+}
+
+.quiz-question {
+  display: grid;
+  align-content: end;
+  overflow: clip;
+}
+
+.quiz-question p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: clip;
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-stretch: var(--wdth-narrow);
+  font-size: var(--story-text-title);
+  line-height: 1.04;
+  text-wrap: balance;
+}
+
+/* ── Options: a placard that lifts when chosen and turns to its back ── */
+
+.quiz-lift {
+  block-size: 100%;
+  perspective: 260cqi;
+}
+
+.quiz-flip {
+  position: relative;
+  block-size: 100%;
+  transform-style: preserve-3d;
+}
+
+.quiz-face {
+  position: absolute;
+  inset: 0;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+.quiz-face-back {
+  rotate: x 180deg;
+}
+
+.quiz-visual[data-answered] .quiz-flip {
+  rotate: x 180deg;
+}
+
+/* The text starts past the hole in the corner. */
+.quiz-front,
+.quiz-back {
+  padding-block: 3cqi;
+  padding-inline-start: 7cqi;
+}
+
+/* The label spans 80% of the board. */
+.quiz-label {
+  inline-size: 80%;
+  block-size: 100%;
+  min-block-size: 0;
+  --name-align: center;
+}
+
+/* Backs: the right one is fluor; the others step back toward the ground. */
+.quiz-back {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 3cqi;
+}
+
+.quiz-back-other {
+  --placard-bg: color-mix(in oklch, var(--color-bg) 80%, var(--vinyl-cream));
+  --placard-fg: var(--vinyl-cream);
+}
+
+.quiz-back-text {
+  display: grid;
+  gap: 1.4cqi;
+  min-inline-size: 0;
+}
+
+.quiz-detail,
+.quiz-back-label {
+  overflow: clip;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.quiz-detail {
+  font-family: var(--font-display);
+  font-weight: var(--weight-poster);
+  font-size: var(--story-text-title);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.quiz-back-label {
+  font-size: var(--story-text-lead);
+  font-weight: var(--weight-strong);
+  line-height: 1.1;
+}
+
+.quiz-mark {
+  inline-size: 9cqi;
+  block-size: 9cqi;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.quiz-shadow {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--story-radius-board);
+  box-shadow: var(--shadow-contact);
+  opacity: 0;
+}
+
+/* ── Verdict: a board of its own, clear of the livery under it ───── */
+
+.quiz-verdict-board {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3cqi;
+  max-inline-size: 100%;
+  padding: 2.2cqi 4cqi 1.8cqi;
+  border-radius: var(--story-radius-board);
+  background: var(--color-surface);
+  color: var(--color-on-surface);
+}
+
+.quiz-verdict-board[data-right] {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  rotate: -2deg;
+}
+
+.quiz-verdict-word {
+  font-family: var(--font-display);
+  font-weight: var(--weight-poster);
+  font-stretch: var(--wdth-narrow);
+  font-size: var(--story-text-title);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.quiz-verdict-board[data-right] .quiz-verdict-word {
+  font-stretch: var(--wdth-wide);
+}
+
+.quiz-verdict-answer {
+  min-inline-size: 0;
+  overflow: clip;
+  font-size: var(--story-text-lead);
+  font-weight: var(--weight-strong);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* ── Controls: the radios sit over the placards ──────────────────── */
+
+.quiz-button {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--story-radius-board);
+  background: transparent;
+  cursor: pointer;
+}
+
+.quiz-button[aria-disabled] {
+  cursor: default;
+}
+
+@keyframes quiz-lift {
+  12%,
+  80% {
+    translate: 0 -1.5cqb;
+  }
+}
+
+@keyframes quiz-shadow {
+  12%,
+  80% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The chosen board lifts; 0.4 s later the three turn, 0.18 s apart. */
+  .quiz-flip {
+    transition: rotate var(--duration-flip) var(--ease-in-out) calc(0.4s + var(--i) * 0.18s);
+  }
+
+  .quiz-lift[data-chosen] {
+    animation: quiz-lift 1.5s var(--ease-in-out);
+  }
+
+  .quiz-shadow[data-chosen] {
+    animation: quiz-shadow 1.5s var(--ease-in-out);
+  }
+
+  /* The verdict lands once the last board has turned; the correction follows it. */
+  .quiz-verdict-board {
+    transition:
+      opacity var(--duration-quick) linear 1.3s,
+      scale var(--duration-slow) var(--ease-snap) 1.3s;
+  }
+
+  .quiz-verdict-answer {
+    transition: opacity var(--duration-fast) linear 1.7s;
+  }
+
+  @starting-style {
+    .quiz-verdict-board {
+      opacity: 0;
+      scale: 1.5;
+    }
+
+    .quiz-verdict-answer {
+      opacity: 0;
+    }
+  }
+}

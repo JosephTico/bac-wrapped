@@ -1,0 +1,39 @@
+import { formatColones } from '../../format'
+import type { WrappedData } from '../../insights/types'
+import type { Poster } from '../../share/poster'
+import { CARD, categoryLabel, lines, name, tag, topMerchant } from './copy'
+import { posterHoles, posterName } from './poster-parts'
+
+export function poster(poster: Poster, data: WrappedData): void {
+  const merchant = topMerchant(data)
+  poster.background()
+  poster.livery('rail')
+  if (merchant) {
+    const card = { x: poster.cqi(CARD.x), y: poster.cqb(CARD.y), width: poster.cqi(CARD.to - CARD.x), height: poster.cqb(CARD.h) }
+    const inner = { x: card.x + poster.cqi(4), width: card.width - poster.cqi(8) }
+    const gap = poster.cqi(2.5)
+    const { ink } = poster.placard(card)
+    posterHoles(poster, card)
+
+    // The foot is laid out upward from the card's lower edge: tag, figure, sticker.
+    const [count, dates] = tag(merchant)
+    const tagLine = poster.size('note') * 1.2
+    const tagY = card.y + card.height - poster.cqi(4) - 2 * tagLine
+    poster.tag(count, { x: inner.x, y: tagY, maxWidth: inner.width, color: ink })
+    poster.tag(dates, { x: inner.x, y: tagY + tagLine, maxWidth: inner.width, color: ink })
+    const amount = poster.money(formatColones(merchant.total.totalCrc))
+    const figureHeight = poster.fitted([amount], { x: -99999, y: 0, width: inner.width }).bottom
+    const figureY = tagY - gap - figureHeight
+    poster.fitted([amount], { x: inner.x, y: figureY, width: inner.width, color: ink })
+
+    // The name hangs from the top, as tall as the foot leaves free, with its sticker under it.
+    const nameBox = { x: inner.x, y: card.y + poster.cqi(7), width: inner.width, height: Math.min(poster.cqb(20), card.height - poster.cqi(43)) }
+    const drawn = posterName(poster, name(merchant), nameBox, ['figure', 'headline', 'title', 'lead'], { color: ink })
+    const label = categoryLabel(data, merchant)
+    // The card's own colours turned over: the board's colour with its ink.
+    if (label) poster.sticker(label, { x: inner.x, y: drawn.bottom + gap, tone: 'ground' })
+
+    lines(merchant).forEach((line, index) => poster.text(line, { y: poster.cqb(67 + index * 5), maxWidth: poster.cqi(CARD.to - 6) }))
+  }
+  poster.footer()
+}

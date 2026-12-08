@@ -1,0 +1,187 @@
+/* Everything drawn is hidden from assistive tech; the button and the live line sit above it. */
+.tm-visual {
+  position: absolute;
+  inset: 0;
+}
+
+/* ── The card: lift → turn → faces ───────────────────────────────── */
+
+.tm-lift {
+  block-size: 100%;
+  perspective: 260cqi;
+}
+
+.tm-turn,
+.tm-flip {
+  position: relative;
+  block-size: 100%;
+  transform-style: preserve-3d;
+}
+
+.tm-face {
+  position: absolute;
+  inset: 0;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+.tm-face-back {
+  rotate: y 180deg;
+}
+
+.tm-visual[data-face='second'] .tm-flip {
+  rotate: y 180deg;
+}
+
+/* The contact shadow: on only while the card is off its holder. */
+.tm-shadow {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--story-radius-board);
+  box-shadow: var(--shadow-contact);
+  opacity: 0;
+}
+
+/* ── Front ───────────────────────────────────────────────────────── */
+
+/* The name hangs from the top with its sticker under it; the figure and its tag sit at the foot. */
+.tm-front {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2.5cqi;
+  /* Clear of the two holes. */
+  padding-block-start: 7cqi;
+}
+
+.tm-name,
+.tm-figure,
+.tm-tag {
+  inline-size: 100%;
+}
+
+/* The name takes the card's upper half at most: what the foot (sticker, figure, tag) leaves free. */
+.tm-name .name-block {
+  block-size: auto;
+  max-block-size: min(20cqb, 38cqb - 43cqi);
+}
+
+.tm-figure {
+  margin-block-start: auto;
+}
+
+/* A step under note size: the longest date range (`30 de septiembre – 30 de septiembre`) fits the card on one line. */
+.tm-tag {
+  font-size: max(0.6875rem, 3.1cqi);
+}
+
+.tm-tag span {
+  display: block;
+  overflow: clip;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* ── Back: the rank first, the second face once the card has turned ── */
+
+.tm-back {
+  padding-block-start: 7cqi;
+}
+
+.tm-rank,
+.tm-details {
+  grid-area: 1 / 1;
+}
+
+.tm-details {
+  display: grid;
+  gap: 4cqi;
+  font-size: var(--story-text-body);
+}
+
+.tm-details strong {
+  display: block;
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-stretch: var(--wdth-narrow);
+  font-size: var(--story-text-title);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  text-wrap: balance;
+}
+
+.tm-hint {
+  font-weight: var(--weight-strong);
+}
+
+/* ── The control over the card ───────────────────────────────────── */
+
+.tm-button {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--story-radius-board);
+  background: transparent;
+  cursor: pointer;
+}
+
+.kit-story:has(.tm-button:active) .tm-lift {
+  scale: var(--scale-small);
+}
+
+@keyframes tm-hop {
+  30%,
+  70% {
+    translate: 0 -2cqb;
+  }
+}
+
+@keyframes tm-hop-back {
+  30%,
+  70% {
+    translate: 0 -2cqb;
+  }
+}
+
+@keyframes tm-shadow {
+  30%,
+  70% {
+    opacity: 1;
+  }
+}
+
+@keyframes tm-shadow-back {
+  30%,
+  70% {
+    opacity: 1;
+  }
+}
+
+/* A tap lifts the card, turns it and sets it down; each face has its own run of the lift. */
+@media (prefers-reduced-motion: no-preference) {
+  .tm-flip {
+    transition: rotate var(--duration-flip) var(--ease-in-out);
+  }
+
+  .tm-lift {
+    transition: scale var(--duration-micro) var(--ease-out);
+  }
+
+  .tm-visual[data-face='second'] .tm-lift {
+    animation: tm-hop var(--duration-flip) var(--ease-in-out);
+  }
+
+  .tm-visual[data-face='front'] .tm-lift {
+    animation: tm-hop-back var(--duration-flip) var(--ease-in-out);
+  }
+
+  .tm-visual[data-face='second'] .tm-shadow {
+    animation: tm-shadow var(--duration-flip) var(--ease-in-out);
+  }
+
+  .tm-visual[data-face='front'] .tm-shadow {
+    animation: tm-shadow-back var(--duration-flip) var(--ease-in-out);
+  }
+}
