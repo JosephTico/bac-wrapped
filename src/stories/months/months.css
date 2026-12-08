@@ -1,0 +1,234 @@
+/* One row per month: its short name, a bar as long as its spend, its era. A row opens into a board. */
+
+/* The rail livery owns x 88–99: the teaser stops short of it. */
+.months :is(.kit-teaser, .kit-teaser-line) {
+  inset-inline-end: 14cqi;
+}
+
+/* Reduced motion: the heading starts at y 13, so the teaser line moves up beside the chrome. */
+.months .kit-teaser-line {
+  inset-block-start: 10.6cqb;
+}
+
+/* The peak's bar takes the impact from its start edge. */
+.months-track {
+  transform-origin: left center;
+}
+
+.months-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.months-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 10cqi minmax(0, 1fr);
+  column-gap: 2cqi;
+  block-size: var(--months-rest);
+  padding-block: 0.35cqb;
+}
+
+.months-list[data-open] .months-row {
+  block-size: var(--months-squeezed);
+}
+
+.months-list[data-open] .months-row[data-open] {
+  block-size: var(--months-open);
+}
+
+/* The whole row is the control; what it shows sits under it. */
+.months-toggle {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 1.4cqi;
+  background: none;
+  cursor: pointer;
+}
+
+.months-toggle:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 0;
+}
+
+.months-mon {
+  display: grid;
+  align-content: center;
+  max-block-size: calc(var(--months-rest) - 0.7cqb);
+  font-family: var(--font-mono);
+  font-size: var(--story-text-note);
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--tracking-label);
+}
+
+.months-track {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2cqi;
+  min-inline-size: 0;
+}
+
+.months-bar {
+  flex: none;
+  display: grid;
+  align-content: center;
+  inline-size: max(8cqi, calc(var(--share) * 100%));
+  block-size: 100%;
+  padding-inline: 2cqi;
+  border-radius: 1.4cqi;
+  background: var(--color-surface);
+  color: var(--color-on-surface);
+  overflow: clip;
+}
+
+/* The peak turns cobalt when the timeline reaches it. */
+.months-row[data-peak] .months-bar {
+  background: color-mix(in oklch, var(--color-accent) calc(var(--peak, 1) * 100%), var(--color-surface));
+  color: color-mix(in oklch, var(--color-on-accent) calc(var(--peak, 1) * 100%), var(--color-on-surface));
+}
+
+.months-row[data-open] .months-bar {
+  align-content: start;
+  row-gap: 0.8cqb;
+  inline-size: 100%;
+  padding-block: 1.2cqb;
+}
+
+.months-head,
+.months-aside {
+  display: flex;
+  align-items: center;
+  gap: 2cqi;
+  min-inline-size: 0;
+}
+
+.months-head {
+  justify-content: space-between;
+}
+
+.months-era,
+.months-label {
+  font-size: var(--story-text-note);
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-snug);
+  white-space: nowrap;
+}
+
+.months-era {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.months-pin {
+  display: inline-flex;
+  flex: none;
+}
+
+.months-pin .kit-sticker {
+  padding-block: 0.2em 0.14em;
+}
+
+/* No room on one line: the sticker goes under the era. */
+.months-row[data-sticker='stack'] .months-aside {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3cqb;
+}
+
+/* A squeezed row has no room for two lines. */
+.months-list[data-open] .months-row[data-sticker='stack'] .months-aside .months-pin {
+  display: none;
+}
+
+/* Each era and sticker is drawn in both places; the measured placement picks one. */
+.months-row:not([data-era='in'], [data-open]) .months-head .months-era,
+.months-row:not([data-sticker='in'], [data-open]) .months-head .months-pin,
+.months-row[data-era='in'] .months-aside .months-era,
+.months-row[data-sticker='in'] .months-aside .months-pin,
+.months-row[data-open] .months-aside,
+.months-row[data-open][data-plain] .months-head .months-era {
+  display: none;
+}
+
+.months-row:not(:has(.months-bar)) .months-era {
+  color: var(--color-muted);
+}
+
+.months-ruler {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.months-detail {
+  display: none;
+  gap: 0.6cqb;
+}
+
+.months-row[data-open] .months-detail {
+  display: grid;
+}
+
+.months-amount {
+  font-family: var(--font-display);
+  font-size: var(--story-text-title);
+  font-weight: var(--weight-poster);
+  font-stretch: var(--wdth-narrow);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.months-facts {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2cqi;
+}
+
+.months-detail .kit-line {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.months-row:has(.months-toggle:active) .months-bar {
+  scale: 0.98;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .months-row:not([data-peak]):has(.months-toggle:hover) .months-bar {
+    background: color-mix(in oklch, var(--color-surface), var(--color-bg) 14%);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .months-row {
+    transition: block-size var(--duration-fast) var(--ease-smooth-out);
+  }
+
+  .months-bar {
+    transition:
+      inline-size var(--duration-fast) var(--ease-smooth-out),
+      scale var(--duration-quick) var(--ease-out);
+  }
+
+  .months-row[data-open] .months-detail {
+    transition: opacity var(--duration-fast) linear var(--duration-micro);
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+}

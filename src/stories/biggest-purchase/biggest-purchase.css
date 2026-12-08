@@ -1,0 +1,51 @@
+/* The arc livery bulges to x 88 between y 12 and y 53: the teaser, the claim and the placard stop at x 86. */
+.biggest :is(.kit-teaser, .kit-teaser-line) {
+  inset-inline-end: 14cqi;
+}
+
+/* Figure across the top, the merchant under it, the tag at the foot. */
+.biggest-board {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  align-content: stretch;
+  /* Room for the comma of a dollar figure, which hangs under the baseline. */
+  row-gap: 4.5cqi;
+  padding-block: 3.5cqi;
+  /* No clip here: the figure's punch reaches past the board's padding for a moment. */
+}
+
+.biggest-figure {
+  transform-origin: left center;
+}
+
+/* Between figure and mega, so the figure, a two-line merchant and the tag all fit the board. */
+.biggest-figure [data-size] {
+  --kit-size: 24cqi;
+}
+
+/* A name too long for the board is cut at the tag; the clip box leaves room for accents over capitals. */
+.biggest-merchant {
+  margin-block-start: -2.5cqi;
+  padding-block-start: 2.5cqi;
+  overflow: clip;
+}
+
+/* The smallest purchase, as a strip no wider than its sentence. */
+.biggest-small-board {
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  padding: 0.5em 1em 0.42em;
+  border-radius: var(--radius-pill);
+  background: var(--placard-bg);
+  color: var(--placard-fg);
+  font-size: var(--story-text-body);
+  font-weight: var(--weight-strong);
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.biggest-lines {
+  display: grid;
+  row-gap: 2.2cqb;
+}

@@ -1,0 +1,64 @@
+/* One board cut into rows by hairlines: the name fitted at the start, the charge at the end. */
+.subs-row {
+  display: grid;
+  grid-template-columns: 43cqi minmax(0, 1fr);
+  column-gap: 3cqi;
+  align-items: center;
+  block-size: var(--subs-row);
+  padding-inline: 3cqi;
+  background: var(--color-surface);
+  color: var(--color-on-surface);
+  overflow: clip;
+}
+
+.subs-row + .subs-row {
+  border-block-start: var(--stroke-hair) solid color-mix(in oklch, currentColor 22%, transparent);
+}
+
+.subs-row:first-child {
+  border-start-start-radius: var(--story-radius-board);
+  border-start-end-radius: var(--story-radius-board);
+}
+
+.subs-row:last-child {
+  border-end-start-radius: var(--story-radius-board);
+  border-end-end-radius: var(--story-radius-board);
+}
+
+.subs-price {
+  display: grid;
+  row-gap: 0.3cqb;
+  justify-items: end;
+  text-align: end;
+  white-space: nowrap;
+}
+
+.subs-price p:first-child {
+  font-size: var(--story-text-body);
+  font-weight: var(--weight-strong);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+/* The figure spans x 6–70; its unit sits on the same baseline at x 72. */
+.subs-total {
+  display: flex;
+  align-items: last baseline;
+  column-gap: 2cqi;
+}
+
+.subs-figure {
+  flex: none;
+  inline-size: 64cqi;
+  transform-origin: left bottom;
+}
+
+.subs-unit {
+  font-family: var(--font-display);
+  font-size: var(--story-text-lead);
+  font-weight: var(--weight-display);
+  font-stretch: var(--wdth-narrow);
+  line-height: 1;
+  white-space: nowrap;
+  transform-origin: left bottom;
+}

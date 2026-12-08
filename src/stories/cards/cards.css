@@ -1,0 +1,129 @@
+/* A stack of cards at 1.586:1; each lower one shows a strip with its figure and tag. */
+.cards-card {
+  position: absolute;
+  inset-block-start: calc(var(--slot) * var(--strip));
+  inset-inline-start: calc(var(--slot) * 2cqi);
+  inline-size: 100%;
+  aspect-ratio: 1.586;
+  z-index: calc(10 - var(--slot));
+}
+
+.cards-body {
+  position: relative;
+  block-size: 100%;
+  rotate: var(--tilt);
+  border-radius: var(--story-radius-board);
+  background: var(--placard-bg);
+  color: var(--placard-fg);
+}
+
+/* The whole card is the control; what it shows sits under it. */
+.cards-hit {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  cursor: pointer;
+}
+
+.cards-hit[aria-disabled] {
+  cursor: default;
+}
+
+.cards-hit:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.cards-face {
+  display: grid;
+  align-content: space-between;
+  block-size: 100%;
+  padding: 3cqi 4cqi 2.6cqi;
+}
+
+.cards-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2cqi;
+}
+
+.cards-label {
+  font-family: var(--font-mono);
+  font-size: var(--story-text-note);
+  font-weight: var(--weight-strong);
+  font-variant-numeric: tabular-nums slashed-zero;
+  letter-spacing: var(--tracking-label);
+  white-space: nowrap;
+}
+
+.cards-top .kit-sticker {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cards-foot {
+  display: grid;
+  row-gap: 1.2cqi;
+}
+
+/* The figure spans half the card. Its size sits between title and headline, so it fits a strip. */
+.cards-figure {
+  flex: none;
+  inline-size: 50%;
+  transform-origin: left bottom;
+}
+
+.cards-figure [data-size] {
+  --kit-size: 10cqi;
+}
+
+/* The figure and its count share a baseline. */
+.cards-row {
+  display: flex;
+  align-items: last baseline;
+  justify-content: space-between;
+  gap: 2cqi;
+}
+
+.cards-row .kit-tag {
+  white-space: nowrap;
+}
+
+.cards-tag {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Under the last card of the stack, gutter to gutter. */
+.cards-line {
+  position: absolute;
+  inset-block-start: calc(78cqi / 1.586 + var(--behind) * var(--strip) + var(--gap));
+  inset-inline: 0 -10cqi;
+}
+
+.cards-body:has(.cards-hit:not([aria-disabled]):active) {
+  scale: 0.98;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The tapped card comes forward; the old front slides down and tucks behind it. */
+  .cards-card {
+    transition:
+      inset-block-start var(--duration-medium) var(--ease-smooth-out),
+      inset-inline-start var(--duration-medium) var(--ease-smooth-out),
+      z-index var(--duration-medium) linear;
+  }
+
+  .cards-body {
+    transition:
+      rotate var(--duration-medium) var(--ease-smooth-out),
+      scale var(--duration-quick) var(--ease-out);
+  }
+}

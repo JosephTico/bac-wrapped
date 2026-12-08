@@ -1,0 +1,87 @@
+/* The destination blind: a window one destination tall over a strip that rolls upward. */
+.travel-blind {
+  transform-origin: center top;
+}
+
+.travel-window {
+  overflow: clip;
+  padding-block: 0;
+  align-content: start;
+}
+
+.travel-strip {
+  display: grid;
+  grid-auto-rows: 22cqb;
+}
+
+.travel-destination {
+  display: grid;
+  align-content: center;
+  overflow: clip;
+}
+
+/* The list: a route line at x 9 with a stop per place, names from x 14. */
+.travel-list {
+  position: relative;
+  /* Cap height of the names: where a stop sits and where the line starts. */
+  --travel-cap: calc(var(--kit-size) * 0.7);
+}
+
+.travel-list ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.travel-row {
+  position: relative;
+  block-size: var(--travel-row);
+}
+
+/* Centred on x 9 with margins: the timeline owns these elements' transforms. */
+.travel-stop,
+.travel-route {
+  position: absolute;
+  background: var(--color-fg);
+}
+
+.travel-stop {
+  inset-block-start: calc(var(--travel-cap) / 2 - 1.5cqi);
+  inset-inline-start: -6.5cqi;
+  inline-size: 3cqi;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+
+.travel-route {
+  inset-block-start: calc(var(--travel-cap) / 2);
+  inset-inline-start: calc(-5cqi - var(--stroke-route) / 2);
+  inline-size: var(--stroke-route);
+  block-size: calc(var(--travel-legs) * var(--travel-row));
+  transform-origin: center top;
+}
+
+/* The tag at the start, the spend at the end; a long pair stacks. */
+.travel-facts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.3cqb 3cqi;
+  margin-block-start: 0.9cqb;
+}
+
+.travel-facts[data-stacked] {
+  flex-direction: column;
+}
+
+.travel-spent {
+  font-size: var(--story-text-note);
+  font-weight: var(--weight-strong);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.travel-more {
+  margin-block-start: 0.4cqb;
+}

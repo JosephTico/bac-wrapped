@@ -1,0 +1,58 @@
+import { formatColones, formatCount, formatMoneyValue } from '../../format'
+import type { SubscriptionsInsight } from '../../insights/types'
+
+export const TEASER = 'Hay cobros que llegan solos, sin preguntarte.'
+export const EVERY_MONTH = 'cada mes'
+const MAX_ROWS = 6
+/** A name this long is set a step smaller, so two fitted lines still fit a row. */
+const LONG_NAME = 16
+
+const list = new Intl.ListFormat('es', { type: 'conjunction' })
+
+export interface Row {
+  merchant: string
+  size: 'title' | 'lead'
+  /** The amount alone, so the poster can mask it; `PER_MONTH` follows it. */
+  price: string
+  months: string
+}
+
+export const PER_MONTH = ' al mes'
+
+export function rows(subscriptions: SubscriptionsInsight): Row[] {
+  return subscriptions.list.slice(0, MAX_ROWS).map((entry) => ({
+    merchant: entry.merchant,
+    size: entry.merchant.length > LONG_NAME ? 'lead' : 'title',
+    price: formatMoneyValue(entry.typical),
+    months: entry.months === 1 ? '1 mes' : `${formatCount(entry.months)} meses`,
+  }))
+}
+
+export function more(subscriptions: SubscriptionsInsight): string | null {
+  const extra = subscriptions.list.length - MAX_ROWS
+  return extra > 0 ? `+${formatCount(extra)} más` : null
+}
+
+/** The year's total and what follows it, so the poster can mask the amount. */
+export function line(subscriptions: SubscriptionsInsight): [amount: string, rest: string] {
+  return [formatColones(subscriptions.total.totalCrc), ` en el año, entre ${formatCount(subscriptions.list.length)} suscripciones.`]
+}
+
+/**
+ * Where things sit, in cqb. Rows start at y 14 and are 6.5 to 9 tall; the
+ * figure follows them and the line follows the figure, both above the speed
+ * livery (y 74–80).
+ */
+export function layout(subscriptions: SubscriptionsInsight): { top: number; row: number; more: number; figure: number; line: number } {
+  const count = Math.min(MAX_ROWS, subscriptions.list.length)
+  const top = 14
+  const row = Math.min(9, Math.max(6.5, 39 / count))
+  const bottom = top + count * row
+  const figure = Math.max(48, bottom + (subscriptions.list.length > MAX_ROWS ? 5 : 6))
+  return { top, row, more: bottom + 0.9, figure, line: figure + 9.5 }
+}
+
+export function describe(subscriptions: SubscriptionsInsight): string {
+  const names = list.format(subscriptions.list.slice(0, 3).map((entry) => entry.merchant))
+  return `Pagás ${formatCount(subscriptions.list.length)} suscripciones: ${formatColones(subscriptions.monthlyCrc)} cada mes, ${formatColones(subscriptions.total.totalCrc)} en el año. Entre ellas: ${names}.`
+}

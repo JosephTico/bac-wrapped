@@ -1,0 +1,57 @@
+/* Seven boards on one baseline, Monday first; the busiest takes the accent. */
+.weekdays-columns,
+.weekdays-letters {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  column-gap: 1.5cqi;
+}
+
+.weekdays-columns {
+  align-items: end;
+}
+
+.weekdays-column {
+  /* `--grow` runs 0 → 1 as the column rises; `--hot` as the busiest takes its colour. */
+  block-size: calc(var(--h) * var(--grow, 1));
+  padding-block-start: 1cqi;
+  border-radius: 1.6cqi;
+  background: var(--color-surface);
+  color: var(--color-on-surface);
+  overflow: clip;
+}
+
+.weekdays-column[data-busiest] {
+  background: color-mix(in oklch, var(--color-accent) calc(var(--hot, 1) * 100%), var(--color-surface));
+  color: color-mix(in oklch, var(--color-on-accent) calc(var(--hot, 1) * 100%), var(--color-on-surface));
+}
+
+.weekdays-count,
+.weekdays-letter {
+  display: block;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums slashed-zero;
+  text-align: center;
+}
+
+.weekdays-count {
+  /* A step under the note size: four digits still fit a column. */
+  font-size: 3cqi;
+  font-weight: var(--weight-strong);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.weekdays-letter {
+  font-size: var(--story-text-note);
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.weekdays-head {
+  display: grid;
+  row-gap: 1.4cqb;
+}
+
+.weekdays-claim {
+  font-weight: var(--weight-strong);
+}
