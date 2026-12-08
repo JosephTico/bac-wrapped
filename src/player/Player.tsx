@@ -339,11 +339,9 @@ interface SlotProps {
 }
 
 const Slot = memo(function Slot({ story, theme, data, label, active, roll, playing, reducedMotion, epoch, setWaiting, onSettled, setStepHandler, actions }: SlotProps) {
-  // The livery is not painted behind the share bar, on the stories that have one.
-  const shareBar = story.poster !== undefined && story.shareBar !== false
   const state = useMemo<StorySlotState>(
-    () => ({ active, playing, reducedMotion, epoch, setWaiting, setSettled: () => onSettled(epoch), setStepHandler, actions, shareBar }),
-    [active, playing, reducedMotion, epoch, setWaiting, onSettled, setStepHandler, actions, shareBar],
+    () => ({ active, playing, reducedMotion, epoch, setWaiting, setSettled: () => onSettled(epoch), setStepHandler, actions }),
+    [active, playing, reducedMotion, epoch, setWaiting, onSettled, setStepHandler, actions],
   )
   const { Component } = story
   return (

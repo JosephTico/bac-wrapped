@@ -27,11 +27,6 @@ function DeductionsStory({ data, deductions }: { data: WrappedData; deductions: 
 
   const story = useStoryTimeline({ settle: times.settle, dependencies: [taxed] }, (tl, at) => {
     const { ease, duration } = at.motion
-    const punch = (target: Element | undefined, time: number) => {
-      if (!target) return
-      tl.fromTo(target, { scale: 1 }, { scale: 1.07, duration: 0.09, ease: 'power2.out' }, time)
-      tl.to(target, { scale: 1, duration: 0.5, ease: ease.detent }, time + 0.09)
-    }
     const slip = at.select('.ded-slip-board')[0] as HTMLElement | undefined
     const boards = at.select('.ded-cut-board') as HTMLElement[]
     const rules = at.select('.ded-rule')
@@ -55,7 +50,8 @@ function DeductionsStory({ data, deductions }: { data: WrappedData; deductions: 
       if (cut.amount <= 0) {
         // Nothing to cut: the board drops in at zero with its remark.
         at.drop(board, start)
-        tl.fromTo(board.querySelector('.ded-cut-note'), { autoAlpha: 0 }, { autoAlpha: 1, duration: duration.fast, ease: 'none' }, start + 0.4)
+        const remark = board.querySelector('.ded-cut-note')
+        if (remark) tl.fromTo(remark, { autoAlpha: 0 }, { autoAlpha: 1, duration: duration.fast, ease: 'none' }, start + 0.4)
         return
       }
       const strip = slipHeight * cut.share
@@ -85,7 +81,7 @@ function DeductionsStory({ data, deductions }: { data: WrappedData; deductions: 
       at.stretch(board.querySelectorAll('.ded-cut-word [data-fit-line]'), slide + 0.7)
       if (amount) {
         const landed = at.count(amount, slide + 0.8, { to: cut.amount, format: formatColones, duration: 1.2, impact: false })
-        punch(amount, landed)
+        at.punch(amount ?? [], landed)
       }
     })
     tl.set(slip, { clipPath: tearTo(taken) }, times.swap - 0.01)
@@ -152,7 +148,7 @@ function DeductionsStory({ data, deductions }: { data: WrappedData; deductions: 
         <FittedBlock lines={[UNSEEN_WORDS]} />
       </At>
       <At y={69.5} className="ded-estimate">
-        <Tag>{ESTIMATE}</Tag>
+        <Line size="note">{ESTIMATE}</Line>
       </At>
       <At y={74.5} className="ded-line">
         <Line size="body">{line(deductions)}</Line>

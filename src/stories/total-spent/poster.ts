@@ -1,19 +1,20 @@
 import { formatColones } from '../../format'
 import type { WrappedData } from '../../insights/types'
 import type { Poster } from '../../share/poster'
-import { lines, REACTIONS, stickers, unitLine } from './copy'
+import { lines, REACTIONS, stickers, tag, unit } from './copy'
 
 export function poster(poster: Poster, data: WrappedData): void {
   const centre = poster.width / 2
   poster.background()
   poster.livery('chevron', { sets: 2 })
 
-  const board = { x: poster.gutter, y: poster.cqb(27), width: poster.cqi(88), height: poster.cqb(8) }
+  const board = { x: poster.gutter, y: poster.cqb(25), width: poster.cqi(88), height: poster.cqb(8) }
   const { ink } = poster.placard(board, 'accent')
   poster.fitted([REACTIONS[3]], { x: board.x + poster.cqi(4), y: board.y + poster.cqi(4), width: board.width - poster.cqi(8), color: ink, align: 'center' })
 
-  poster.fitted([poster.money(formatColones(data.totals.spent.totalCrc))], { y: poster.cqb(41), size: 'figure', align: 'center' })
-  poster.text(unitLine(data), { y: poster.cqb(55), align: 'center' })
+  poster.fitted([poster.money(formatColones(data.totals.spent.totalCrc))], { y: poster.cqb(39), size: 'figure', align: 'center' })
+  poster.text(unit(data), { y: poster.cqb(52), align: 'center' })
+  poster.tag(tag(data), { y: poster.cqb(56), align: 'center' })
 
   const amounts = stickers(data).map((amount) => poster.money(amount))
   const gap = poster.cqi(2)
@@ -26,7 +27,7 @@ export function poster(poster: Poster, data: WrappedData): void {
   })
 
   lines(data).forEach(([amount, rest], index) => {
-    poster.text(poster.money(amount) + rest, { y: poster.cqb(69 + index * 5), align: 'center' })
+    poster.text(poster.money(amount) + rest, { y: poster.cqb(68 + index * 4.5), align: 'center' })
   })
   poster.footer()
 }

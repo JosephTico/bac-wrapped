@@ -133,8 +133,3 @@
   justify-content: space-between;
   gap: 3cqi;
 }
-
-/* Reduced motion keeps the teaser as a line; here the composition starts at y 14, so the line ends above it. */
-.people .kit-teaser-line {
-  inset-block: auto calc(100cqb - 13.4cqb);
-}

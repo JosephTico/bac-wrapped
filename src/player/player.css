@@ -325,6 +325,21 @@
   align-items: stretch;
   gap: 2cqi;
   opacity: 0;
+  isolation: isolate;
+}
+
+/*
+ * The bar's own ground: a plate in the board colour, 1.5cqi around the pill.
+ * It fades in and out with the bar, so no livery band shows behind the bar
+ * and no hole shows in the livery while the bar is away.
+ */
+.player-share::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -1.5cqi;
+  border-radius: var(--radius-pill);
+  background: var(--color-bg);
 }
 
 .player-share[data-shown] {

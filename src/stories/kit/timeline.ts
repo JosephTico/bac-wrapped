@@ -60,17 +60,24 @@ export interface Beats {
   /**
    * The hit when a figure lands: the target punches up in scale and settles
    * with one overshoot, the livery kicks and the frame nudges. `count` and
-   * `roll` call it; call it yourself for any other reveal.
+   * `roll` call it; call it yourself for any other reveal. Strength 1 is a
+   * punch to 1.07 and a 0.6cqb nudge; 2 is the storyboard's strongest.
    */
   impact(targets: Targets, at: number, strength?: number): void
+  /**
+   * The punch of `impact` alone, with no kick and no nudge: a landing that
+   * is not the story's big one (an earlier milestone, a second figure).
+   */
+  punch(targets: Targets, at: number, strength?: number): void
   /** Draws livery bands along their path. Default: every band, thick first. */
   draw(at: number, bands?: Targets): void
   /**
    * The livery reacts: its bands swell and the cuts travelling along them
    * surge, over `--duration-reveal`. It never leaves its footprint, so text
-   * stays clear. Default: every livery in the story.
+   * stays clear. Default: every livery in the story. `strength` scales it:
+   * 1 by default, 0.4 a nod, 1.2 the most the footprint's margin allows.
    */
-  kick(at: number, livery?: Targets): void
+  kick(at: number, livery?: Targets, strength?: number): void
   /** Moves the whole frame down by `cqb` and back: punctuation for one beat. */
   nudge(at: number, cqb: number): void
 }
@@ -108,9 +115,11 @@ export function rollDuration(digits: number): number {
 }
 
 /** Adds one livery kick to a timeline. `groups` are `[data-livery-kick]` elements. */
-function addKick(tl: gsap.core.Timeline, groups: Element[], time: number, seconds: number): void {
+function addKick(tl: gsap.core.Timeline, groups: Element[], time: number, seconds: number, strength = 1): void {
   if (groups.length === 0) return
-  tl.fromTo(groups, { '--kick': 0 }, { '--kick': 1, duration: 0.1, ease: 'power2.out' }, time)
+  // The swell stays inside the 1.5cqi the keep-out leaves around every band.
+  const peak = Math.min(1.2, Math.max(0.3, strength))
+  tl.fromTo(groups, { '--kick': 0 }, { '--kick': peak, duration: 0.1, ease: 'power2.out' }, time)
   tl.to(groups, { '--kick': 0, duration: seconds - 0.1, ease: 'elastic.out(1, 0.45)' }, time + 0.1)
   // The cuts already travel on a CSS loop; the kick runs that loop ahead by a period and a half.
   const cuts = groups.flatMap((group) => Array.from(group.querySelectorAll('[data-livery-cut]')))
@@ -130,7 +139,7 @@ function addKick(tl: gsap.core.Timeline, groups: Element[], time: number, second
         for (const cut of cuts) {
           for (const animation of cut.getAnimations()) {
             const period = Number(animation.effect?.getComputedTiming().duration) || 0
-            animation.currentTime = (Number(animation.currentTime) || 0) + step * period * 1.5
+            animation.currentTime = (Number(animation.currentTime) || 0) + step * period * 1.5 * peak
           }
         }
       },
@@ -188,6 +197,9 @@ export function useStoryTimeline(options: StoryTimelineOptions, build: (timeline
       /** Times the frame already takes a hit at, so figures landing together share one. */
       const hits: number[] = []
       const kicks: number[] = []
+      /** The elements a helper was handed: a selector is looked up inside the story; a missing or empty target is no tween, and no GSAP warning. */
+      const pick = (targets: Targets): Element[] =>
+        typeof targets === 'string' ? select(targets) : gsap.utils.toArray<Element | null | undefined>(targets as Element[]).filter((target): target is Element => target instanceof Element)
 
       const at: Beats = {
         reveal,
@@ -197,25 +209,34 @@ export function useStoryTimeline(options: StoryTimelineOptions, build: (timeline
         cqb,
         select,
         show(targets, time) {
-          tl.fromTo(targets, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.001 }, time)
+          const found = pick(targets)
+          if (found.length > 0) tl.fromTo(found, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.001 }, time)
         },
         drop(targets, time, vars) {
-          tl.fromTo(targets, { autoAlpha: 0 }, { ...appear, stagger: vars?.stagger }, time)
-          tl.fromTo(targets, { y: -cqb(14) }, { y: 0, duration: duration.beat, ease: ease.detent, ...vars }, time)
+          const found = pick(targets)
+          if (found.length === 0) return
+          tl.fromTo(found, { autoAlpha: 0 }, { ...appear, stagger: vars?.stagger }, time)
+          tl.fromTo(found, { y: -cqb(14) }, { y: 0, duration: duration.beat, ease: ease.detent, ...vars }, time)
         },
         stretch(targets, time, vars) {
-          tl.fromTo(targets, { '--stretch-in': 0 }, { '--stretch-in': 1, duration: duration.beat, ease: ease.detent, stagger: stagger.line, ...vars }, time)
+          const found = pick(targets)
+          if (found.length === 0) return
+          tl.fromTo(found, { '--stretch-in': 0 }, { '--stretch-in': 1, duration: duration.beat, ease: ease.detent, stagger: stagger.line, ...vars }, time)
         },
         land(lines, time, vars) {
-          at.drop(lines, time, { stagger: stagger.line, ...vars })
-          at.stretch(lines, time, vars)
+          const found = pick(lines)
+          at.drop(found, time, { stagger: stagger.line, ...vars })
+          at.stretch(found, time, vars)
         },
         fadeUp(targets, time, vars) {
-          tl.fromTo(targets, { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: duration.fast * 2, ease: ease.smoothOut, ...vars }, time)
+          const found = pick(targets)
+          if (found.length > 0) tl.fromTo(found, { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: duration.fast * 2, ease: ease.smoothOut, ...vars }, time)
         },
         pop(targets, time, vars) {
-          tl.fromTo(targets, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.001, stagger: vars?.stagger }, time)
-          tl.fromTo(targets, { scale: 0.25 }, { scale: 1, duration: duration.fast * 2, ease: ease.bounce, ...vars }, time)
+          const found = pick(targets)
+          if (found.length === 0) return
+          tl.fromTo(found, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.001, stagger: vars?.stagger }, time)
+          tl.fromTo(found, { scale: 0.25 }, { scale: 1, duration: duration.fast * 2, ease: ease.bounce, ...vars }, time)
         },
         count(target, time, { from = 0, to, format, duration: seconds = duration.count, ease: curve = ease.count, buildUp = true, impact = true }) {
           const element = typeof target === 'string' ? select(target)[0] : target
@@ -266,23 +287,29 @@ export function useStoryTimeline(options: StoryTimelineOptions, build: (timeline
           return landed
         },
         impact(targets, time, strength = 1) {
-          tl.fromTo(targets, { scale: 1 }, { scale: 1 + 0.07 * strength, duration: 0.09, ease: 'power2.out' }, time)
-          tl.to(targets, { scale: 1, duration: 0.5, ease: ease.detent }, time + 0.09)
+          at.punch(targets, time, strength)
           if (hits.some((hit) => Math.abs(hit - time) < 0.3)) return
           hits.push(time)
-          at.kick(time)
+          at.kick(time, undefined, strength)
           at.nudge(time, 0.6 * strength)
         },
-        draw(time, bands = select('[data-livery-band]')) {
-          tl.fromTo(bands, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: duration.stripe, ease: 'power2.inOut', stagger: 0.12 }, time)
+        punch(targets, time, strength = 1) {
+          const found = pick(targets)
+          if (found.length === 0) return
+          tl.fromTo(found, { scale: 1 }, { scale: 1 + 0.07 * strength, duration: 0.09, ease: 'power2.out' }, time)
+          tl.to(found, { scale: 1, duration: 0.5, ease: ease.detent }, time + 0.09)
         },
-        kick(time, target) {
+        draw(time, bands = select('[data-livery-band]')) {
+          const found = pick(bands)
+          if (found.length > 0) tl.fromTo(found, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: duration.stripe, ease: 'power2.inOut', stagger: 0.12 }, time)
+        },
+        kick(time, target, strength = 1) {
           if (target === undefined) {
             // One kick at a time: a second one on its heels would cut the first short.
             if (kicks.some((kick) => Math.abs(kick - time) < 0.3)) return
             kicks.push(time)
           }
-          addKick(tl, gsap.utils.toArray<Element>(target ?? select('[data-livery-kick]')), time, duration.reveal)
+          addKick(tl, gsap.utils.toArray<Element>(target ?? select('[data-livery-kick]')), time, duration.reveal, strength)
         },
         nudge(time, amount) {
           tl.to(root, { y: cqb(amount), duration: 0.09, ease: 'power2.out', yoyo: true, repeat: 1 }, time)

@@ -71,8 +71,3 @@
   line-height: 1.2;
   text-wrap: balance;
 }
-
-/* Reduced motion keeps the teaser as a line; here the composition starts at y 14, so the line ends above it. */
-.ded .kit-teaser-line {
-  inset-block: auto calc(100cqb - 13.4cqb);
-}

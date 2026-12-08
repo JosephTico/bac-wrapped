@@ -38,12 +38,6 @@ function SalaryStory({ data, salary }: { data: WrappedData; salary: SalaryInsigh
 
   const story = useStoryTimeline({ settle: times.settle, dependencies: [list.length, payday?.length] }, (tl, at) => {
     const { ease } = at.motion
-    // A figure landing without the livery: the punch alone.
-    const punch = (target: Element, time: number) => {
-      tl.fromTo(target, { scale: 1 }, { scale: 1.07, duration: 0.09, ease: 'power2.out' }, time)
-      tl.to(target, { scale: 1, duration: 0.5, ease: ease.detent }, time + 0.09)
-    }
-
     // The placard drops with blank cells; the question lands before the answer rolls.
     at.drop('.salary-placard', at.reveal)
     at.land('.salary-words [data-fit-line]', at.reveal + 0.3)
@@ -60,7 +54,7 @@ function SalaryStory({ data, salary }: { data: WrappedData; salary: SalaryInsigh
       at.pop(stickers[index], time, id === 'raise' ? { ease: ease.bounce } : undefined)
       if (index === 0 && money) {
         at.count(stickers[index], time, { to: money.amount, format: countFormat(money), duration: ROW_COUNT, impact: false })
-        punch(stickers[index], time + ROW_COUNT)
+        at.punch(stickers[index] ?? [], time + ROW_COUNT)
       }
       // The raise steps up, as it did.
       if (id === 'raise') tl.to(row, { y: -at.cqb(0.6), duration: 0.14, ease: 'power2.out', yoyo: true, repeat: 1 }, time + 0.5)

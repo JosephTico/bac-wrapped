@@ -361,6 +361,8 @@ export class Poster {
       }
       const size = Math.min(this.size('mega'), box.height * 0.9)
       this.#font(900, size, this.family('display'), 100, false)
+      // The measure below reads the digit's height from the baseline: set it here, not by the last caller.
+      ctx.textBaseline = 'alphabetic'
       const metrics = ctx.measureText(digit)
       const cap = ctx.measureText('0').actualBoundingBoxAscent
       const scale = Math.min(1.5, (cell - this.cqi(3.2)) / metrics.width)

@@ -109,10 +109,13 @@
   font-weight: var(--weight-display);
 }
 
-/* Reduced motion: the teaser stays, as one line above the settled composition. */
+/*
+ * Reduced motion: the teaser stays as a line that ends at y 13.4%, above the
+ * settled composition. `settleTeaserLine` hides it where something is already there.
+ */
 .kit-teaser-line {
   position: absolute;
-  inset-block-start: 14cqb;
+  inset-block-end: calc(100cqb - 13.4cqb);
   inset-inline: var(--story-gutter);
   font-size: var(--story-text-note);
   font-weight: var(--weight-strong);
@@ -260,6 +263,10 @@
   font-variant-numeric: tabular-nums slashed-zero;
   letter-spacing: var(--tracking-label);
   line-height: 1.2;
+  /* A tag carries one fact on one line. Too long for its box, it is cut, and the dev console says which. */
+  white-space: nowrap;
+  overflow: clip;
+  text-overflow: ellipsis;
 }
 
 .kit-line {

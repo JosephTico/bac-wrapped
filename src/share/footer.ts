@@ -2,7 +2,7 @@
 export type MeasureFooter = (text: string, size: number, side: 'credit' | 'host') => number
 
 export interface FooterFit {
-  /** `BAC Wrapped 2026 · no oficial`, or without the year when it had to go. */
+  /** `BAC Wrapped 2026`, or without the year when it had to go. */
   credit: string
   host: string
   /** Font size in px for both sides. */
@@ -29,14 +29,12 @@ export interface FooterOptions {
  * overlap, whatever the host's length. In order: shrink both down to the
  * floor; drop the year from the credit and try again from the full size;
  * then stack the host under the credit at the largest size both lines fit.
- * "no oficial" is never dropped.
  */
 export function fitFooter(measure: MeasureFooter, options: FooterOptions): FooterFit {
   const { year, host, width, gap, size, floor } = options
-  const full = `BAC Wrapped ${year} · no oficial`
-  const short = 'BAC Wrapped · no oficial'
+  const short = 'BAC Wrapped'
   const fits = (credit: string, at: number) => measure(credit, at, 'credit') + gap + measure(host, at, 'host') <= width
-  for (const credit of [full, short]) {
+  for (const credit of [`${short} ${year}`, short]) {
     for (let at = size; at >= floor; at -= 1) {
       if (fits(credit, at)) return { credit, host, size: at, stacked: false }
     }

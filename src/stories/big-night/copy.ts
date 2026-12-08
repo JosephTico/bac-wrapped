@@ -14,6 +14,7 @@ export const LAYOUT = {
   claim: { y: 13, h: 17, to: 86 },
   figure: { y: 32, h: 10, to: 86 },
   tag: { y: 43.5, to: 86 },
+  basis: { y: 47, to: 86 },
   stops: { y: 54 },
   single: { y: 54, h: 16 },
   versus: { y: 74, h: 10 },
@@ -46,8 +47,19 @@ function day(night: BigNightInsight): string {
   return `${formatWeekday(weekdayOf(night.date))} ${formatLongDate(night.date)}`
 }
 
+/** The date, alone: a tag carries one fact and stays on one line. */
 export function tag(night: BigNightInsight): string {
-  return `${day(night)} · la mayor de tus ${formatCount(night.outings)} salidas a comer o tomar`
+  return day(night)
+}
+
+/** What the night is the largest of, as a sentence of its own under the date. */
+export function basis(night: BigNightInsight): string {
+  return `La mayor de tus ${formatCount(night.outings)} salidas a comer o tomar.`
+}
+
+/** Seconds on screen: 12, plus 0.7 for each stop past the third. */
+export function seconds(night: BigNightInsight): number {
+  return 12 + 0.7 * Math.max(0, rows(night).length - 3)
 }
 
 const oneDecimal = new Intl.NumberFormat('es-CR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
@@ -71,7 +83,7 @@ export function beats(count: number) {
   const landed = alone ? 6.05 : stops[count - 1] + 1.65
   // Alone, the stop's name comes in after the landing and pushes the rest back.
   const after = landed + (alone ? 0.65 : 0)
-  return { stops, landed, name: after, tag: after + 0.6, times: after + 1.2, line: after + 1.5, settle: after + 2.1 }
+  return { stops, landed, name: after, tag: after + 0.6, basis: after + 1, times: after + 1.4, line: after + 1.7, settle: after + 2.3 }
 }
 
 export function describe(night: BigNightInsight): string {

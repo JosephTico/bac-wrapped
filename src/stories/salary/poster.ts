@@ -20,8 +20,6 @@ export function poster(poster: Poster, data: WrappedData, options: PosterOptions
 
   const board = { x: poster.gutter, y: poster.cqb(14), width: poster.cqi(32), height: poster.cqb(16) }
   const { ink } = poster.placard(board)
-  // `Poster.counter` measures its digits with whatever baseline the last text left on the canvas.
-  poster.ctx.textBaseline = 'alphabetic'
   poster.counter(salary.paydays, { ...board, x: board.x + poster.cqi(2), width: board.width - poster.cqi(4) }, ink)
   const words = { x: poster.cqi(42), width: end - poster.cqi(42) }
   const height = poster.fitted(WORDS, { ...words, x: OFF, y: 0 }).bottom

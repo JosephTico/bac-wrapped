@@ -51,6 +51,14 @@ export function clearText(root: HTMLElement): void {
   }
 }
 
+/** Development only: names every tag that does not fit its box on one line, so its copy gets split or shortened. */
+export function warnCutTags(root: HTMLElement): void {
+  if (!import.meta.env.DEV) return
+  for (const tag of root.querySelectorAll<HTMLElement>('.kit-tag')) {
+    if (tag.scrollWidth > tag.clientWidth + 1) console.warn('[kit] a tag is too long for one line and is cut; split it into two elements or drop a fact', tag)
+  }
+}
+
 /** The element's layout box inside the story, ignoring transforms (it may be mid-animation). */
 function boxIn(element: HTMLElement, root: HTMLElement): { top: number; bottom: number; left: number; right: number } | null {
   if (element.offsetWidth === 0 && element.offsetHeight === 0) return null
@@ -69,4 +77,45 @@ function isOnBoard(element: HTMLElement, root: HTMLElement): boolean {
     if (background !== 'transparent' && background !== 'rgba(0, 0, 0, 0)' && !/[,/]\s*0\)$/.test(background)) return true
   }
   return false
+}
+
+/**
+ * Reduced motion keeps the teaser as a line that ends at y 13.4%, above the
+ * composition. Where a story's content or the chrome is already there, the
+ * line is not shown: nothing may overlap, and the text alternative carries
+ * the teaser anyway. Call it again whenever the layout changes.
+ */
+export function settleTeaserLine(root: HTMLElement): void {
+  const line = root.querySelector<HTMLElement>('.kit-teaser-line')
+  if (!line) return
+  line.hidden = false
+  const frame = root.getBoundingClientRect()
+  const box = line.getBoundingClientRect()
+  const gap = frame.width * 0.01
+  // Above y 9% it would sit on the wordmark and the close button.
+  let free = box.height > 0 && box.top - frame.top >= frame.height * 0.09
+  if (free) {
+    for (const element of root.querySelectorAll<HTMLElement>('*')) {
+      if (element === line || element.closest('.kit-livery, .kit-teaser-line, .kit-fit-ruler, .kit-counter-ruler, .kit-defs')) continue
+      const rect = element.getBoundingClientRect()
+      if (rect.width === 0 || rect.height === 0) continue
+      if (rect.bottom <= box.top - gap || rect.top >= box.bottom + gap || rect.right <= box.left || rect.left >= box.right) continue
+      if (!paints(element)) continue
+      free = false
+      break
+    }
+  }
+  line.hidden = !free
+}
+
+/** Whether the element itself puts ink on the frame: text of its own, a ground, a border or a picture. */
+function paints(element: HTMLElement): boolean {
+  const style = getComputedStyle(element)
+  if (style.visibility === 'hidden' || style.opacity === '0') return false
+  if (/^(svg|img|canvas|button)$/i.test(element.tagName)) return true
+  for (const node of element.childNodes) {
+    if (node.nodeType === Node.TEXT_NODE && node.textContent?.trim()) return true
+  }
+  const ground = style.backgroundColor
+  return (ground !== 'transparent' && ground !== 'rgba(0, 0, 0, 0)' && !/[,/]\s*0\)$/.test(ground)) || parseFloat(style.borderBlockStartWidth) > 0
 }

@@ -5,8 +5,8 @@ export const TEASER = 'Con todo eso, ya sabemos quién sos.'
 /** The blind window on the storyboard grid: x 6–86, clear of the arc that joins at the reveal. */
 export const BOARD = { y: 18, h: 32, to: 86 } as const
 
-/** What the blind runs through before it stops on the real title. */
-const DECOYS = ['TEAM DELIVERY', 'ALMA DE SÚPER', 'TURISTA FRECUENTE', 'MODO AHORRO', 'REY DE LA QUINCENA', 'CLIENTE FIEL']
+/** What the blind runs through before it stops on the real title. Neutral in gender, like every built-in line. */
+const DECOYS = ['TEAM DELIVERY', 'ALMA DE SÚPER', 'MODO TURISTA', 'MODO AHORRO', 'TEAM QUINCENA', 'MODO FIEL']
 
 export function persona(data: WrappedData): Persona {
   return data.narrative?.persona ?? data.persona

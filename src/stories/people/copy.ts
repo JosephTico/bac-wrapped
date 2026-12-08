@@ -54,9 +54,13 @@ export function blindNames(people: PeopleInsight): string[] {
 }
 
 /** The date, and the claim: why this day is on the board. */
+/** The date, alone: a tag carries one fact. */
 export function collectionTag(collection: Collection): string {
-  return `${formatLongDate(collection.date)} · el día que más SINPE te cayeron`
+  return formatLongDate(collection.date)
 }
+
+/** What that day was, as a sentence under the date. */
+export const COLLECTION_BASIS = 'El día que más SINPE te cayeron.'
 
 export function memos(collection: Collection): string[] {
   return collection.memos.slice(0, MEMOS)

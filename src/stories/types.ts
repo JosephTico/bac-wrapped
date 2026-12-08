@@ -128,8 +128,6 @@ export interface StorySlotState {
   /** Registers the story's handler for next/previous, or clears it with null. */
   setStepHandler(handler: ((direction: StepDirection) => boolean) | null): void
   actions: StoryActions
-  /** The player draws its share bar over this story, so the livery leaves that box unpainted. Default true. */
-  shareBar?: boolean
 }
 
 export const StorySlotContext = createContext<StorySlotState | null>(null)

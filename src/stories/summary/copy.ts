@@ -4,7 +4,7 @@ import { caps, persona, splitLines } from '../persona/copy'
 
 export const HEADINGS = { merchants: 'Donde más gastaste', categories: 'En qué se te fue' } as const
 export const BUTTONS = { share: 'Compartir', again: 'Ver de nuevo', startOver: 'Empezar con otros PDF' } as const
-export const FOOT = 'BAC Wrapped · no oficial'
+export const FOOT = 'BAC Wrapped'
 
 export function route(data: WrappedData): string {
   return `RUTA ${data.year}`

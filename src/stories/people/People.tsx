@@ -1,9 +1,9 @@
 import type { CSSProperties } from 'react'
 import { formatColones } from '../../format'
 import type { PeopleInsight, WrappedData } from '../../insights/types'
-import { At, FittedBlock, Placard, Sticker, Story, Tag, teaserText, useStoryTimeline } from '../kit'
+import { At, FittedBlock, Line, Placard, Sticker, Story, Tag, teaserText, useStoryTimeline } from '../kit'
 import type { StoryProps } from '../types'
-import { blindNames, COLLECTION_WORDS, collectionTag, layout, MEMO_LENGTH, memos, nameLines, runners, SENDERS_LINE, sinpeCount, teaser, transfers } from './copy'
+import { blindNames, COLLECTION_BASIS, COLLECTION_WORDS, collectionTag, layout, MEMO_LENGTH, memos, nameLines, runners, SENDERS_LINE, sinpeCount, teaser, transfers } from './copy'
 import './people.css'
 
 /** Seconds per name at the start and at the end of the blind, before scaling to fill the run. */
@@ -49,12 +49,6 @@ function PeopleStory({ data, people }: { data: WrappedData; people: PeopleInsigh
 
   const story = useStoryTimeline({ settle: times.settle, dependencies: [cells.length, collection?.count, stickers.length] }, (tl, at) => {
     const { ease, duration, stagger } = at.motion
-    const punch = (target: Element | undefined, time: number) => {
-      if (!target) return
-      tl.fromTo(target, { scale: 1 }, { scale: 1.07, duration: 0.09, ease: 'power2.out' }, time)
-      tl.to(target, { scale: 1, duration: 0.5, ease: ease.detent }, time + 0.09)
-    }
-
     const board = at.select('.people-senders')[0]
     const strip = at.select('.people-strip')[0]
     if (top && board && strip) {
@@ -81,12 +75,12 @@ function PeopleStory({ data, people }: { data: WrappedData; people: PeopleInsigh
         // No blind: the slot stays empty, then the name stretches in.
         tl.set(strip, { yPercent: -100 * last }, 0)
         const lines = strip.querySelectorAll('.people-cell:last-child [data-fit-line]')
-        tl.fromTo(lines, { autoAlpha: 0 }, { autoAlpha: 1, duration: duration.quick, ease: 'none' }, times.name - 0.4)
+        if (lines.length > 0) tl.fromTo(lines, { autoAlpha: 0 }, { autoAlpha: 1, duration: duration.quick, ease: 'none' }, times.name - 0.4)
         at.stretch(lines, times.name - 0.4)
       }
       // The full impact is kept for the last board: with a collection to come, the frame holds still.
       if (collection) {
-        punch(board, times.name)
+        at.punch(board ?? [], times.name)
         at.kick(times.name)
       } else {
         at.impact(board, times.name, 1.6)
@@ -95,7 +89,7 @@ function PeopleStory({ data, people }: { data: WrappedData; people: PeopleInsigh
       if (amount) {
         at.show(amount, times.amount)
         at.count(amount, times.amount, { to: top.total.totalCrc, format: formatColones, duration: 1.6, impact: false })
-        punch(amount, times.amountLanded)
+        at.punch(amount ?? [], times.amountLanded)
       }
       at.fadeUp('.people-transfers', times.amountLanded + 0.2)
       tl.fromTo('.people-rule', { scaleX: 0 }, { scaleX: 1, duration: duration.fast, ease: ease.smoothOut }, times.rows - 0.1)
@@ -171,6 +165,9 @@ function PeopleStory({ data, people }: { data: WrappedData; people: PeopleInsigh
           <Placard tone="sky" className="people-collection-board">
             <FittedBlock lines={[COLLECTION_WORDS]} className="people-day" />
             <Tag className="people-date">{collectionTag(collection)}</Tag>
+            <Line size="note" className="people-date">
+              {COLLECTION_BASIS}
+            </Line>
             <div className="people-memos" style={{ '--memo-length': MEMO_LENGTH } as CSSProperties}>
               {stickers.map((memo, index) => (
                 <Sticker key={index} tone="ink" size="note" className="people-memo">

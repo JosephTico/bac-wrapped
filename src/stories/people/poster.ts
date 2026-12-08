@@ -1,7 +1,7 @@
 import { formatColones } from '../../format'
 import type { WrappedData } from '../../insights/types'
 import type { Poster, PosterOptions } from '../../share/poster'
-import { COLLECTION_WORDS, collectionTag, layout, MEMO_LENGTH, memos, nameLines, runners, SENDERS_LINE, sinpeCount, transfers } from './copy'
+import { COLLECTION_BASIS, COLLECTION_WORDS, collectionTag, layout, MEMO_LENGTH, memos, nameLines, runners, SENDERS_LINE, sinpeCount, transfers } from './copy'
 
 const OFF = -99999
 
@@ -63,7 +63,8 @@ export function poster(poster: Poster, data: WrappedData, options: PosterOptions
     const { ink } = poster.placard(box, 'sky')
     const inner = { x: box.x + pad, width: box.width - 2 * pad, color: ink }
     const words = poster.fitted([COLLECTION_WORDS], { ...inner, y: box.y + poster.cqi(3) })
-    const date = poster.tag(collectionTag(collection), { x: inner.x, y: words.bottom + poster.cqb(1), maxWidth: inner.width, color: ink })
+    const day = poster.tag(collectionTag(collection), { x: inner.x, y: words.bottom + poster.cqb(1), maxWidth: inner.width, color: ink })
+    const date = poster.text(COLLECTION_BASIS, { x: inner.x, y: day.bottom + poster.cqi(0.6), maxWidth: inner.width, size: 'note', color: ink, maxLines: 1 })
     // What other people typed is theirs: left out unless names are shown.
     if (!options.hideNames) {
       let x = inner.x

@@ -3,7 +3,7 @@ import type { WrappedData } from '../insights/types'
 import type { StoryDefinition } from '../stories/types'
 import { DEFAULT_POSTER_OPTIONS, defaultPosterOptions, type PosterOptions } from './options'
 import { renderPoster } from './poster'
-import { canCopyImages, canShareFiles, copyImage, downloadBlob, posterFileName, shareImage } from './share'
+import { canCopyImages, canShareFiles, copyImage, downloadBlob, posterFileName, shareImage, shareText } from './share'
 import './share.css'
 
 interface ShareSheetProps {
@@ -112,7 +112,7 @@ export function ShareSheet({ story, theme, data, onClose }: ShareSheetProps) {
                 type="button"
                 className="share-button share-button-primary"
                 autoFocus
-                onClick={() => run(async (image) => shareImage(await image, fileName, current.describe(data)))}
+                onClick={() => run(async (image) => shareImage(await image, fileName, shareText(data)))}
               >
                 Compartir
               </button>

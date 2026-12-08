@@ -1,12 +1,19 @@
 import { formatColones, formatCount } from '../../format'
 import type { WrappedData } from '../../insights/types'
+import { dateRange } from '../kit'
 
 export const TEASER = 'Sumamos todo lo que pasó por tus tarjetas.'
 /** One per milestone of the count: 10%, 35%, 70% and 100% of the total. */
 export const REACTIONS = ['Suave', 'Diay', '¡Uy!', '¡Qué nivel!'] as const
 
-export function unitLine(data: WrappedData): string {
+/** What the figure counts, with how many purchases: the question under the empty slot. */
+export function unit(data: WrappedData): string {
   return `en ${formatCount(data.totals.purchases)} compras con tarjeta`
+}
+
+/** The dates the figure covers. One fact, one line. */
+export function tag(data: WrappedData): string {
+  return dateRange(data.coverage.from, data.coverage.to)
 }
 
 /** The colones part and, when there is one, the dollar part of the total. */

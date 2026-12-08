@@ -53,8 +53,6 @@ function drawCounter(poster: Poster, counter: SinpeCounter, index: number, top: 
   const unitY = box.y + box.height - pad - unitHeight
   poster.fitted([UNIT], { ...unit, y: unitY })
   const cells = { x: box.x + pad, y: word.bottom + poster.cqb(0.6), width: box.width - 2 * pad, height: unitY - word.bottom - poster.cqb(1.2) }
-  // `Poster.counter` measures its digits with whatever baseline the last text left on the canvas.
-  poster.ctx.textBaseline = 'alphabetic'
   poster.counter(counter.count, cells, ink)
   poster.tag(poster.money(counter.amount), { x: box.x, y: box.y + box.height + poster.cqb(1.5), maxWidth: box.width })
 }

@@ -54,8 +54,3 @@
 .salary-times {
   flex: none;
 }
-
-/* Reduced motion keeps the teaser as a line; here the composition starts at y 14, so the line ends above it. */
-.salary .kit-teaser-line {
-  inset-block: auto calc(100cqb - 13.4cqb);
-}

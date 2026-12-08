@@ -5,11 +5,6 @@
   inset-inline-end: 14cqi;
 }
 
-/* Reduced motion: the heading starts at y 13, so the teaser line moves up beside the chrome. */
-.months .kit-teaser-line {
-  inset-block-start: 10.6cqb;
-}
-
 /* The peak's bar takes the impact from its start edge. */
 .months-track {
   transform-origin: left center;

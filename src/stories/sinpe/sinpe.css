@@ -69,8 +69,3 @@
   display: grid;
   gap: 1.7cqb;
 }
-
-/* Reduced motion keeps the teaser as a line; here the composition starts at y 14, so the line ends above it. */
-.sinpe .kit-teaser-line {
-  inset-block: auto calc(100cqb - 13.4cqb);
-}

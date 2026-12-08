@@ -167,29 +167,31 @@ export interface Zone {
 const TAP_TARGET = 44
 
 /**
- * The parts of the frame that belong to the player chrome, where the livery
- * is not painted: no band passes behind the route line, the wordmark, the
- * close button or the share bar.
- * - The top band is cut straight across, under the close button.
- * - The share bar is cut around its own pill with a margin, so bands still
- *   show beside and below it and the cut reads as the bar's outline.
+ * The part of the frame where the livery is never painted: the top band,
+ * whose chrome (route line, wordmark, close button) is always there. It is
+ * cut straight across, under the close button.
  *
- * The pause pill is not a zone: it is a solid sticker and covers what is under it.
- *
- * @param shareBar False on a story that shows no share bar (`cover`).
+ * The share bar is not a zone: the livery stays whole until the bar arrives,
+ * and the bar brings its own ground plate (`shareBarPlate`). The pause pill
+ * is a solid sticker and covers what is under it.
  */
-export function chromeZones(width: number, height: number, shareBar = true): Zone[] {
-  const u = width / 100
-  const v = height / 100
-  const margin = 1.5 * u
+export function chromeZones(width: number, height: number): Zone[] {
+  const margin = 0.015 * width
   // The close button is a 44px target centred on y 7%: on a small frame it reaches below y 11%.
-  const zones: Zone[] = [{ left: -width, top: -height, right: 2 * width, bottom: Math.max(11 * v, 7 * v + TAP_TARGET / 2 + margin), radius: 0 }]
-  if (shareBar) {
-    const top = 88 * v
-    const bottom = top + Math.max(7 * v, TAP_TARGET)
-    zones.push({ left: 6 * u - margin, top: top - margin, right: 94 * u + margin, bottom: bottom + margin, radius: (bottom - top) / 2 + margin })
-  }
-  return zones
+  return [{ left: -width, top: -height, right: 2 * width, bottom: Math.max(0.11 * height, 0.07 * height + TAP_TARGET / 2 + margin), radius: 0 }]
+}
+
+/**
+ * The ground-coloured plate the share bar carries behind it: the bar's pill
+ * with 1.5cqi around it. It enters and leaves with the bar, so no band shows
+ * behind the bar and no hole shows without it. `player.css` draws it
+ * (`.player-share::before`); the numbers here are the same and are tested.
+ */
+export function shareBarPlate(width: number, height: number): Zone {
+  const margin = 0.015 * width
+  const top = 0.88 * height
+  const bottom = top + Math.max(0.07 * height, TAP_TARGET)
+  return { left: 0.06 * width - margin, top: top - margin, right: 0.94 * width + margin, bottom: bottom + margin, radius: (bottom - top) / 2 + margin }
 }
 
 /** True when the point lies in a zone, its rounded corners respected. */

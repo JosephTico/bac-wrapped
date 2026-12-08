@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { chromeZones, clearRange, inZone, KEEP_OUT_MARGIN, liveryBlockers, liveryGeometry, paintArea, type Blocker, type LiveryPattern } from './livery-paths'
+import {
+  chromeZones,
+  clearRange,
+  inZone,
+  KEEP_OUT_MARGIN,
+  liveryBlockers,
+  liveryGeometry,
+  paintArea,
+  shareBarPlate,
+  type Blocker,
+  type LiveryPattern,
+} from './livery-paths'
 
 /** Every pattern. A new one added to `LiveryPattern` must be listed here to compile. */
 const PATTERNS = Object.keys({ sweep: 0, arc: 0, speed: 0, chevron: 0, rail: 0 } satisfies Record<LiveryPattern, 0>) as LiveryPattern[]
@@ -48,51 +59,81 @@ const inBox = (box: ChromeBox, x: number, y: number) => {
 }
 
 describe('livery and the player chrome', () => {
-  it.each(PATTERNS)('%s is never painted behind the route line, wordmark, close button or share bar', (pattern) => {
-    for (const [width, height] of FRAMES) {
-      const zones = chromeZones(width, height, true)
-      const boxes = chromeBoxes(width, height, true)
-      for (const band of liveryGeometry(pattern, width, height, 2).bands) {
-        // The band at the peak of a kick, sampled across its width and along its length.
-        const half = (band.width * 1.35) / 2
-        for (let i = 1; i < band.points.length; i++) {
-          const [ax, ay] = band.points[i - 1]
-          const [bx, by] = band.points[i]
-          const length = Math.hypot(bx - ax, by - ay) || 1
-          const [nx, ny] = [-(by - ay) / length, (bx - ax) / length]
-          const steps = Math.max(1, Math.ceil(length / 3))
-          for (let step = 0; step <= steps; step++) {
-            for (const across of [-1, -0.5, 0, 0.5, 1]) {
-              const x = ax + ((bx - ax) * step) / steps + nx * half * across
-              const y = ay + ((by - ay) * step) / steps + ny * half * across
-              const box = boxes.find((candidate) => inBox(candidate, x, y))
-              if (!box) continue
-              const painted = !zones.some((zone) => inZone(zone, x, y))
-              expect(painted, `${pattern} paints behind the ${box.name} at ${width}×${height}`).toBe(false)
-            }
+  /** Every sample of every band at the peak of a kick, with the chrome box it falls in, if any. */
+  function samples(pattern: LiveryPattern, width: number, height: number, shareBar: boolean) {
+    const boxes = chromeBoxes(width, height, shareBar)
+    const out: { x: number; y: number; box: ChromeBox | undefined }[] = []
+    for (const band of liveryGeometry(pattern, width, height, 2).bands) {
+      const half = (band.width * 1.35) / 2
+      for (let i = 1; i < band.points.length; i++) {
+        const [ax, ay] = band.points[i - 1]
+        const [bx, by] = band.points[i]
+        const length = Math.hypot(bx - ax, by - ay) || 1
+        const [nx, ny] = [-(by - ay) / length, (bx - ax) / length]
+        const steps = Math.max(1, Math.ceil(length / 3))
+        for (let step = 0; step <= steps; step++) {
+          for (const across of [-1, -0.5, 0, 0.5, 1]) {
+            const x = ax + ((bx - ax) * step) / steps + nx * half * across
+            const y = ay + ((by - ay) * step) / steps + ny * half * across
+            out.push({ x, y, box: boxes.find((candidate) => inBox(candidate, x, y)) })
           }
         }
       }
     }
+    return out
+  }
+
+  it.each(PATTERNS)('%s is never painted behind the route line, the wordmark or the close button', (pattern) => {
+    for (const [width, height] of FRAMES) {
+      const zones = chromeZones(width, height)
+      for (const { x, y, box } of samples(pattern, width, height, false)) {
+        if (!box) continue
+        const painted = !zones.some((zone) => inZone(zone, x, y))
+        expect(painted, `${pattern} paints behind the ${box.name} at ${width}×${height}`).toBe(false)
+      }
+    }
   })
 
-  it('leaves the share bar zone out on a story without a share bar', () => {
-    expect(chromeZones(1000, 1778, false)).toHaveLength(1)
-    expect(chromeZones(1000, 1778, true)).toHaveLength(2)
+  it.each(PATTERNS)('%s has nothing behind the share bar once the bar and its plate are there', (pattern) => {
+    for (const [width, height] of FRAMES) {
+      const plate = shareBarPlate(width, height)
+      for (const { x, y, box } of samples(pattern, width, height, true)) {
+        if (box?.name !== 'share bar') continue
+        expect(inZone(plate, x, y), `${pattern} shows behind the share bar at ${width}×${height}`).toBe(true)
+      }
+    }
   })
 
-  it('cuts the top band straight across and the share bar as a pill with a margin', () => {
-    const [top, share] = chromeZones(1000, 1778)
+  it('keeps the livery whole where the share bar will be, until the bar arrives', () => {
+    for (const [width, height] of FRAMES) {
+      const zones = chromeZones(width, height)
+      expect(zones).toHaveLength(1)
+      const plate = shareBarPlate(width, height)
+      // The chevron runs through the bar's box: before the bar, all of it is painted.
+      const under = samples('chevron', width, height, true).filter(({ box }) => box?.name === 'share bar')
+      expect(under.length).toBeGreaterThan(0)
+      expect(under.every(({ x, y }) => !zones.some((zone) => inZone(zone, x, y)))).toBe(true)
+      // And the clip's path has no hole there.
+      expect(paintArea(width, height, zones).match(/M/g)).toHaveLength(2)
+      expect(plate.top).toBeGreaterThan(zones[0].bottom)
+    }
+  })
+
+  it('cuts the top band straight across', () => {
+    const [top] = chromeZones(1000, 1778)
     expect(top.radius).toBe(0)
     expect(inZone(top, 500, 190)).toBe(true)
     expect(inZone(top, 500, 200)).toBe(false)
-    // 15px of ground around the bar; its corners stay painted.
-    expect(inZone(share, 500, 0.88 * 1778 - 14)).toBe(true)
-    expect(inZone(share, 500, 0.88 * 1778 - 16)).toBe(false)
-    expect(inZone(share, share.left + 4, share.top + 4)).toBe(false)
+  })
+
+  it('draws the plate as the bar with 1.5cqi of ground around it, corners rounded', () => {
+    const plate = shareBarPlate(1000, 1778)
+    expect(inZone(plate, 500, 0.88 * 1778 - 14)).toBe(true)
+    expect(inZone(plate, 500, 0.88 * 1778 - 16)).toBe(false)
+    expect(inZone(plate, plate.left + 4, plate.top + 4)).toBe(false)
     // Bands still show beside and below it.
-    expect(inZone(share, 975, 0.9 * 1778)).toBe(false)
-    expect(inZone(share, 500, 0.97 * 1778)).toBe(false)
+    expect(inZone(plate, 975, 0.9 * 1778)).toBe(false)
+    expect(inZone(plate, 500, 0.97 * 1778)).toBe(false)
   })
 
   it('grows the top band on a small frame, where the 44px close button reaches lower', () => {
@@ -102,7 +143,7 @@ describe('livery and the player chrome', () => {
   })
 
   it('draws the paint area as one outer box with a closed hole per zone', () => {
-    const path = paintArea(1000, 1778, chromeZones(1000, 1778))
+    const path = paintArea(1000, 1778, [...chromeZones(1000, 1778), shareBarPlate(1000, 1778)])
     expect(path.match(/M/g)).toHaveLength(3)
     expect(path.match(/Z/g)).toHaveLength(3)
     expect(path).not.toMatch(/NaN|Infinity/)

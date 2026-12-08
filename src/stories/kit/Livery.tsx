@@ -1,5 +1,4 @@
-import { useContext, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { StorySlotContext } from '../types'
+import { useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { chromeZones, liveryGeometry, paintArea, type BandKind, type LiveryPattern } from './livery-paths'
 
 export interface LiveryProps {
@@ -44,7 +43,6 @@ const CUT: Record<BandKind, { length: number; every: number; speed: number }> = 
 export function Livery({ pattern, sets = 1, name }: LiveryProps) {
   const svg = useRef<SVGSVGElement>(null)
   const [size, setSize] = useState({ width: 360, height: 640 })
-  const shareBar = useContext(StorySlotContext)?.shareBar ?? true
   const clip = useId()
 
   useLayoutEffect(() => {
@@ -63,8 +61,9 @@ export function Livery({ pattern, sets = 1, name }: LiveryProps) {
   }, [])
 
   const { bands, direction } = useMemo(() => liveryGeometry(pattern, size.width, size.height, sets), [pattern, size, sets])
-  // No band is painted behind the player chrome: the top band is cut straight, the share bar around its pill.
-  const area = useMemo(() => paintArea(size.width, size.height, chromeZones(size.width, size.height, shareBar)), [size, shareBar])
+  // No band is painted behind the chrome that is always there: the top band is cut straight across.
+  // The share bar brings its own ground plate when it arrives (`shareBarPlate`).
+  const area = useMemo(() => paintArea(size.width, size.height, chromeZones(size.width, size.height)), [size])
   const u = size.width / 100
 
   return (

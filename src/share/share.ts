@@ -1,9 +1,18 @@
 import type { WrappedData } from '../insights/types'
+import { SITE_HOST } from '../site'
 import type { StoryDefinition } from '../stories/types'
 
 /** The file a story's poster is saved as. */
 export function posterFileName(story: StoryDefinition, data: WrappedData): string {
   return `bac-wrapped-${data.year}-${story.id}.png`
+}
+
+/**
+ * The text sent along with a shared image. Never the story's text
+ * alternative: that carries every amount and name, whatever the switches say.
+ */
+export function shareText(data: Pick<WrappedData, 'year'>): string {
+  return `Mi BAC Wrapped ${data.year} · ${SITE_HOST}`
 }
 
 /** True when the browser can share image files through the Web Share API. */

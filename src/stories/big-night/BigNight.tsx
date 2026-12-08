@@ -3,7 +3,7 @@ import { formatColones } from '../../format'
 import { At, FittedBlock, Line, Sticker, Story, Tag, teaserText, useStoryTimeline } from '../kit'
 import { NameBlock } from '../kit'
 import type { StoryProps } from '../types'
-import { beats, CLAIM, LAYOUT, rowHeight, rows, single, tag, TEASER, versus } from './copy'
+import { basis, beats, CLAIM, LAYOUT, rowHeight, rows, single, tag, TEASER, versus } from './copy'
 import { StopName } from './StopName'
 import './big-night.css'
 
@@ -53,6 +53,7 @@ export function BigNight({ data }: StoryProps) {
     }
 
     at.fadeUp('.night-tag', beat.tag)
+    at.fadeUp('.night-basis', beat.basis)
     at.pop('.night-times', beat.times)
     at.kick(beat.times)
     at.fadeUp('.night-versus-line', beat.line)
@@ -71,6 +72,9 @@ export function BigNight({ data }: StoryProps) {
       </At>
       <At {...LAYOUT.tag} className="night-tag">
         <Tag>{tag(night)}</Tag>
+      </At>
+      <At {...LAYOUT.basis} className="night-basis">
+        <Line size="body">{basis(night)}</Line>
       </At>
       {alone ? (
         <At {...LAYOUT.single} className="night-single">

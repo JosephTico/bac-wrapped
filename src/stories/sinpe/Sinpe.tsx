@@ -38,8 +38,7 @@ function SinpeStory({ data, sinpe }: { data: WrappedData; sinpe: SinpeInsight })
     const [sent, received] = at.select('.sinpe-counter [data-counter]')
     if (sent && received) {
       at.roll(sent, ROLL_AT, { impact: false })
-      tl.fromTo(boards[0], { scale: 1 }, { scale: 1.07, duration: 0.09, ease: 'power2.out' }, firstLanded)
-      tl.to(boards[0], { scale: 1, duration: 0.5, ease: ease.detent }, firstLanded + 0.09)
+      at.punch(boards[0], firstLanded)
       at.roll(received, ROLL_AT, { duration: landed - ROLL_AT, impact: false })
       at.impact(boards[1], landed, 1.6)
     }

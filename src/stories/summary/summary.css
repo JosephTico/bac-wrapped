@@ -109,6 +109,17 @@
   align-content: start;
   justify-items: center;
   gap: 0.6cqb;
+  isolation: isolate;
+}
+
+/* The buttons bring their own ground, as the share bar does: the rail does not run behind them. */
+.summary-actions::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -1.5cqi;
+  border-radius: var(--story-radius-board);
+  background: var(--color-bg);
 }
 
 .summary-row {
