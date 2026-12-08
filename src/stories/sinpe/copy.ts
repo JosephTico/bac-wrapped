@@ -2,7 +2,7 @@ import { formatColones, formatCount, formatLongDate, formatPercent, plural } fro
 import type { SinpeInsight, WrappedData } from '../../insights/types'
 import { rollDuration } from '../kit'
 
-export const TEASER = 'Tus SINPE hablan. Y dicen cosas.'
+export const TEASER = 'SINPE va y SINPE viene: así quedó la cuenta.'
 /** What both counters count, set under each figure. */
 export const UNIT = 'SINPE'
 /** Memos that pass through the story, and how many of those the poster keeps. */

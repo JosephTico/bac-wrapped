@@ -1,7 +1,7 @@
 import { formatColones, formatCount, formatDecimal, plural } from '../../format'
 import type { RewardsInsight, RewardsPlan, WrappedData } from '../../insights/types'
 
-export const TEASER = 'Tus tarjetas también te dieron algo de vuelta.'
+export const TEASER = 'Las tarjetas también saben dar, aunque sea un poquito.'
 /** What a plan earned is worked out from the running balances of the statements: said once, quietly. */
 export const ESTIMATE = 'estimado a partir de tus estados'
 /** Over the plans when the figure above them is what was redeemed, not what was earned. */

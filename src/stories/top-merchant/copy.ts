@@ -15,7 +15,9 @@ export const CARD = { x: 6, to: 86, y: 22, h: 38, lines: [64], hint: 72 } as con
 
 export function teaser(data: WrappedData): string {
   const { merchants } = data.totals
-  return merchants === 1 ? 'Compraste en un solo comercio.' : `De los ${formatCount(merchants)} comercios donde compraste, uno se llevó la mayor tajada.`
+  return merchants === 1
+    ? 'Compraste en un solo comercio, así que aquí no hay misterio.'
+    : `De los ${formatCount(merchants)} comercios donde compraste, uno se llevó la mayor tajada.`
 }
 
 export function topMerchant(data: WrappedData): MerchantStat | null {

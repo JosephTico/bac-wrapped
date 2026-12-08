@@ -2,7 +2,7 @@ import { formatColones, formatMoneyValue, formatPercent, formatWeekday, plural }
 import type { MerchantStat, WrappedData } from '../../insights/types'
 import type { Tone } from '../kit'
 
-export const TEASER = 'Los comercios que más plata se llevaron.'
+export const TEASER = 'Detrás del número uno vienen más comercios que te sacaron plata.'
 export const HINT = 'Tocá uno para darle vuelta'
 
 /** Board colours from the top row down. */

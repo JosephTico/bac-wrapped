@@ -1,7 +1,7 @@
 import { formatColones, formatPercent, plural, pluralNoun } from '../../format'
 import type { CardStat } from '../../insights/types'
 
-export const TEASER = 'Tenés una tarjeta consentida.'
+export const TEASER = 'Entre tus tarjetas hay una consentida.'
 const MAX_CARDS = 4
 
 const list = new Intl.ListFormat('es', { type: 'conjunction' })

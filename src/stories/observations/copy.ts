@@ -1,7 +1,7 @@
 import { formatCount, plural } from '../../format'
 import type { WrappedData } from '../../insights/types'
 
-export const TEASER = 'Ahora, con cariño, unas verdades.'
+export const TEASER = 'Con todo el cariño del mundo, aquí van unas cuantas verdades.'
 
 /** Board colours, in the order they cycle. */
 const TONES = ['cream', 'fluor', 'plum'] as const

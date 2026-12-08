@@ -1,7 +1,7 @@
 import { formatColones, formatLongDate, plural } from '../../format'
 import type { TravelInsight } from '../../insights/types'
 
-export const TEASER = 'Tu tarjeta también salió del país.'
+export const TEASER = 'Tu tarjeta sacó pasaporte y salió del país.'
 const MAX_ROWS = 5
 /** Characters of country, date and spend that one line of a row holds at the note size. */
 const ONE_LINE = 34

@@ -7,18 +7,24 @@ export const PER_ROW = 10
 /** The name and the card end at x 86, clear of the `arc` livery beside them (y 12–53). */
 export const NAME_TO = 86
 
+/** Bought from once or twice is not a habit: below this the story has nothing true to say. */
+const MIN_VISITS = 3
+
 /**
  * The merchant bought from most often. It may be an app, a subscription or a
  * marketplace (`online`): then nothing here calls it a place or a visit.
  */
 export function regular(data: WrappedData): MerchantStat | null {
-  return data.merchants?.byVisits[0] ?? null
+  const top = data.merchants?.byVisits[0]
+  return top && top.count >= MIN_VISITS ? top : null
 }
 
 export function teaser(data: WrappedData): string {
   const merchant = regular(data)
-  if (merchant?.online) return 'Hay algo que comprás sin pensarlo.'
-  return merchant?.key === data.merchants?.bySpend[0]?.key ? 'Tu comercio número uno también es el que más visitás.' : 'Hay un lugar donde ya te conocen.'
+  if (merchant?.online) return 'Hay una compra que repetís más que ninguna, casi sin pensarlo.'
+  return merchant?.key === data.merchants?.bySpend[0]?.key
+    ? 'Tu comercio número uno ganó doble: también es el que más visitás.'
+    : 'Hay un lugar donde ya te conocen de tanto ir.'
 }
 
 /** The word beside the figure: visits to a place, times for something bought online. */

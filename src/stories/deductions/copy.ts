@@ -1,7 +1,7 @@
 import { formatColones, formatCount, formatPercent, plural } from '../../format'
 import type { DeductionsInsight, WrappedData } from '../../insights/types'
 
-export const TEASER = 'Hay plata tuya que nunca pasó por tu cuenta.'
+export const TEASER = 'Antes de llegar a tu cuenta, tu salario ya venía mordido.'
 export const SLIP_BEFORE = 'TU SALARIO'
 export const SLIP_AFTER = ['LO QUE', 'TE LLEGÓ'] as const
 export const UNSEEN_WORDS = 'QUE NUNCA VISTE'

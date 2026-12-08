@@ -6,7 +6,7 @@ export const HEADING = 'EN QUÉ SE TE FUE'
 
 /** After the quiz, which asks where most of the money went, this story opens as its full answer. */
 export function teaser(data: WrappedData): string {
-  return data.quiz ? 'Esta es la respuesta completa: así se repartió tu plata.' : 'El banco no te dice en qué se te va la plata.'
+  return data.quiz ? 'La pegaras o no, así se repartió tu plata.' : 'El banco no te dice en qué se te va la plata.'
 }
 
 /**

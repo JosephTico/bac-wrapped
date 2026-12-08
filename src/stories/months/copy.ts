@@ -1,4 +1,4 @@
-import { formatColones, formatCount, formatMonthName, plural } from '../../format'
+import { formatColones, formatMonthName, plural } from '../../format'
 import { CATEGORY_LABELS } from '../../insights/labels'
 import type { WrappedData } from '../../insights/types'
 
@@ -23,9 +23,7 @@ function mon(month: string): string {
 
 export function teaser(data: WrappedData): string {
   const months = rows(data).length
-  if (months === 1) return 'Un mes, visto de cerca.'
-  const count = formatCount(months)
-  return `${count} meses, ${count} versiones de vos.`
+  return months === 1 ? 'Con un solo mes no hay con qué comparar, pero así te fue.' : 'No todos tus meses te salieron igual de caros.'
 }
 
 export interface MonthRow {
