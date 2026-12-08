@@ -12,7 +12,8 @@ import {
   type LiveryPattern,
 } from '../stories/kit/livery-paths'
 import type { StoryDefinition } from '../stories/types'
-import { maskAmount } from './mask'
+import { maskAmount, maskName } from './mask'
+import { defaultPosterOptions, type PosterOptions } from './options'
 import { fitText, type FitOptions } from './text'
 
 export const POSTER_WIDTH = 1080
@@ -20,15 +21,7 @@ export const POSTER_HEIGHT = 1920
 
 export type PosterFont = 'display' | 'body' | 'mono'
 
-/** The share sheet's switches, as the poster receives them. */
-export interface PosterOptions {
-  /** `Ocultar montos`: every amount prints as `₡ •••`; bars keep their proportions. */
-  hideAmounts: boolean
-  /** `Ocultar descripciones`: text the user typed (SINPE memos) is left out. */
-  hideDescriptions: boolean
-}
-
-export const DEFAULT_POSTER_OPTIONS: PosterOptions = { hideAmounts: false, hideDescriptions: false }
+export { DEFAULT_POSTER_OPTIONS, defaultPosterOptions, type PosterOptions } from './options'
 
 const FONT_TOKENS: Record<PosterFont, [token: string, fallback: string]> = {
   display: ['--font-display', 'system-ui, sans-serif'],
@@ -181,9 +174,14 @@ export class Poster {
     return getComputedStyle(this.#probe).getPropertyValue(token).trim() || fallback
   }
 
-  /** A formatted amount, or its mask when `Ocultar montos` is on. Every amount goes through here. */
+  /** A formatted amount, or its mask when amounts are hidden. Every amount goes through here. */
   money(formatted: string): string {
     return maskAmount(formatted, this.options.hideAmounts)
+  }
+
+  /** A person's name, or dots of the same shape when names are hidden. Every name of a person goes through here. */
+  name(text: string): string {
+    return maskName(text, this.options.hideNames)
   }
 
   /** Fills the whole surface; defaults to the theme's board colour. */
@@ -410,12 +408,18 @@ export interface RenderOptions extends Partial<PosterOptions> {
   theme?: string
 }
 
-/** Draws a story's poster and encodes it as a PNG. */
+/**
+ * Draws a story's poster and encodes it as a PNG. Whatever `options` leaves
+ * out falls back to the story's own defaults (`defaultPosterOptions`), so a
+ * call with no switches hides what the story says is private.
+ */
 export async function renderPoster(story: StoryDefinition, data: WrappedData, options: RenderOptions = {}): Promise<Blob> {
   if (!story.poster) throw new Error(`Story ${story.id} has no poster`)
+  const defaults = defaultPosterOptions(story)
   const posterOptions: PosterOptions = {
-    hideAmounts: options.hideAmounts ?? false,
-    hideDescriptions: options.hideDescriptions ?? false,
+    hideAmounts: options.hideAmounts ?? defaults.hideAmounts,
+    hideDescriptions: options.hideDescriptions ?? defaults.hideDescriptions,
+    hideNames: options.hideNames ?? defaults.hideNames,
   }
   const probe = document.createElement('div')
   probe.dataset.theme = options.theme ?? story.theme

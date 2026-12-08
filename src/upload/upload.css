@@ -6,13 +6,8 @@
   gap: var(--space-lg);
 }
 
-/* Short screens: the sticker sits in the room `BAC` leaves on the first line. */
-.upload-masthead {
-  position: relative;
-  inline-size: min(100%, 34rem);
-}
-
 .upload-wordmark {
+  inline-size: min(100%, 34rem);
   margin: 0;
   font-family: var(--font-display);
   font-weight: var(--weight-poster);
@@ -29,30 +24,6 @@
 
   .upload-wordmark .fitted-line {
     text-box: trim-both cap alphabetic;
-  }
-}
-
-.upload-unofficial {
-  position: absolute;
-  inset-block-start: var(--space-2xs);
-  inset-inline-end: 0;
-}
-
-/* Room beside the block: the sticker stands next to the last line. */
-@container (inline-size >= 44rem) {
-  .upload-masthead {
-    display: flex;
-    align-items: end;
-    gap: var(--space-md);
-    inline-size: auto;
-  }
-
-  .upload-wordmark {
-    flex: 0 0 34rem;
-  }
-
-  .upload-unofficial {
-    position: static;
   }
 }
 

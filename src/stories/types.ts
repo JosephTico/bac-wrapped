@@ -74,8 +74,8 @@ export interface StoryDefinition {
   interactive?: boolean
   /**
    * Draws the share image on the 1080×1920 poster. `options` carries the
-   * share sheet's switches; print amounts through `poster.money()` so
-   * `Ocultar montos` masks them.
+   * share sheet's switches; print amounts through `poster.money()` and
+   * people's names through `poster.name()` so the switches mask them.
    */
   poster?(poster: Poster, data: WrappedData, options: PosterOptions): void | Promise<void>
   /**
@@ -85,6 +85,18 @@ export interface StoryDefinition {
   shareBar?: boolean
   /** The poster prints text the user typed; the share sheet adds `Ocultar descripciones`. */
   hidesDescriptions?: boolean
+  /**
+   * The poster prints names of people. The share sheet adds `Mostrar
+   * nombres`, off by default: `options.hideNames` is true until the user
+   * turns it on.
+   */
+  hidesNames?: boolean
+  /**
+   * The amounts are private by default (pay, deductions). The amount switch
+   * reads `Mostrar montos` and starts off: `options.hideAmounts` is true
+   * until the user turns it on. Other stories keep `Ocultar montos`, off.
+   */
+  privateAmounts?: boolean
 }
 
 /** What a story can ask the player to do. */

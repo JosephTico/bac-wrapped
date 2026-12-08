@@ -267,8 +267,9 @@ export interface SinpeInsight {
 }
 
 /**
- * The people and accounts behind the bank transfers. Names are other
- * people's: they stay on the device and never enter the digest.
+ * The people behind the incoming bank transfers. Names are other people's:
+ * they stay on the device and never enter the digest. Outgoing transfers
+ * print only an account number, so they are not part of this section.
  */
 export interface PeopleInsight {
   /**
@@ -277,12 +278,6 @@ export interface PeopleInsight {
    * own name and the loaded accounts are left out.
    */
   senders: { name: string; count: number; total: DualMoney }[]
-  /**
-   * Accounts money was sent to, most money first, up to three. Statements
-   * print only the account number of an outgoing transfer, so `label` is its
-   * masked tail: `···8191`. The loaded accounts are left out.
-   */
-  destinations: { label: string; count: number; total: DualMoney }[]
   /**
    * The day with the most incoming SINPE Móvil, when it had at least three:
    * the day the holder collected from a group. `memos` are that day's
@@ -428,7 +423,7 @@ export interface WrappedData {
 
   /** Sections below need bank account statements. */
   sinpe: SinpeInsight | null
-  /** Null without a named sender or an outgoing transfer to another account. */
+  /** Null without a named sender and without a collection day. */
   people: PeopleInsight | null
   /** Null without payroll credits. */
   salary: SalaryInsight | null

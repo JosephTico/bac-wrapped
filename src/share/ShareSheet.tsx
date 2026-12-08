@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { WrappedData } from '../insights/types'
 import type { StoryDefinition } from '../stories/types'
-import { renderPoster, type PosterOptions } from './poster'
+import { DEFAULT_POSTER_OPTIONS, defaultPosterOptions, type PosterOptions } from './options'
+import { renderPoster } from './poster'
 import { canCopyImages, canShareFiles, copyImage, downloadBlob, posterFileName, shareImage } from './share'
 import './share.css'
 
@@ -21,7 +22,7 @@ interface ShareSheetProps {
  */
 export function ShareSheet({ story, theme, data, onClose }: ShareSheetProps) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const [options, setOptions] = useState<PosterOptions>({ hideAmounts: false, hideDescriptions: false })
+  const [chosen, setChosen] = useState<{ story: StoryDefinition; options: PosterOptions } | null>(null)
   const [shown, setShown] = useState<{ story: StoryDefinition; theme: string } | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
   const [status, setStatus] = useState<'idle' | 'copied' | 'failed'>('idle')
@@ -31,6 +32,11 @@ export function ShareSheet({ story, theme, data, onClose }: ShareSheetProps) {
 
   // Keeps the last story on screen while the panel slides out.
   if (story && (shown?.story !== story || shown.theme !== theme)) setShown({ story, theme })
+  const current = shown?.story ?? null
+  // Each story opens with its own defaults; a choice lasts only until the sheet closes.
+  const [defaults, setDefaults] = useState<{ story: StoryDefinition | null; options: PosterOptions }>({ story: null, options: DEFAULT_POSTER_OPTIONS })
+  if (defaults.story !== current) setDefaults({ story: current, options: current ? defaultPosterOptions(current) : DEFAULT_POSTER_OPTIONS })
+  const options = chosen && chosen.story === current ? chosen.options : defaults.options
 
   useEffect(() => {
     const element = dialog.current
@@ -76,9 +82,10 @@ export function ShareSheet({ story, theme, data, onClose }: ShareSheetProps) {
     }
   }
 
-  const current = shown?.story
   const fileName = current ? posterFileName(current, data) : ''
-  const toggle = (key: keyof PosterOptions) => setOptions((old) => ({ ...old, [key]: !old[key] }))
+  const toggle = (key: keyof PosterOptions) => {
+    if (current) setChosen({ story: current, options: { ...options, [key]: !options[key] } })
+  }
 
   return (
     <dialog
@@ -86,7 +93,10 @@ export function ShareSheet({ story, theme, data, onClose }: ShareSheetProps) {
       className="share-sheet"
       data-theme="ticket"
       aria-label="Compartir"
-      onClose={onClose}
+      onClose={() => {
+        setChosen(null)
+        onClose()
+      }}
       // Light dismiss where the browser has it; Esc and the back gesture close it everywhere.
       {...{ closedby: 'any' }}
     >
@@ -126,10 +136,22 @@ export function ShareSheet({ story, theme, data, onClose }: ShareSheetProps) {
             )}
           </div>
 
+          {/* On a story with private amounts the switch reveals; elsewhere it hides. */}
           <label className="share-switch">
-            <span>Ocultar montos</span>
-            <input type="checkbox" role="switch" checked={options.hideAmounts} onChange={() => toggle('hideAmounts')} />
+            <span>{current?.privateAmounts ? 'Mostrar montos' : 'Ocultar montos'}</span>
+            <input
+              type="checkbox"
+              role="switch"
+              checked={current?.privateAmounts ? !options.hideAmounts : options.hideAmounts}
+              onChange={() => toggle('hideAmounts')}
+            />
           </label>
+          {current?.hidesNames && (
+            <label className="share-switch">
+              <span>Mostrar nombres</span>
+              <input type="checkbox" role="switch" checked={!options.hideNames} onChange={() => toggle('hideNames')} />
+            </label>
+          )}
           {current?.hidesDescriptions && (
             <label className="share-switch">
               <span>Ocultar descripciones</span>

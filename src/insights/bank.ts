@@ -10,7 +10,6 @@ import type { DeductionsInsight, Money, PeopleInsight, SalaryInsight } from './t
 type ToCrc = (tx: Transaction) => number
 
 const MAX_SENDERS = 5
-const MAX_DESTINATIONS = 3
 const MIN_COLLECTION = 3
 /** Net pay must stay this far above the earlier months to count as a raise. */
 const RAISE_MIN_CHANGE = 0.03
@@ -103,29 +102,14 @@ export function buildPeople(bankRows: Transaction[], set: StatementSet, toCrc: T
     senders.delete(short)
   }
 
-  const destinations = new Map<string, Tally>()
-  for (const tx of bankRows) {
-    if (tx.direction !== 'out' || tx.kind !== 'transfer' || !tx.counterpartyAccount) continue
-    const digits = accountDigits(tx.counterpartyAccount)
-    if (!digits || own.has(digits)) continue
-    tally(destinations, digits, tx, toCrc)
-  }
-
-  const ranked = <T extends { total: { totalCrc: number }; count: number }>(list: T[], max: number) =>
-    list.sort((a, b) => b.total.totalCrc - a.total.totalCrc || b.count - a.count).slice(0, max)
-
   const people: PeopleInsight = {
-    senders: ranked(
-      [...senders].map(([name, t]) => ({ name: titleCase(name), count: t.count, total: toDual(t.sum) })),
-      MAX_SENDERS,
-    ),
-    destinations: ranked(
-      [...destinations].map(([digits, t]) => ({ label: `···${digits.slice(-4)}`, count: t.count, total: toDual(t.sum) })),
-      MAX_DESTINATIONS,
-    ),
+    senders: [...senders]
+      .map(([name, t]) => ({ name: titleCase(name), count: t.count, total: toDual(t.sum) }))
+      .sort((a, b) => b.total.totalCrc - a.total.totalCrc || b.count - a.count)
+      .slice(0, MAX_SENDERS),
     collection: buildCollection(bankRows, toCrc),
   }
-  return people.senders.length || people.destinations.length ? people : null
+  return people.senders.length || people.collection ? people : null
 }
 
 function buildCollection(bankRows: Transaction[], toCrc: ToCrc): PeopleInsight['collection'] {

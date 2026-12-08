@@ -52,21 +52,15 @@ describe('people', () => {
     ])
   })
 
-  it('groups outgoing transfers by masked account, leaving loaded accounts out', () => {
-    expect(people.destinations).toEqual([
-      { label: '···8191', count: 2, total: { crc: 140000, usd: 0, totalCrc: 140000 } },
-      { label: '···7700', count: 1, total: { crc: 20000, usd: 0, totalCrc: 20000 } },
-    ])
-  })
-
   it('finds the day the holder collected from a group', () => {
     expect(people.collection).toEqual({ date: '2026-05-10', count: 3, totalCrc: 12500, memos: ['Asado', 'Lo del asado'] })
   })
 
-  it('is null without senders or destinations, and keeps no collection under three', () => {
-    expect(buildWrapped(statementSet(accounts, [sinpe('2026-05-10', 4000, 'in', 'Asado')])).people).toBeNull()
-    const few = buildWrapped(statementSet(accounts, [outgoing('2026-04-01', 1000, '555018191'), sinpe('2026-05-10', 1, 'in')])).people!
-    expect(few.collection).toBeNull()
+  it('is null without a named sender and without a collection day', () => {
+    const none = [outgoing('2026-04-01', 1000, '555018191'), sinpe('2026-05-10', 4000, 'in', 'Asado'), sinpe('2026-05-10', 1, 'in')]
+    expect(buildWrapped(statementSet(accounts, none)).people).toBeNull()
+    const collectionOnly = buildWrapped(statementSet(accounts, [...none, sinpe('2026-05-10', 2, 'in')])).people!
+    expect(collectionOnly).toEqual({ senders: [], collection: { date: '2026-05-10', count: 3, totalCrc: 4003, memos: ['Asado'] } })
   })
 
   it('never lets a sender name into the digest', () => {

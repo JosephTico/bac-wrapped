@@ -313,11 +313,6 @@ export const sampleWrapped: WrappedData = {
       { name: 'Carolina Mora', count: 5, total: dual(97_000) },
       { name: 'Andrés Solano', count: 3, total: dual(45_000) },
     ],
-    destinations: [
-      { label: '···4821', count: 12, total: dual(1_150_000) },
-      { label: '···0937', count: 4, total: dual(320_000) },
-      { label: '···7716', count: 2, total: dual(85_000) },
-    ],
     collection: {
       date: '2026-07-19',
       count: 6,

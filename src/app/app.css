@@ -115,22 +115,6 @@
   stroke-linejoin: round;
 }
 
-/* ── Fare sticker ──────────────────────────────────────────────── */
-
-.sticker {
-  margin: 0;
-  padding: var(--space-2xs) var(--space-sm);
-  border-radius: var(--radius-pill);
-  background: var(--color-fg);
-  color: var(--vinyl-fluor);
-  font-family: var(--font-display);
-  font-weight: var(--weight-display);
-  font-stretch: var(--wdth-narrow);
-  font-size: var(--text-sm);
-  line-height: var(--leading-snug);
-  white-space: nowrap;
-}
-
 /* ── Fitted block: every line spans the block (see Fitted.tsx) ─── */
 
 .fitted {

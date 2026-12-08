@@ -258,7 +258,7 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
 
           <p className="player-wordmark">
             <span className="player-wordmark-name">BAC WRAPPED</span>
-            <span className="player-sticker">{sample ? 'ejemplo · datos inventados' : 'no oficial'}</span>
+            {sample && <span className="player-sticker">ejemplo · datos inventados</span>}
           </p>
 
           <button ref={closeButton} type="button" className="player-close" aria-label="Cerrar" onClick={onClose}>

@@ -100,10 +100,7 @@ export function UploadPage({ files, ai, tone, onAiChange, onToneChange, onStart,
   return (
     <main className="page upload">
       <header className="upload-header">
-        <div className="upload-masthead">
-          <Fitted as="h1" className="upload-wordmark" lines={['BAC', 'WRAPPED']} />
-          <p className="sticker upload-unofficial">no oficial</p>
-        </div>
+        <Fitted as="h1" className="upload-wordmark" lines={['BAC', 'WRAPPED']} />
         <p className="upload-lead">Tu año en plata, contado con tus estados de cuenta del BAC.</p>
       </header>
 
