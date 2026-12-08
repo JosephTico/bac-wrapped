@@ -6,6 +6,8 @@ import './cover.css'
 export function Cover({ data }: StoryProps) {
   const story = useStoryTimeline({ teaser: false, settle: 2.2 }, (_, at) => {
     at.land('.cover-block [data-fit-line]', 0.4)
+    // The year is the last line down: the livery answers it.
+    at.kick(1.2)
     at.fadeUp('.cover-line', 1.5)
     at.fadeUp('.cover-tag', 1.8)
     at.fadeUp('.cover-hint', 3)
@@ -17,11 +19,10 @@ export function Cover({ data }: StoryProps) {
       <At y={20} className="cover-block">
         <FittedBlock lines={[first, second, { text: year, size: 'mega' }]} />
       </At>
-      <At y={62} className="cover-line">
-        <Line>{line(data)}</Line>
-      </At>
-      <At y={67} className="cover-tag">
-        <Tag>{tag(data)}</Tag>
+      {/* One stack: a longer line from the AI pushes the tag down instead of landing on it. */}
+      <At y={62} className="cover-facts">
+        <Line className="cover-line">{line(data)}</Line>
+        <Tag className="cover-tag">{tag(data)}</Tag>
       </At>
       <At y={89} className="cover-hint">
         <Line size="body">{HINT}</Line>

@@ -1,5 +1,5 @@
 import gsap from 'gsap'
-import { useContext } from 'react'
+import { useContext, useLayoutEffect, useState } from 'react'
 import { StorySlotContext, useStory, type StoryRuntime, type UseStoryOptions } from '../types'
 import { motion, type MotionTokens } from './motion'
 
@@ -41,13 +41,35 @@ export interface Beats {
   fadeUp(targets: Targets, at: number, vars?: gsap.TweenVars): void
   /** A sticker popping from 0.25 to 1 with `--ease-bounce`. */
   pop(targets: Targets, at: number, vars?: gsap.TweenVars): void
-  /** Counts a figure, writing `format(value)` into the element. */
-  count(target: string | Element, at: number, options: CountOptions): void
-  /** Rolls the cells of a `<Counter>` to their digits, last digit first. */
-  roll(counter: string | Element, at: number): void
+  /**
+   * Counts a figure, writing `format(value)` into the element. A count of
+   * 1.2 s or more builds up: it runs to 96%, crawls, and lands its last
+   * stretch in one step at `at + duration`, followed by `impact`. The count
+   * always ends at `at + duration`. Returns that time.
+   */
+  count(target: string | Element, at: number, options: CountOptions): number
+  /**
+   * Rolls the cells of a `<Counter>` like a slot machine: every cell spins,
+   * they lock one after another from the last digit to the first, the first
+   * digit hangs one step short for a held beat, lands, and the board takes
+   * the `impact`. Takes `rollDuration(digits)` seconds unless `duration`
+   * says otherwise. Returns the time the figure lands: schedule the
+   * supporting lines after it.
+   */
+  roll(counter: string | Element, at: number, options?: RollOptions): number
+  /**
+   * The hit when a figure lands: the target punches up in scale and settles
+   * with one overshoot, the livery kicks and the frame nudges. `count` and
+   * `roll` call it; call it yourself for any other reveal.
+   */
+  impact(targets: Targets, at: number, strength?: number): void
   /** Draws livery bands along their path. Default: every band, thick first. */
   draw(at: number, bands?: Targets): void
-  /** Slides the livery 8cqi along its path and back over `--duration-reveal`. */
+  /**
+   * The livery reacts: its bands swell and the cuts travelling along them
+   * surge, over `--duration-reveal`. It never leaves its footprint, so text
+   * stays clear. Default: every livery in the story.
+   */
   kick(at: number, livery?: Targets): void
   /** Moves the whole frame down by `cqb` and back: punctuation for one beat. */
   nudge(at: number, cqb: number): void
@@ -60,6 +82,71 @@ export interface CountOptions {
   /** Seconds. Default `--duration-count`. */
   duration?: number
   ease?: gsap.TweenVars['ease']
+  /** False runs one plain eased count with no crawl before the landing (a leg of a longer count). */
+  buildUp?: boolean
+  /** False lands without the punch, kick and nudge. */
+  impact?: boolean
+}
+
+export interface RollOptions {
+  /** Seconds from the start of the spin to the landing. Default `rollDuration(digits)`. */
+  duration?: number
+  /** False lands without the punch, kick and nudge. */
+  impact?: boolean
+}
+
+/** Seconds of the default roll: the first spin, the gap between locks, the held beat, the landing. */
+const ROLL = { spin: 1.4, gap: 0.45, hold: 0.55, land: 0.22 }
+
+/**
+ * How long `at.roll` takes for a figure with this many digits, from the
+ * start of the spin to the landing: 2.2 s for one digit, 3.5 s for four.
+ * Use it to place `settle` and the beats that follow a counter.
+ */
+export function rollDuration(digits: number): number {
+  return ROLL.spin + Math.max(0, digits - 1) * ROLL.gap + ROLL.hold + ROLL.land
+}
+
+/** Adds one livery kick to a timeline. `groups` are `[data-livery-kick]` elements. */
+function addKick(tl: gsap.core.Timeline, groups: Element[], time: number, seconds: number): void {
+  if (groups.length === 0) return
+  tl.fromTo(groups, { '--kick': 0 }, { '--kick': 1, duration: 0.1, ease: 'power2.out' }, time)
+  tl.to(groups, { '--kick': 0, duration: seconds - 0.1, ease: 'elastic.out(1, 0.45)' }, time + 0.1)
+  // The cuts already travel on a CSS loop; the kick runs that loop ahead by a period and a half.
+  const cuts = groups.flatMap((group) => Array.from(group.querySelectorAll('[data-livery-cut]')))
+  const surge = { t: 0 }
+  let last = 0
+  tl.fromTo(
+    surge,
+    { t: 0 },
+    {
+      t: 1,
+      duration: seconds,
+      ease: 'power3.out',
+      onUpdate: () => {
+        const step = surge.t - last
+        last = surge.t
+        if (step <= 0) return
+        for (const cut of cuts) {
+          for (const animation of cut.getAnimations()) {
+            const period = Number(animation.effect?.getComputedTiming().duration) || 0
+            animation.currentTime = (Number(animation.currentTime) || 0) + step * period * 1.5
+          }
+        }
+      },
+    },
+    time,
+  )
+}
+
+/**
+ * Kicks every livery inside `scope` now, outside the story timeline: for a
+ * tap handler (a right answer, a card turning). Wrap the handler in
+ * `story.contextSafe` so the tween is cleaned up with the story.
+ */
+export function kickLivery(scope: Element | null): void {
+  if (!scope) return
+  addKick(gsap.timeline(), Array.from(scope.querySelectorAll('[data-livery-kick]')), 0, motion().duration.reveal)
 }
 
 /**
@@ -75,10 +162,11 @@ export interface CountOptions {
  * is laid out as a line at y 14% and never animates, and the livery is still.
  *
  * ```tsx
- * const story = useStoryTimeline({ settle: 5.4 }, (tl, at) => {
+ * const landed = 3 + rollDuration(String(value).length)
+ * const story = useStoryTimeline({ settle: landed + 2 }, (tl, at) => {
  *   at.drop('.movements-placard', at.reveal)
- *   at.roll('[data-counter]', 2.9)
- *   at.fadeUp('.movements-line', 4.8, { stagger: 0.3 })
+ *   at.roll('[data-counter]', 3)
+ *   at.fadeUp('.movements-line', landed + 1, { stagger: 0.3 })
  * })
  * return <Story story={story} livery="arc" teaser={teaser}>…</Story>
  * ```
@@ -86,15 +174,20 @@ export interface CountOptions {
 export function useStoryTimeline(options: StoryTimelineOptions, build: (timeline: gsap.core.Timeline, at: Beats) => void): StoryRuntime {
   const { reveal = 2.6, settle, teaser = true, livery = 'draw' } = options
   const reducedMotion = useContext(StorySlotContext)?.reducedMotion ?? false
-  return useStory(
+  // Bumped when a fitted block inside the story changes its lines: the tweens must target the new ones.
+  const [layout, setLayout] = useState(0)
+  const runtime = useStory(
     (tl, { root, settled }) => {
       const select = gsap.utils.selector(root)
       const tokens = motion()
       const { ease, duration, stagger } = tokens
-      const frame = root.getBoundingClientRect()
-      const cqi = (value: number) => (frame.width * value) / 100
-      const cqb = (value: number) => (frame.height * value) / 100
+      // Layout size, not a client rect: the frame may be mid-roll.
+      const cqi = (value: number) => (root.clientWidth * value) / 100
+      const cqb = (value: number) => (root.clientHeight * value) / 100
       const appear = { autoAlpha: 1, duration: duration.quick, ease: 'none' }
+      /** Times the frame already takes a hit at, so figures landing together share one. */
+      const hits: number[] = []
+      const kicks: number[] = []
 
       const at: Beats = {
         reveal,
@@ -124,54 +217,72 @@ export function useStoryTimeline(options: StoryTimelineOptions, build: (timeline
           tl.fromTo(targets, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.001, stagger: vars?.stagger }, time)
           tl.fromTo(targets, { scale: 0.25 }, { scale: 1, duration: duration.fast * 2, ease: ease.bounce, ...vars }, time)
         },
-        count(target, time, { from = 0, to, format, duration: seconds = duration.count, ease: curve = ease.count }) {
+        count(target, time, { from = 0, to, format, duration: seconds = duration.count, ease: curve = ease.count, buildUp = true, impact = true }) {
           const element = typeof target === 'string' ? select(target)[0] : target
-          if (!element) return
-          const state = { value: from }
-          tl.fromTo(
-            state,
-            { value: from },
-            {
-              value: to,
-              duration: seconds,
-              ease: curve,
-              onUpdate: () => {
-                element.textContent = format(Math.round(state.value))
-              },
-            },
-            time,
-          )
+          const end = time + seconds
+          if (!element) return end
+          const state = { share: 0 }
+          const onUpdate = () => {
+            element.textContent = format(Math.round(from + (to - from) * state.share))
+          }
+          if (buildUp && seconds >= 1.2) {
+            // Fast, then a crawl just short of the figure, then the last stretch in one step.
+            const run = seconds * 0.72
+            tl.fromTo(state, { share: 0 }, { share: 0.96, duration: run, ease: curve, onUpdate }, time)
+            tl.to(state, { share: 0.992, duration: seconds - run - 0.02, ease: 'none', onUpdate }, time + run)
+            tl.to(state, { share: 1, duration: 0.02, ease: 'none', onUpdate }, end - 0.02)
+          } else {
+            tl.fromTo(state, { share: 0 }, { share: 1, duration: seconds, ease: curve, onUpdate }, time)
+          }
+          if (impact) at.impact(element, end, seconds >= 1.2 ? 1 : 0.5)
+          return end
         },
-        roll(counter, time) {
+        roll(counter, time, options = {}) {
           const element = typeof counter === 'string' ? select(counter)[0] : counter
-          if (!element) return
+          if (!element) return time
           const strips = Array.from(element.querySelectorAll<HTMLElement>('[data-cell-strip]')).reverse()
+          const natural = rollDuration(strips.length)
+          const pace = (options.duration ?? natural) / natural
+          const landed = time + natural * pace
           strips.forEach((strip, index) => {
-            const start = time + index * 0.09
             const cells = strip.childElementCount
-            tl.fromTo(strip, { yPercent: (-100 * (cells - 1)) / cells }, { yPercent: 0, duration: 1.4, ease: ease.count }, start)
-            // 3px of vertical blur while the cell is still moving fast.
+            const first = index === strips.length - 1
+            const start = time + index * 0.04
+            const lock = time + (ROLL.spin + index * ROLL.gap) * pace
+            // A steady spin, then the brake over the last 0.9 s: the digits tick by slower and slower.
+            const brake = Math.min(0.5, (0.9 * pace) / (lock - start))
+            const speed = 1 / (1 - brake / 2)
+            const spin = (t: number) => (t <= 1 - brake ? speed * t : 1 - (speed * (1 - t) ** 2) / (2 * brake))
+            // The first digit stops one step short, hangs there, then lands.
+            tl.fromTo(strip, { yPercent: (-100 * (cells - 1)) / cells }, { yPercent: first ? -100 / cells : 0, duration: lock - start, ease: spin }, start)
+            if (first) tl.to(strip, { yPercent: 0, duration: ROLL.land * pace, ease: ease.snap }, landed - ROLL.land * pace)
+            // 3px of vertical blur while the cell is at full speed.
             tl.set(strip, { filter: 'url(#kit-roll-blur)' }, start)
-            tl.set(strip, { filter: 'none' }, start + 0.55)
+            tl.set(strip, { filter: 'none' }, start + (lock - start) * (1 - brake))
+            // Each cell clunks as it locks.
+            if (strip.parentElement) tl.fromTo(strip.parentElement, { y: 0 }, { y: cqb(0.5), duration: 0.07, ease: 'power2.out', yoyo: true, repeat: 1 }, first ? landed : lock - 0.05)
           })
+          if (options.impact !== false) at.impact(element.closest('.kit-placard') ?? element, landed)
+          return landed
+        },
+        impact(targets, time, strength = 1) {
+          tl.fromTo(targets, { scale: 1 }, { scale: 1 + 0.07 * strength, duration: 0.09, ease: 'power2.out' }, time)
+          tl.to(targets, { scale: 1, duration: 0.5, ease: ease.detent }, time + 0.09)
+          if (hits.some((hit) => Math.abs(hit - time) < 0.3)) return
+          hits.push(time)
+          at.kick(time)
+          at.nudge(time, 0.6 * strength)
         },
         draw(time, bands = select('[data-livery-band]')) {
           tl.fromTo(bands, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: duration.stripe, ease: 'power2.inOut', stagger: 0.12 }, time)
         },
-        kick(time, target = select('[data-livery-kick]')) {
-          const distance = cqi(8)
-          tl.to(
-            target,
-            {
-              x: (_, element: Element) => Number(element.getAttribute('data-dx')) * distance,
-              y: (_, element: Element) => Number(element.getAttribute('data-dy')) * distance,
-              duration: duration.reveal / 2,
-              ease: 'power2.out',
-              yoyo: true,
-              repeat: 1,
-            },
-            time,
-          )
+        kick(time, target) {
+          if (target === undefined) {
+            // One kick at a time: a second one on its heels would cut the first short.
+            if (kicks.some((kick) => Math.abs(kick - time) < 0.3)) return
+            kicks.push(time)
+          }
+          addKick(tl, gsap.utils.toArray<Element>(target ?? select('[data-livery-kick]')), time, duration.reveal)
         },
         nudge(time, amount) {
           tl.to(root, { y: cqb(amount), duration: 0.09, ease: 'power2.out', yoyo: true, repeat: 1 }, time)
@@ -191,6 +302,15 @@ export function useStoryTimeline(options: StoryTimelineOptions, build: (timeline
       build(tl, at)
       tl.call(settled, [], settle)
     },
-    { ...options, dependencies: [...(options.dependencies ?? []), reveal, settle, teaser, livery, reducedMotion] },
+    { ...options, dependencies: [...(options.dependencies ?? []), reveal, settle, teaser, livery, reducedMotion, layout] },
   )
+  const { scope } = runtime
+  useLayoutEffect(() => {
+    const root = scope.current
+    if (!root) return
+    const rebuild = () => setLayout((count) => count + 1)
+    root.addEventListener('kit:relayout', rebuild)
+    return () => root.removeEventListener('kit:relayout', rebuild)
+  }, [scope])
+  return runtime
 }

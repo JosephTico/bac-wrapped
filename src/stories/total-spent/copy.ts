@@ -23,8 +23,10 @@ export function lines(data: WrappedData): [amount: string, rest: string][] {
   ]
 }
 
+/** How dollars were turned into colones. Only said when there were dollars. */
 export function note(data: WrappedData): string | null {
-  return data.totals.spent.usd > 0 ? `Dólares a ₡${formatCount(data.crcPerUsd)}.` : null
+  if (data.totals.spent.usd <= 0) return null
+  return data.fx === 'bccr' ? 'Dólares al tipo de cambio del BCCR de cada día.' : `Dólares a ₡${formatCount(data.crcPerUsd)}.`
 }
 
 export function describe(data: WrappedData): string {

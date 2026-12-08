@@ -7,7 +7,7 @@ export function poster(poster: Poster, data: WrappedData): void {
   poster.background()
   poster.livery('sweep')
   poster.fitted([first, second, { text: year, size: 'mega' }], { y: poster.cqb(20) })
-  poster.text(line(data), { y: poster.cqb(62), size: 'lead' })
-  poster.tag(tag(data), { y: poster.cqb(67) })
+  const { bottom } = poster.text(line(data), { y: poster.cqb(62), size: 'lead' })
+  poster.tag(tag(data), { y: Math.max(poster.cqb(67), bottom + poster.cqi(2)) })
   poster.footer()
 }

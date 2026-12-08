@@ -76,9 +76,14 @@ export function FittedBlock({ lines, size = 'headline', free = false, align = 's
 
   const shown: FittedLine[] =
     fitted?.key === key ? fitted.lines : specs.map((spec, source) => ({ text: spec.text, stretch: 100, fit: 'fitted', scale: 1, source }))
+  // A block that wraps renders new line elements after the story built its timeline: ask for a rebuild.
+  const count = shown.length
+  useLayoutEffect(() => {
+    root.current?.dispatchEvent(new CustomEvent('kit:relayout', { bubbles: true }))
+  }, [count])
 
   return (
-    <div ref={root} className={className ? `kit-fit ${className}` : 'kit-fit'} data-align={align}>
+    <div ref={root} className={className ? `kit-fit ${className}` : 'kit-fit'} data-align={align} data-clear>
       <div ref={ruler} className="kit-fit-ruler" aria-hidden="true">
         {specs.map((spec, index) => (
           <div key={index} data-size={spec.size ?? size} data-free={free || undefined} data-max={spec.max}>

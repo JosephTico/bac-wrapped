@@ -181,6 +181,8 @@ export function useStory(
   const timelineRef = useRef<gsap.core.Timeline | null>(null)
   const stateRef = useRef(slot)
   const stepRef = useRef(options.onStep)
+  /** Where the last timeline was when it was torn down, so a rebuild carries on from there. */
+  const resume = useRef<{ epoch: number; time: number } | null>(null)
   // Declared before useGSAP so the build sees the latest slot state.
   useLayoutEffect(() => {
     stateRef.current = slot
@@ -192,8 +194,13 @@ export function useStory(
       const timeline = gsap.timeline({ paused: true })
       if (scope.current) build?.(timeline, { root: scope.current, settled: () => stateRef.current.setSettled() })
       timelineRef.current = timeline
-      sync(timeline, stateRef.current, true)
+      const state = stateRef.current
+      sync(timeline, state, true)
+      // A rebuild in the middle of a story (a fitted block wrapped, a dependency changed) must not replay it.
+      const before = resume.current
+      if (before && before.epoch === state.epoch && state.active && !state.reducedMotion) timeline.time(before.time)
       return () => {
+        resume.current = { epoch: stateRef.current.epoch, time: timeline.time() }
         timelineRef.current = null
       }
     },

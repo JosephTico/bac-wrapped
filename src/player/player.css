@@ -28,11 +28,20 @@
 
 /* Wider screens: a centred 9:16 frame with nothing beside it. */
 @media (min-width: 40rem) {
+  /*
+   * The surround is not the story: a flat surface darker than any board, so
+   * the frame reads as an object and bands cut by its edge read as cut on purpose.
+   */
+  .player {
+    background: color-mix(in oklch, var(--vinyl-ink), black 50%);
+  }
+
   .player-stage {
     --frame-inline: min(100vw - 2 * var(--space-lg), (100dvh - 2 * var(--space-lg)) * 9 / 16);
 
     inline-size: var(--frame-inline);
     block-size: calc(var(--frame-inline) * 16 / 9);
+    border-radius: var(--radius-lg);
   }
 }
 

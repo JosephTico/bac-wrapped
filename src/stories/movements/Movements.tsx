@@ -1,14 +1,20 @@
-import { At, Counter, FittedBlock, Line, Placard, Story, Tag, teaserText, useStoryTimeline } from '../kit'
+import { At, Counter, FittedBlock, Line, Placard, rollDuration, Story, Tag, teaserText, useStoryTimeline } from '../kit'
 import type { StoryProps } from '../types'
 import { lines, tag, TEASER, WORD } from './copy'
 
+/** The cells start spinning once the placard has dropped and come to rest. */
+const ROLL_AT = 3.1
+
 export function Movements({ data }: StoryProps) {
-  const story = useStoryTimeline({ settle: 5.4 }, (_, at) => {
+  const count = data.totals.movements
+  // The figure lands when the last cell locks; everything after waits for it.
+  const landed = ROLL_AT + rollDuration(String(count).length)
+  const story = useStoryTimeline({ settle: landed + 2.1 }, (_, at) => {
     at.drop('.movements-placard', at.reveal)
-    at.roll('[data-counter]', 2.9)
-    at.land('.movements-word [data-fit-line]', 4.4)
-    at.fadeUp('.movements-tag', 4.5)
-    at.fadeUp('.movements-line', 4.8, { stagger: 0.3 })
+    at.roll('[data-counter]', ROLL_AT)
+    at.land('.movements-word [data-fit-line]', landed + 0.6)
+    at.fadeUp('.movements-tag', landed + 0.8)
+    at.fadeUp('.movements-line', landed + 1.2, { stagger: 0.3 })
   })
   const [days, purchases] = lines(data)
 
@@ -16,7 +22,7 @@ export function Movements({ data }: StoryProps) {
     <Story story={story} livery="arc" teaser={teaserText(data, 'movements', TEASER)}>
       <At y={26} h={26} className="movements-placard">
         <Placard>
-          <Counter value={data.totals.movements} />
+          <Counter value={count} />
         </Placard>
       </At>
       <At y={54} className="movements-word">

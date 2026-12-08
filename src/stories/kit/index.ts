@@ -3,9 +3,11 @@
  *
  * ```tsx
  * export function Movements({ data }: StoryProps) {
- *   const story = useStoryTimeline({ settle: 5.4 }, (tl, at) => {
+ *   const landed = 3 + rollDuration(String(data.totals.movements).length)
+ *   const story = useStoryTimeline({ settle: landed + 2 }, (tl, at) => {
  *     at.drop('.movements-placard', at.reveal)
- *     at.roll('[data-counter]', 2.9)
+ *     at.roll('[data-counter]', 3)
+ *     at.fadeUp('.movements-line', landed + 1)
  *   })
  *   return (
  *     <Story story={story} livery="arc" teaser={teaserText(data, 'movements', '…')}>
@@ -25,4 +27,4 @@ export { Livery, type LiveryProps } from './Livery'
 export type { LiveryPattern } from './livery-paths'
 export { motion, type MotionTokens } from './motion'
 export { At, Counter, Line, Placard, Sticker, Story, Tag, Teaser, type AtProps, type PlacardProps, type StickerProps, type StoryRootProps, type Tone } from './parts'
-export { useStoryTimeline, type Beats, type CountOptions, type StoryTimelineOptions } from './timeline'
+export { kickLivery, rollDuration, useStoryTimeline, type Beats, type CountOptions, type RollOptions, type StoryTimelineOptions } from './timeline'

@@ -1,5 +1,6 @@
 import { useContext, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { StorySlotContext, type StoryRuntime } from '../types'
+import { clearText } from './clear'
 import { stretchFor } from './fit'
 import { FittedBlock, type StorySize } from './FittedBlock'
 import { Livery } from './Livery'
@@ -23,8 +24,36 @@ export interface StoryRootProps {
 /**
  * Root of every story: the scope of its timeline, its livery, its teaser and
  * a positioning context that fills the frame. Children are placed with `<At>`.
+ *
+ * It also keeps text legible: every `[data-clear]` element inside (the kit's
+ * `FittedBlock`, `Line`, `Tag` and the teaser) is moved out of the keep-out
+ * zone of every livery in the story. Put `data-clear` on raw text of your own.
  */
 export function Story({ story, livery, liverySets, teaser, align = 'start', className, children }: StoryRootProps) {
+  const { scope } = story
+  // After every render: a story may have mounted new text.
+  useLayoutEffect(() => {
+    if (scope.current) clearText(scope.current)
+  })
+  useLayoutEffect(() => {
+    const root = scope.current
+    if (!root) return
+    // Re-run when the frame resizes or a text box changes height; bounded, so two boxes cannot chase each other.
+    let size = ''
+    let runs = 0
+    const observer = new ResizeObserver(() => {
+      const now = `${root.clientWidth}x${root.clientHeight}`
+      if (now !== size) {
+        size = now
+        runs = 0
+      }
+      if (runs++ < 6) clearText(root)
+    })
+    observer.observe(root)
+    for (const element of root.querySelectorAll('[data-clear]')) observer.observe(element)
+    return () => observer.disconnect()
+  }, [scope])
+
   return (
     <div ref={story.scope} className={className ? `kit-story ${className}` : 'kit-story'} data-align={align}>
       {livery && <Livery pattern={livery} sets={liverySets} />}
@@ -42,7 +71,12 @@ export function Story({ story, livery, liverySets, teaser, align = 'start', clas
  */
 export function Teaser({ children }: { children: string }) {
   const reduced = useContext(StorySlotContext)?.reducedMotion ?? false
-  if (reduced) return <p className="kit-teaser-line">{children}</p>
+  if (reduced)
+    return (
+      <p className="kit-teaser-line" data-clear>
+        {children}
+      </p>
+    )
   return (
     <div className="kit-teaser" data-teaser>
       <FittedBlock lines={[children]} size="title" free />
@@ -111,13 +145,17 @@ export function Sticker({ tone = 'ink-on-board', size = 'body', className, child
 
 /** The tag under a headline figure: one Overpass Mono line saying what it counts. */
 export function Tag({ className, children }: { className?: string; children: ReactNode }) {
-  return <p className={className ? `kit-tag ${className}` : 'kit-tag'}>{children}</p>
+  return (
+    <p className={className ? `kit-tag ${className}` : 'kit-tag'} data-clear>
+      {children}
+    </p>
+  )
 }
 
 /** A sentence in Overpass at a story size. Default `lead`. */
 export function Line({ size = 'lead', className, children }: { size?: StorySize; className?: string; children: ReactNode }) {
   return (
-    <p className={className ? `kit-line ${className}` : 'kit-line'} data-size={size}>
+    <p className={className ? `kit-line ${className}` : 'kit-line'} data-size={size} data-clear>
       {children}
     </p>
   )
@@ -178,9 +216,9 @@ export function Counter({ value, size = 'mega', className }: { value: number; si
       </span>
       {digits.map((digit, index) => (
         <span key={index} className="kit-cell">
-          {/* Final digit on top; the strip rolls down through a full turn to reach it. */}
+          {/* Final digit on top. Cells that lock later spin through more turns before they reach it. */}
           <span className="kit-cell-strip" data-cell-strip>
-            {Array.from({ length: digit + 11 }, (_, step) => (
+            {Array.from({ length: digit + 1 + 10 * Math.min(6, 2 + (digits.length - 1 - index)) }, (_, step) => (
               <span key={step}>{(((digit - step) % 10) + 10) % 10}</span>
             ))}
           </span>

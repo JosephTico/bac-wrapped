@@ -1,7 +1,16 @@
 import type { WrappedData } from '../insights/types'
 import { SITE_HOST } from '../site'
 import { fitBlock, type MeasuredLine } from '../stories/kit/fit'
-import { liveryGeometry, type BandKind, type LiveryPattern } from '../stories/kit/livery-paths'
+import {
+  clearRange,
+  KEEP_OUT_MARGIN,
+  liveryBlockers,
+  liveryGeometry,
+  MIN_CLEAR_SHARE,
+  type BandKind,
+  type Blocker,
+  type LiveryPattern,
+} from '../stories/kit/livery-paths'
 import type { StoryDefinition } from '../stories/types'
 import { maskAmount } from './mask'
 import { fitText, type FitOptions } from './text'
@@ -134,6 +143,8 @@ export class Poster {
   readonly #probe: HTMLElement
   /** False where the canvas cannot ask for a font width: lines are scaled instead. */
   readonly #widthAxis: boolean
+  /** The keep-out zone of every livery drawn so far. */
+  readonly #blockers: Blocker[] = []
 
   constructor(ctx: CanvasRenderingContext2D, probe: HTMLElement, options: PosterOptions, year: number) {
     this.ctx = ctx
@@ -187,7 +198,9 @@ export class Poster {
     ctx.save()
     ctx.lineCap = 'round'
     ctx.lineJoin = 'round'
-    for (const band of liveryGeometry(pattern, this.width, this.height, options.sets).bands) {
+    const geometry = liveryGeometry(pattern, this.width, this.height, options.sets)
+    this.#blockers.push(...liveryBlockers(geometry, this.cqi(KEEP_OUT_MARGIN)))
+    for (const band of geometry.bands) {
       if (options.bands && !options.bands.includes(band.kind)) continue
       ctx.lineWidth = band.width
       ctx.strokeStyle = this.color(band.stripe === 'a' ? '--color-stripe-a' : '--color-stripe-b')
@@ -204,7 +217,13 @@ export class Poster {
    */
   fitted(lines: readonly (string | PosterLine)[], options: FittedOptions): { bottom: number } {
     const { ctx } = this
-    const { x = this.gutter, width = this.width - 2 * x, size = 'headline', weight = 900, color = '--color-fg', align = 'start' } = options
+    const { size = 'headline', weight = 900, color = '--color-fg', align = 'start' } = options
+    let { x = this.gutter, width = this.width - 2 * x } = options
+    if (options.x === undefined && options.width === undefined) {
+      // Gutter to gutter on the board itself: stay clear of the livery, as the story does.
+      const block = lines.reduce((sum, line) => sum + this.size((typeof line === 'string' ? undefined : line.size) ?? size) * 0.72, 0)
+      ;({ x, width } = this.#clear(x, width, options.y, options.y + block + (lines.length - 1) * (options.gap ?? this.cqi(2.2))))
+    }
     const gap = options.gap ?? this.cqi(2.2)
     const family = this.family('display')
     const specs = lines.map((line) => (typeof line === 'string' ? { text: line } : line))
@@ -257,8 +276,12 @@ export class Poster {
 
   /** Wraps and draws a sentence from its top edge. Body font unless told otherwise. */
   text(text: string, options: TextOptions): DrawnText {
-    const { x = this.gutter, y, font = 'body', weight = 400, lineHeight = 1.12, align = 'start', color = '--color-fg' } = options
-    const maxWidth = options.maxWidth ?? this.width - x - this.gutter
+    const { y, font = 'body', weight = 400, lineHeight = 1.12, align = 'start', color = '--color-fg' } = options
+    let x = options.x ?? this.gutter
+    let maxWidth = options.maxWidth ?? this.width - x - this.gutter
+    if (options.x === undefined && options.maxWidth === undefined) {
+      ;({ x, width: maxWidth } = this.#clear(x, maxWidth, y, y + this.size(options.size ?? 'lead') * lineHeight))
+    }
     const family = this.family(font)
     const ctx = this.ctx
     const measure = (line: string, size: number) => {
@@ -274,6 +297,13 @@ export class Poster {
     const step = size * lineHeight
     lines.forEach((line, index) => ctx.fillText(line, anchor, y + index * step))
     return { lines, size, bottom: y + lines.length * step }
+  }
+
+  /** The part of a text box no livery band crosses; the box as given when it would lose most of its width. */
+  #clear(x: number, width: number, top: number, bottom: number): { x: number; width: number } {
+    const clear = clearRange(this.#blockers, { top, bottom, left: x, right: x + width })
+    const free = clear.right - clear.left
+    return free < width * MIN_CLEAR_SHARE ? { x, width } : { x: clear.left, width: free }
   }
 
   /** The tag under a figure: one Overpass Mono line at note size. */
@@ -356,8 +386,10 @@ export class Poster {
     const size = this.size('note')
     this.ctx.fillStyle = this.color('--color-bg')
     this.ctx.fillRect(0, this.cqb(93), this.width, this.cqb(4))
-    this.text(`BAC Wrapped ${this.year} · no oficial`, { y, size, weight: 700, maxLines: 1 })
-    this.text(SITE_HOST, { y, size, font: 'mono', weight: 500, align: 'end', maxLines: 1 })
+    // Explicit edges: the strip is a board over the livery, so the credit does not move out of its way.
+    const edges = { x: this.gutter, maxWidth: this.width - 2 * this.gutter }
+    this.text(`BAC Wrapped ${this.year} · no oficial`, { ...edges, y, size, weight: 700, maxLines: 1 })
+    this.text(SITE_HOST, { ...edges, y, size, font: 'mono', weight: 500, align: 'end', maxLines: 1 })
   }
 
   #font(weight: number, size: number, family: string, stretch: number, tight: boolean): void {

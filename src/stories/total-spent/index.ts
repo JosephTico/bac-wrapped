@@ -6,7 +6,8 @@ import { TotalSpent } from './TotalSpent'
 const totalSpent: StoryDefinition = {
   id: 'total-spent',
   title: 'Total gastado',
-  duration: 12,
+  // Storyboard 12 s; the last leg of the count now hangs before it lands.
+  duration: 16,
   theme: 'tomato',
   available: (data) => data.totals.purchases > 0,
   describe,

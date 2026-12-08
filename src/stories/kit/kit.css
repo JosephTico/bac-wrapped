@@ -146,23 +146,38 @@
   stroke: var(--color-stripe-b);
 }
 
-@keyframes kit-livery-drift {
-  from {
-    translate: calc(var(--livery-dx) * -2cqi) calc(var(--livery-dy) * -2cqi);
-  }
+/* The bands swell for a moment when the story kicks them (`--kick` runs 0 → 1 → 0). */
+.kit-livery path[data-livery-band] {
+  stroke-width: calc(var(--w) * (1 + var(--kick, 0) * 0.35));
+}
+
+/*
+ * Travelling cuts: gaps in the board colour that run along each band, so the
+ * livery keeps moving without ever leaving its own footprint.
+ */
+.kit-livery path[data-livery-cut] {
+  stroke: var(--color-bg);
+  stroke-linecap: butt;
+  stroke-width: calc(var(--w) * (1 + var(--kick, 0) * 0.35) + 2px);
+  stroke-dasharray: var(--cut) var(--cut-gap);
+  display: none;
+}
+
+@keyframes kit-livery-travel {
   to {
-    translate: calc(var(--livery-dx) * 2cqi) calc(var(--livery-dy) * 2cqi);
+    stroke-dashoffset: var(--cut-to);
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .kit-livery-drift {
-    animation: kit-livery-drift calc(var(--duration-drift) / 2) linear infinite alternate;
+  .kit-livery path[data-livery-cut] {
+    display: inline;
+    animation: kit-livery-travel var(--cut-time) linear infinite;
     animation-play-state: paused;
   }
 
-  /* Drift runs only on the story on screen, and stops with the player. */
-  [data-playing] [data-active] .kit-livery-drift {
+  /* Travel runs only on the story on screen, and stops with the player. */
+  [data-playing] [data-active] .kit-livery path[data-livery-cut] {
     animation-play-state: running;
   }
 }

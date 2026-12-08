@@ -6,7 +6,8 @@ import { poster } from './poster'
 const movements: StoryDefinition = {
   id: 'movements',
   title: 'Movimientos',
-  duration: 8,
+  // Storyboard 8 s; the counter's build-up adds the rest.
+  duration: 12,
   theme: 'cobalt',
   available: () => true,
   describe,
