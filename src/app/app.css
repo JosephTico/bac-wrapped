@@ -70,6 +70,20 @@
   color: var(--color-fg);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  /* The moment it can be pressed: the outline fills and the pill lands, in place. */
+  .button-primary:not(:disabled) {
+    animation: button-ready var(--duration-slow) var(--ease-bounce) backwards;
+  }
+}
+
+@keyframes button-ready {
+  from {
+    scale: 0.9;
+    opacity: 0.4;
+  }
+}
+
 .icon-button {
   display: grid;
   place-items: center;
@@ -290,28 +304,200 @@
   }
 }
 
-/* ── Screen changes (see transition.ts) ────────────────────────── */
+/*
+ * ── Screen changes (see transition.ts) ────────────────────────────
+ * `start`: the upload page turns into the working screen.
+ * `board`: a screen rolls up into the player.
+ * `back`: the player, or the working screen, drops back to the upload page.
+ * Shared elements carry a name only while a typed transition runs, so no
+ * name outlives its transition or meets a twin on screen. Without typed
+ * transitions, and under reduced motion, a screen change is a short fade.
+ */
 
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: var(--duration-fast);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  /* The blind: the screen leaves upward with the next one attached below. */
-  html:active-view-transition-type(roll)::view-transition-old(root) {
-    animation: var(--duration-roll) var(--ease-roll) both screen-roll-out;
-  }
-
-  html:active-view-transition-type(roll)::view-transition-new(root) {
-    animation: var(--duration-roll) var(--ease-roll) both screen-roll-in;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(root),
   ::view-transition-new(root) {
     animation-duration: var(--duration-quick);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The transitions' clock. `--slow` stretches it for looking at frames (`?slow=1` in development). */
+  :root {
+    --vt-quick: calc(var(--duration-quick) * var(--slow, 1));
+    --vt-fast: calc(var(--duration-fast) * var(--slow, 1));
+    --vt-medium: calc(var(--duration-medium) * var(--slow, 1));
+    --vt-slow: calc(var(--duration-slow) * var(--slow, 1));
+    --vt-beat: calc(var(--duration-beat) * var(--slow, 1));
+    --vt-roll: calc(var(--duration-roll) * var(--slow, 1));
+    --vt-step: calc(60ms * var(--slow, 1));
+  }
+
+  /* The product's name is one object on every screen. */
+  html:active-view-transition-type(start, board, back) :is(.upload-wordmark, .working-wordmark, .player-wordmark-name) {
+    view-transition-name: wordmark;
+  }
+
+  /* The pressed pill becomes the working route, and the route becomes the player's route line. */
+  html:active-view-transition-type(start) .upload-actions .button-primary,
+  html:active-view-transition-type(start, board) .route,
+  html:active-view-transition-type(board) .player-route {
+    view-transition-name: route;
+  }
+
+  /* Its label is a layer of its own, so the pill can stretch without stretching letters. */
+  html:active-view-transition-type(start) .upload-actions .button-primary .button-label {
+    view-transition-name: route-label;
+  }
+
+  /* The count of statements lands on the first stop, which goes on counting them. */
+  html:active-view-transition-type(start) :is(.files-count, .route-stop:first-child .route-detail) {
+    view-transition-name: count;
+  }
+
+  /* What has no counterpart leaves on its own layer, one after another. */
+  html:active-view-transition-type(start) .drop {
+    view-transition-name: leave-1;
+  }
+
+  html:active-view-transition-type(start) .files {
+    view-transition-name: leave-2;
+  }
+
+  html:active-view-transition-type(start) .upload-choices {
+    view-transition-name: leave-3;
+  }
+
+  html:active-view-transition-type(start) .upload-choices ~ .upload-choices {
+    view-transition-name: leave-4;
+  }
+
+  ::view-transition-group(wordmark),
+  ::view-transition-group(route),
+  ::view-transition-group(count) {
+    animation-duration: var(--vt-beat);
+    animation-timing-function: var(--ease-roll);
+  }
+
+  /* A box that changes shape keeps its picture whole: never stretched, only cross-faded. */
+  :is(::view-transition-old(wordmark), ::view-transition-new(wordmark)) {
+    block-size: 100%;
+    object-fit: contain;
+    object-position: left center;
+  }
+
+  :is(::view-transition-old(count), ::view-transition-new(count)) {
+    block-size: 100%;
+    object-fit: none;
+    object-position: left center;
+  }
+
+  ::view-transition-group(route) {
+    overflow: clip;
+    border-radius: var(--radius-md);
+  }
+
+  :is(::view-transition-old(route), ::view-transition-new(route)) {
+    block-size: 100%;
+    object-fit: none;
+    object-position: left top;
+  }
+
+  /* start: the pill, emptied of its label, stretches into the route's box and gives way to it. */
+  html:active-view-transition-type(start)::view-transition-old(route) {
+    object-fit: fill;
+    animation: screen-out var(--vt-beat) var(--ease-roll) both;
+  }
+
+  html:active-view-transition-type(start)::view-transition-new(route) {
+    animation: screen-in var(--vt-medium) var(--ease-out) calc(var(--vt-beat) - var(--vt-medium)) both;
+  }
+
+  ::view-transition-old(route-label) {
+    animation: screen-out var(--vt-quick) var(--ease-out) both;
+  }
+
+  /* board: the route's thin line is drawn across as the box flattens into it. */
+  html:active-view-transition-type(board)::view-transition-group(route) {
+    animation-duration: var(--vt-roll);
+  }
+
+  html:active-view-transition-type(board)::view-transition-new(route) {
+    object-fit: fill;
+  }
+
+  :is(::view-transition-old(leave-1), ::view-transition-old(leave-2), ::view-transition-old(leave-3), ::view-transition-old(leave-4)) {
+    animation: screen-leave var(--vt-slow) var(--ease-roll) both;
+  }
+
+  ::view-transition-old(leave-2) {
+    animation-delay: var(--vt-step);
+  }
+
+  ::view-transition-old(leave-3) {
+    animation-delay: calc(2 * var(--vt-step));
+  }
+
+  ::view-transition-old(leave-4) {
+    animation-delay: calc(3 * var(--vt-step));
+  }
+
+  /* start: what is left of the old page goes first; the new one comes in under the moving pieces. */
+  html:active-view-transition-type(start)::view-transition-old(root) {
+    animation: screen-out var(--vt-quick) var(--ease-out) both;
+  }
+
+  html:active-view-transition-type(start)::view-transition-new(root) {
+    animation: screen-in var(--vt-medium) var(--ease-out) var(--vt-fast) both;
+  }
+
+  /* board: the blind. The screen leaves upward with the player attached below. */
+  html:active-view-transition-type(board)::view-transition-old(root) {
+    animation: var(--vt-roll) var(--ease-roll) both screen-roll-out;
+  }
+
+  html:active-view-transition-type(board)::view-transition-new(root) {
+    animation: var(--vt-roll) var(--ease-roll) both screen-roll-in;
+  }
+
+  /* back: the same blind the other way, quicker. */
+  html:active-view-transition-type(back)::view-transition-old(root) {
+    animation: var(--vt-slow) var(--ease-roll) both reverse screen-roll-in;
+  }
+
+  html:active-view-transition-type(back)::view-transition-new(root) {
+    animation: var(--vt-slow) var(--ease-roll) both reverse screen-roll-out;
+  }
+
+  /* The name stays small at the top while the page drops in under it, then grows into the heading. */
+  html:active-view-transition-type(back)::view-transition-group(wordmark) {
+    animation-duration: calc(var(--vt-slow) * 0.45);
+    animation-delay: calc(var(--vt-slow) * 0.55);
+    animation-fill-mode: both;
+  }
+}
+
+@keyframes screen-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes screen-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes screen-leave {
+  to {
+    opacity: 0;
+    transform: translateY(-40vh);
   }
 }
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
 // The pure module, not the kit's index: that one brings GSAP into the first paint.
 import { BAND_GAP, BAND_WIDTH, type BandKind } from '../stories/kit/livery-paths'
-import { KICK_EVENT } from './kick'
+import { KICK_EVENT, type KickDetail } from './kick'
 
 /**
  * How each band travels, in units (a hundredth of the frame's width): a cut
@@ -16,10 +16,13 @@ const BANDS: { kind: BandKind; every: number; cut: number; seconds: number }[] =
 
 /** How much faster the bands travel while the Wrapped is being built. */
 const WORKING_RATE = 2.6
-/** How much wider a band gets at the peak of a kick, as in the stories. */
-const KICK_SWELL = 1.35
-/** How far the set surges along its path in a kick, in px per unit. */
+/** The forward surge that leads into the working screen: how much wider a band gets at its peak, how far the set runs (units), and for how long. */
+const KICK_SWELL = 1.15
 const KICK_SURGE = 8
+const KICK_SURGE_MS = 900
+/** A shove toward the control that caused it: slight and sudden (units), settling back past rest once. */
+const KICK_SHOVE = 3
+const KICK_SHOVE_MS = 520
 
 interface LiveryProps {
   /** `rest`: behind the form, the ground taken darker. `working`: full stripe colours, faster. */
@@ -52,19 +55,30 @@ export function Livery({ mode }: LiveryProps) {
     const element = root.current
     if (!element) return
     const still = window.matchMedia('(prefers-reduced-motion: reduce)')
-    function kick() {
+    let running: Animation[] = []
+    function kick(event: Event) {
       if (still.matches || document.hidden) return
+      const { x } = (event as CustomEvent<KickDetail>).detail
       const unit = Math.min(window.innerWidth / 100, 8)
-      for (const set of element!.querySelectorAll('.livery-kick')) {
+      // Which side of the page it came from; something in the middle, or no source at all, pushes forward.
+      const side = x === null || Math.abs(x - window.innerWidth / 2) < window.innerWidth * 0.04 ? 1 : Math.sign(x - window.innerWidth / 2)
+      const peak = x === null ? `translateX(${KICK_SURGE * unit}px) scaleY(${KICK_SWELL})` : `translateX(${side * KICK_SHOVE * unit}px)`
+      const back = x === null ? 'none' : `translateX(${-side * KICK_SHOVE * unit * 0.18}px)`
+      const sets = [...element!.querySelectorAll('.livery-kick')]
+      // A kick during a kick takes over from where the bands are, so two never stack.
+      const from = sets.map((set) => getComputedStyle(set).transform)
+      for (const animation of running) animation.cancel()
+      running = sets.map((set, index) =>
         set.animate(
           [
-            { transform: 'none', easing: 'cubic-bezier(0.2, 0.9, 0.1, 1)' },
-            { transform: `translateX(${KICK_SURGE * unit}px) scaleY(${KICK_SWELL})`, offset: 0.3, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+            { transform: from[index], easing: 'cubic-bezier(0.2, 0.9, 0.1, 1)' },
+            { transform: peak, offset: 0.22, easing: 'cubic-bezier(0.45, 0, 0.3, 1)' },
+            { transform: back, offset: 0.68, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
             { transform: 'none' },
           ],
-          { duration: 900 },
-        )
-      }
+          { duration: x === null ? KICK_SURGE_MS : KICK_SHOVE_MS },
+        ),
+      )
     }
     // Nothing runs behind a hidden tab.
     const pause = () => element.toggleAttribute('data-paused', document.hidden)

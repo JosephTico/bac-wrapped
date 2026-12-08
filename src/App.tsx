@@ -20,8 +20,13 @@ let playerModule: Promise<{ Player: typeof PlayerComponent }> | undefined
 // Code-split on purpose: GSAP and the stories load only when a Wrapped is about to play.
 const loadPlayer = () => (playerModule ??= import('./player/Player'))
 
-/** Long enough for the working route to be read before it rolls away, when the build itself is instant. */
-const WORKING_MIN_MS = 900
+/** How long the finished working screen stays after its arrival has played out: time for the last stop to tick before it rolls away. */
+const WORKING_HOLD_MS = 500
+
+// Development: `?slow=1` stretches every screen transition eight times, to look at its frames.
+if (import.meta.env.DEV && new URLSearchParams(location.search).has('slow')) {
+  document.documentElement.style.setProperty('--slow', '8')
+}
 
 /** Where the player opens. Only the development deep links set these. */
 interface Entry {
@@ -37,7 +42,7 @@ type Screen =
 export default function App() {
   const [link] = useState(() => (import.meta.env.DEV ? readDemoLink(location.search) : null))
   const [screen, setScreen] = useState<Screen>({ name: 'upload' })
-  const [ai, setAi] = useState<boolean | null>(link?.demo === 'local' ? link.ai : null)
+  const [ai, setAi] = useState(link?.demo === 'local' ? link.ai : true)
   /** The last Wrapped built, kept so closing the player does not lose it. */
   const [wrapped, setWrapped] = useState<WrappedData | null>(null)
   const files = useStatementFiles()
@@ -49,38 +54,57 @@ export default function App() {
   const excluded = excludedAmong(excludedKeys, cardholders)
   if (excluded !== excludedKeys) setExcludedKeys(excluded)
 
-  async function play(data: WrappedData, sample: boolean, transition: 'fade' | 'roll', entry: Entry = {}) {
+  // One screen change at a time is asked for: a press while one is under way starts nothing.
+  const busy = useRef(false)
+
+  async function play(data: WrappedData, sample: boolean, entry: Entry = {}) {
     const { Player } = await loadPlayer()
-    changeScreen(transition, () => setScreen({ name: 'playing', Player, data, sample, ...entry }))
+    await changeScreen('board', () => setScreen({ name: 'playing', Player, data, sample, ...entry }))
   }
 
   async function start(options: PipelineOptions, entry?: Entry) {
-    changeScreen('fade', () => setScreen({ name: 'working' }))
+    if (busy.current) return
+    busy.current = true
+    // The work starts on the press; the transition only shows it. The result then waits for the stage.
+    const shown = changeScreen('start', () => setScreen({ name: 'working' }))
+    const hold = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : WORKING_HOLD_MS
     try {
       const [data] = await Promise.all([
         pipeline.run(files.settled, options),
-        new Promise((resolve) => setTimeout(resolve, WORKING_MIN_MS)),
+        shown.then(() => new Promise((resolve) => setTimeout(resolve, hold))),
         loadPlayer(),
       ])
       if (!data) return
       setWrapped(data)
-      await play(data, false, 'roll', entry)
+      await play(data, false, entry)
     } catch (error) {
       // The player could not be fetched: the files and the choice are still on the upload page.
       console.error(error)
       showUpload()
+    } finally {
+      busy.current = false
+    }
+  }
+
+  async function open(load: () => Promise<void>) {
+    if (busy.current) return
+    busy.current = true
+    try {
+      await load()
+    } finally {
+      busy.current = false
     }
   }
 
   async function playSample(entry?: Entry) {
     // Code-split on purpose: the sample year is only needed once someone asks for it.
     const { sampleWrapped } = await import('./sample/wrapped')
-    await play(sampleWrapped, true, 'fade', entry)
+    await play(sampleWrapped, true, entry)
   }
 
   function showUpload() {
     pipeline.reset()
-    changeScreen('fade', () => setScreen({ name: 'upload' }))
+    void changeScreen('back', () => setScreen({ name: 'upload' }))
   }
 
   // Development deep links, for working on one story at a time. The static guard keeps them out of production.
@@ -134,9 +158,9 @@ export default function App() {
           ai={ai}
           onCardholderChange={(key, included) => setExcludedKeys(setIncluded(excluded, key, included))}
           onAiChange={setAi}
-          onStart={() => void start({ ai: ai === true, excludedCardholders: excluded })}
-          onSample={() => void playSample()}
-          onReopen={wrapped ? () => void play(wrapped, false, 'fade') : undefined}
+          onStart={() => void start({ ai, excludedCardholders: excluded })}
+          onSample={() => void open(() => playSample())}
+          onReopen={wrapped ? () => void open(() => play(wrapped, false)) : undefined}
         />
       ) : (
         <Working state={pipeline.state} reading={readingProgress(files.entries)} onBack={showUpload} />

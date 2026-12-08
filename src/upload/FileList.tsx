@@ -30,7 +30,7 @@ export function FileList({ entries, onRemove }: FileListProps) {
         {summary.statements > 0 && (
           <p className="files-count">
             {/* Two halves that each stay whole: when the line is too long it breaks at the dot. */}
-            <span>{statements}</span> <span>· {months}</span>
+            <span key={statements}>{statements}</span> <span>· {months}</span>
           </p>
         )}
         {lines.missing && <p className="files-missing">{lines.missing}</p>}

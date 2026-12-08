@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from 'react'
 import { CheckIcon } from '../app/icons'
+import { kickLivery } from '../app/kick'
 
 export interface ChoiceOption<T extends string> {
   value: T
@@ -44,9 +45,14 @@ export function Choice<T extends string>(props: OneChoice<T> | AnyChoice<T>) {
                 checked={props.multiple ? props.value.includes(option.value) : props.value === option.value}
                 aria-labelledby={`${id}-${index}-label`}
                 aria-describedby={option.detail ? `${id}-${index}-detail` : undefined}
-                onChange={(event) =>
-                  props.multiple ? props.onChange(option.value, event.currentTarget.checked) : props.onChange(option.value)
-                }
+                onChange={(event) => {
+                  // The livery leans toward the placard that was chosen: its side within its own group, wherever the group sits on the page.
+                  const row = event.currentTarget.closest('label')!.getBoundingClientRect()
+                  const group = event.currentTarget.closest('.choice-rows')!.getBoundingClientRect()
+                  kickLivery(window.innerWidth / 2 + (row.left + row.width / 2) - (group.left + group.width / 2))
+                  if (props.multiple) props.onChange(option.value, event.currentTarget.checked)
+                  else props.onChange(option.value)
+                }}
               />
               {/* The mark is drawn, so it takes the theme's colours; forced colours bring the native control back. */}
               <span className="choice-mark" aria-hidden="true">

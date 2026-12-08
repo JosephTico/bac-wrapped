@@ -1,62 +1,15 @@
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Fitted } from '../app/Fitted'
-import { LockIcon, SendIcon } from '../app/icons'
+import { LockIcon } from '../app/icons'
 import { kickLivery } from '../app/kick'
 import type { Cardholder } from '../domain/types'
 import { cardholderDetail } from './cardholders'
-import { Choice, type ChoiceOption } from './Choice'
+import { Choice } from './Choice'
 import { loadDemoStatements } from './demo'
 import { FileList } from './FileList'
+import { PrivacyNote } from './PrivacyNote'
 import { preloadParser, type StatementFiles } from './useStatementFiles'
 import './upload.css'
-
-type AiChoice = 'with' | 'without'
-
-/** What an option sends or keeps: an icon, two words and one sticker per item. */
-function Fact({ kind, label, items }: { kind: 'sent' | 'kept'; label: string; items?: readonly string[] }) {
-  return (
-    <span className="choice-fact" data-kind={kind}>
-      <span className="choice-fact-label">
-        {kind === 'sent' ? <SendIcon /> : <LockIcon />}
-        {label}
-      </span>
-      {items && (
-        <span className="chips">
-          {items.map((item, index) => (
-            <Fragment key={item}>
-              {index > 0 && <span className="visually-hidden">, </span>}
-              <span className="chip">{item}</span>
-            </Fragment>
-          ))}
-        </span>
-      )}
-    </span>
-  )
-}
-
-const AI_OPTIONS: readonly ChoiceOption<AiChoice>[] = [
-  {
-    value: 'with',
-    label: 'Con IA',
-    detail: (
-      <>
-        <span>Reconoce tus comercios y escribe los textos.</span>
-        <Fact kind="sent" label="Se envía" items={['Comercios y lugar', 'Tus totales', 'Notas de SINPE']} />
-        <Fact kind="kept" label="No se envía" items={['Tu nombre', 'Cuentas', 'Tarjetas', 'IBAN', 'Referencias', 'Los PDF']} />
-      </>
-    ),
-  },
-  {
-    value: 'without',
-    label: 'Sin IA',
-    detail: (
-      <>
-        <span>Reconoce menos comercios y los textos son genéricos.</span>
-        <Fact kind="kept" label="Nada sale de este dispositivo" />
-      </>
-    ),
-  },
-]
 
 interface UploadPageProps {
   files: StatementFiles
@@ -65,8 +18,8 @@ interface UploadPageProps {
   /** Keys of the cardholders whose purchases stay out. */
   excludedCardholders: readonly string[]
   onCardholderChange(key: string, included: boolean): void
-  /** Null until the user chooses. */
-  ai: boolean | null
+  /** Personalisation with AI: on unless the person turns it off. */
+  ai: boolean
   onAiChange(ai: boolean): void
   onStart(): void
   onSample(): void
@@ -92,7 +45,7 @@ export function UploadPage({
   // Files landing in the list.
   const count = files.entries.length
   useEffect(() => {
-    if (count > 0) kickLivery()
+    if (count > 0) kickLivery(document.querySelector('.drop'))
   }, [count])
 
   // The whole window takes the drop: a PDF let go outside the area would otherwise replace the page.
@@ -103,7 +56,7 @@ export function UploadPage({
       if (!carriesFiles(event)) return
       depth++
       setDragging(true)
-      if (depth === 1) kickLivery()
+      if (depth === 1) kickLivery(event.clientX)
       preloadParser()
     }
     function onOver(event: DragEvent) {
@@ -136,7 +89,7 @@ export function UploadPage({
 
   // Bank statements name no cardholder; with a choice on screen, someone has to stay checked.
   const someoneIncluded = excludedCardholders.length === 0 || excludedCardholders.length < cardholders.length
-  const canStart = ai !== null && someoneIncluded && files.entries.some((entry) => entry.status === 'read')
+  const canStart = someoneIncluded && files.entries.some((entry) => entry.status === 'read')
 
   return (
     <main className="page upload">
@@ -186,25 +139,12 @@ export function UploadPage({
             legend="¿Las compras de quién?"
             value={cardholders.flatMap(({ key }) => (excludedCardholders.includes(key) ? [] : [key]))}
             options={cardholders.map((cardholder) => ({ value: cardholder.key, label: cardholder.name, detail: cardholderDetail(cardholder) }))}
-            onChange={(key, included) => {
-              kickLivery()
-              onCardholderChange(key, included)
-            }}
+            onChange={onCardholderChange}
           />
         </div>
       )}
 
-      <div className="upload-choices">
-        <Choice
-          legend="¿Con inteligencia artificial?"
-          value={ai === null ? null : ai ? 'with' : 'without'}
-          options={AI_OPTIONS}
-          onChange={(choice) => {
-            kickLivery()
-            onAiChange(choice === 'with')
-          }}
-        />
-      </div>
+      <PrivacyNote on={ai} onChange={onAiChange} />
 
       <div className="upload-actions">
         <button
@@ -216,7 +156,7 @@ export function UploadPage({
             onStart()
           }}
         >
-          Armar mi Wrapped
+          <span className="button-label">Armar mi Wrapped</span>
         </button>
         {onReopen && (
           <button type="button" className="button button-quiet" onClick={onReopen}>

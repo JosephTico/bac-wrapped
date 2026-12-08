@@ -4,6 +4,9 @@ import { CheckIcon } from './icons'
 import { pipelineStops, type PipelineState } from './pipeline-state'
 import './working.css'
 
+/** A screen change moves no focus by itself: land it on the new screen's heading. */
+const focusOnArrival = (heading: HTMLElement | null) => heading?.focus({ preventScroll: true })
+
 const LABELS = {
   reading: 'Leyendo tus estados de cuenta',
   merchants: 'Reconociendo comercios',
@@ -37,7 +40,10 @@ export function Working({ state, reading, onBack }: WorkingProps) {
 
   return (
     <main className="page working">
-      <h1 className="visually-hidden">Armando tu Wrapped</h1>
+      <Fitted as="p" className="working-wordmark" lines={['BAC', 'WRAPPED']} />
+      <h1 ref={focusOnArrival} className="visually-hidden" tabIndex={-1}>
+        Armando tu Wrapped
+      </h1>
       <ol className="route">
         {stops.map((stop, index) => {
           const status = index < at ? 'passed' : index === at ? 'current' : 'later'
@@ -69,7 +75,7 @@ export function Working({ state, reading, onBack }: WorkingProps) {
                     {count.done} de {count.total}
                   </p>
                 )}
-                {state.aiFailedAt === stop && <p className="route-note">La IA no respondió. Seguimos sin ella.</p>}
+                {state.aiFailedAt === stop && <p className="route-note">La inteligencia artificial no respondió. Seguimos sin personalizar.</p>}
               </div>
             </li>
           )

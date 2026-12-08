@@ -98,6 +98,47 @@
   box-shadow: var(--shadow-lift);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  /* A group that appears (the cardholders, once a second one is read) rises in below what is being read, moving nothing above it. */
+  .upload-choices {
+    transition:
+      opacity var(--duration-slow) var(--ease-smooth-out),
+      translate var(--duration-slow) var(--ease-smooth-out);
+  }
+
+  @starting-style {
+    .upload-choices {
+      opacity: 0;
+      translate: 0 var(--distance-medium);
+    }
+  }
+
+  .drop {
+    transition:
+      border-color var(--duration-quick) var(--ease-out),
+      background-color var(--duration-quick) var(--ease-out),
+      box-shadow var(--duration-quick) var(--ease-out),
+      scale var(--duration-fast) var(--ease-bounce);
+  }
+
+  .drop[data-dragging] {
+    scale: 1.02;
+  }
+
+  /* The count ticks: each new figure lands from above. */
+  .files-count > span:first-child {
+    display: inline-block;
+    animation: count-tick var(--duration-fast) var(--ease-smooth-out);
+  }
+}
+
+@keyframes count-tick {
+  from {
+    opacity: 0;
+    translate: 0 calc(-1 * var(--distance-small));
+  }
+}
+
 .drop-title {
   margin: 0;
   font-family: var(--font-display);
@@ -498,43 +539,52 @@
   line-height: var(--leading-snug);
 }
 
-/* What leaves the device and what stays, as stickers under a labelled icon. */
-.choice-fact {
+/* ── Fine print: what stays, what is sent ──────────────────────────
+   Two small lines on the page's own ground, an icon each. */
+
+.privacy {
   display: grid;
   gap: var(--space-2xs);
+  max-inline-size: var(--measure);
 }
 
-.choice-fact-label {
+.privacy-line {
   display: flex;
-  align-items: center;
-  gap: 0.4em;
-  font-weight: var(--weight-strong);
+  align-items: start;
+  gap: 0.5em;
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
 }
 
-.choice-fact-label .icon {
+.privacy-line .icon {
+  flex: none;
   inline-size: 1.15em;
   block-size: 1.15em;
+  margin-block-start: 0.1em;
 }
 
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2xs);
-}
-
-.chip {
-  padding: var(--space-3xs) var(--space-xs);
-  border: var(--stroke-hair) solid currentColor;
-  border-radius: var(--radius-pill);
-  font-size: var(--text-xs);
+/* A link in the sentence, with a full-size hit area around it. */
+.privacy-toggle {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
   font-weight: var(--weight-strong);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  white-space: nowrap;
+  cursor: pointer;
 }
 
-/* Sent: a filled sticker. Kept: only its outline. */
-.choice-fact[data-kind='sent'] .chip {
-  border-color: var(--color-on-surface);
-  background: var(--color-on-surface);
-  color: var(--color-surface);
+.privacy-toggle::after {
+  content: '';
+  position: absolute;
+  inset: 50% -0.5rem auto;
+  block-size: 2.75rem;
+  translate: 0 -50%;
 }
 
 @media (prefers-reduced-motion: no-preference) {
