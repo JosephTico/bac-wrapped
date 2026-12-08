@@ -4,7 +4,7 @@
  * BAC prints a card descriptor as a 25-character `Concepto` and a `Lugar`.
  * Domestic and European acquirers print `<name padded to 22><city><_country>`
  * across both columns, so the Concepto ends with the first letters of the city
- * (`PEQUENO MUNDO CALDERPUN` / `TARENAS_ CRI`), or `<name>_ <city>` when the
+ * (`FARMACIA BUENA SALUD NALA` / `JUELA_ CRI`), or `<name>_ <city>` when the
  * acquirer uses underscores (`DLC*UBER RIDES_ SAN` / `JOSE_ CRI`).
  */
 
@@ -163,9 +163,9 @@ export function normalizeMerchant(description: string, place?: string): string {
     .split(' ')
     .filter((token) => token && !isDebris(token))
     .join(' ')
-    // Branch markers: `COOPEPALMARES RL SEDE`, `TAQUERIA LA ESQUINA SUC ZON`.
+    // Branch markers: `COOPEALFA RL SEDE CENTRO`, `TAQUERIA EL SOL SUC NORTE`.
     .replace(/\s+(?:SEDE|SUC|SUCURSAL)\b.*$/, '')
-    // Cooperatives print `COOPE PALMARES` and `COOPEPALMARES` interchangeably.
+    // Cooperatives print `COOPE ALFA` and `COOPEALFA` interchangeably.
     .replace(/^COOPE\s+/, 'COOPE')
   for (let previous = ''; previous !== text; ) {
     previous = text

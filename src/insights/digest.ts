@@ -16,11 +16,14 @@ const LIMITS = {
   memoLength: 80,
   nameLength: 60,
   labelLength: 40,
+  activeDays: 800,
+  payrollCount: 400,
+  amount: 1e12,
 }
 
-/** Rounded to the nearest thousand, never negative (a refund-only month nets below zero). */
+/** Rounded to the nearest thousand, within 0 and the Worker's cap (a refund-only month nets below zero). */
 function thousands(value: number): number {
-  return Math.max(0, Math.round(value / 1000) * 1000)
+  return Math.min(LIMITS.amount, Math.max(0, Math.round(value / 1000) * 1000))
 }
 
 /** A fraction rounded to two decimals and kept within 0–1. */
@@ -46,13 +49,13 @@ export function buildDigest(data: WrappedData): Digest {
   const rate = data.crcPerUsd
   return {
     year: data.year,
-    months: data.coverage.months,
+    months: Math.min(data.coverage.months, LIMITS.monthly),
     totals: {
       purchases: data.totals.purchases,
       merchants: data.totals.merchants,
       spentCrc: thousands(data.totals.spent.totalCrc),
       averageTicketCrc: thousands(data.totals.averageTicketCrc),
-      activeDays: data.totals.activeDays,
+      activeDays: Math.min(data.totals.activeDays, LIMITS.activeDays),
     },
     topMerchants: (data.merchants?.bySpend ?? [])
       .map((m) => ({ name: clip(m.name, LIMITS.nameLength), category: m.category, count: m.count, spentCrc: thousands(m.total.totalCrc) }))
@@ -99,7 +102,7 @@ export function buildDigest(data: WrappedData): Digest {
           memos: data.sinpe.memos.map((m) => clip(m.detail, LIMITS.memoLength)).filter(Boolean).slice(0, LIMITS.memos),
         }
       : null,
-    payrollCount: data.cashflow?.payroll?.count ?? null,
+    payrollCount: data.cashflow?.payroll ? Math.min(data.cashflow.payroll.count, LIMITS.payrollCount) : null,
   }
 }
 

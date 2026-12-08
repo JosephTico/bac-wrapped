@@ -33,8 +33,8 @@ describe('normalizeMerchant', () => {
   })
 
   it('cuts a city after collapsed padding only when the Lugar is domestic-format', () => {
-    expect(normalizeMerchant('PANADERIA EL TRIGO PAL', 'MARES _CRI')).toBe('PANADERIA EL TRIGO')
-    expect(normalizeMerchant('PANADERIA EL TRIGO', 'LIBERIA')).toBe('PANADERIA EL TRIGO')
+    expect(normalizeMerchant('PANADERIA EL TRIGO HER', 'EDIA _CRI')).toBe('PANADERIA EL TRIGO')
+    expect(normalizeMerchant('PANADERIA EL TRIGO', 'HEREDIA')).toBe('PANADERIA EL TRIGO')
     expect(normalizeMerchant('CAFE DEL PARQUE', 'MEDELLIN')).toBe('CAFE DEL PARQUE')
   })
 
