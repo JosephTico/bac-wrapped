@@ -10,7 +10,7 @@
  *     at.fadeUp('.purchases-line', landed + 1.1)
  *   })
  *   return (
- *     <Story story={story} livery="arc" teaser={teaserText(data, 'purchases', '…')}>
+ *     <Story story={story} livery="arc" teaser={TEASER}>
  *       <At y={22} h={24} to={86} className="purchases-placard">
  *         <Placard><Counter value={data.totals.purchases} /></Placard>
  *       </At>
@@ -21,7 +21,7 @@
  */
 import './kit.css'
 
-export { dateRange, teaserText } from './copy'
+export { dateRange } from './copy'
 export { FittedBlock, type FittedBlockProps, type FittedLineSpec, type StorySize } from './FittedBlock'
 export { Livery, type LiveryProps } from './Livery'
 export type { LiveryPattern } from './livery-paths'

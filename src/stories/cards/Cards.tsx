@@ -1,7 +1,7 @@
 import { useLayoutEffect, useState, type CSSProperties, type RefObject } from 'react'
 import { formatPercent } from '../../format'
 import type { CardStat } from '../../insights/types'
-import { At, FittedBlock, kickLivery, Line, Sticker, Story, Tag, Teaser, teaserText, useStoryTimeline } from '../kit'
+import { At, FittedBlock, kickLivery, Line, Sticker, Story, Tag, Teaser, useStoryTimeline } from '../kit'
 import type { StoryProps } from '../types'
 import { cards, line, LINE_GAP, placePlan, STACK_TOP, STRIP, TEASER, tilt, TONES, type PlanPlace } from './copy'
 import './cards.css'
@@ -11,10 +11,10 @@ const DEAL = 0.25
 const COUNT = 0.8
 
 export function Cards({ data }: StoryProps) {
-  return data.cards && <View data={data} stats={data.cards} />
+  return data.cards && <View stats={data.cards} />
 }
 
-function View({ data, stats }: StoryProps & { stats: CardStat[] }) {
+function View({ stats }: { stats: CardStat[] }) {
   const list = cards(stats)
   // `order[slot]` is the card in that slot; slot 0 is the front.
   const [order, setOrder] = useState(() => list.map((_, index) => index))
@@ -48,7 +48,7 @@ function View({ data, stats }: StoryProps & { stats: CardStat[] }) {
     <Story story={story} livery="chevron" className="cards">
       {/* The story has controls, so its visual layer is exposed: the teaser and the line are already in the text alternative. */}
       <div aria-hidden="true">
-        <Teaser>{teaserText(data, 'cards', TEASER)}</Teaser>
+        <Teaser>{TEASER}</Teaser>
       </div>
       <At y={STACK_TOP} to={84} className="cards-stack">
         {list.map((card, index) => {

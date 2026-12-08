@@ -2,7 +2,7 @@ import { formatColones, formatCount, formatLongDate, formatWeekday } from '../..
 import { weekdayOf } from '../../insights/dates'
 import type { BigNightInsight } from '../../insights/types'
 
-export const TEASER = 'Hubo una noche que se salió de ruta.'
+export const TEASER = 'Hubo una salida que se pasó de la raya.'
 export const CLAIM = ['TU SALIDA', 'MÁS CARA', 'DEL AÑO'] as const
 /** With fewer outings than this, "the most expensive of the year" says nothing: the story is skipped. */
 export const MIN_OUTINGS = 3
@@ -52,9 +52,9 @@ export function tag(night: BigNightInsight): string {
   return day(night)
 }
 
-/** What the night is the largest of, as a sentence of its own under the date. */
+/** What the night is the most expensive of, as a sentence of its own under the date. */
 export function basis(night: BigNightInsight): string {
-  return `La mayor de tus ${formatCount(night.outings)} salidas a comer o tomar.`
+  return `Fue la más cara de tus ${formatCount(night.outings)} salidas a comer o tomar.`
 }
 
 /** Seconds on screen: 12, plus 0.7 for each stop past the third. */
@@ -72,7 +72,7 @@ function times(multiple: number): string {
 export function versus(night: BigNightInsight): { times: string | null; line: string } {
   return night.multiple >= 1.5
     ? { times: `${times(night.multiple)}×`, line: 'lo que te cuesta una salida normal' }
-    : { times: null, line: 'Y aun así, cerca de una salida normal: lo tuyo es parejo.' }
+    : { times: null, line: 'Costó casi lo mismo que una salida normal.' }
 }
 
 /** When each beat lands, in seconds, for a route of `count` rows. */
@@ -88,7 +88,7 @@ export function beats(count: number) {
 
 export function describe(night: BigNightInsight): string {
   const { stops } = night
-  const places = stops.length === 1 ? `Todo en ${stops[0].name}.` : `Paradas: ${stops.map((stop) => `${stop.name}, ${formatColones(stop.crc)}`).join('; ')}.`
+  const places = stops.length === 1 ? `Todo fue en ${stops[0].name}.` : `Estuviste en ${stops.map((stop) => `${stop.name}, ${formatColones(stop.crc)}`).join('; ')}.`
   const usual = night.multiple >= 1.5 ? ` Fue ${times(night.multiple)} veces lo que te cuesta una salida normal.` : ''
-  return `Tu salida más cara del año fue el ${day(night)}: ${formatColones(night.spentCrc)}, la mayor de tus ${formatCount(night.outings)} salidas a comer o tomar. ${places}${usual}`
+  return `Tu salida más cara del año fue el ${day(night)}: gastaste ${formatColones(night.spentCrc)}. ${basis(night)} ${places}${usual}`
 }

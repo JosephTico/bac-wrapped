@@ -1,5 +1,5 @@
 import { formatCount } from '../../format'
-import { At, FittedBlock, Line, Placard, Sticker, Story, teaserText, useStoryTimeline } from '../kit'
+import { At, FittedBlock, Line, Placard, Sticker, Story, useStoryTimeline } from '../kit'
 import { NameBlock } from '../kit'
 import type { StoryProps } from '../types'
 import { lines, NAME_TO, punches, regular, SPOTS, teaser, word } from './copy'
@@ -32,7 +32,7 @@ export function Regular({ data }: StoryProps) {
   const { punched, more } = punches(count)
 
   return (
-    <Story story={story} livery="arc" teaser={teaserText(data, 'regular', teaser(data))}>
+    <Story story={story} livery="arc" teaser={teaser(data)}>
       <At y={18} h={16} to={NAME_TO} className="regular-name">
         <NameBlock text={merchant.name.toLocaleUpperCase('es')} sizes={['figure', 'headline', 'title', 'lead']} />
       </At>
@@ -58,14 +58,17 @@ export function Regular({ data }: StoryProps) {
           <span className="regular-figure-live">{formatCount(count)}</span>
         </span>
         <div className="regular-word">
-          <FittedBlock lines={[word(count)]} />
+          <FittedBlock lines={[word(merchant)]} />
         </div>
       </At>
-      {lines(data, merchant).map((line, index) => (
-        <At key={line} y={77 + index * 4} className="regular-line">
-          <Line size="body">{line}</Line>
-        </At>
-      ))}
+      {/* One stack, so a line that wraps pushes the next one down instead of landing on it. */}
+      <At y={77} className="regular-lines">
+        {lines(data, merchant).map((line) => (
+          <Line key={line} size="body" className="regular-line">
+            {line}
+          </Line>
+        ))}
+      </At>
     </Story>
   )
 }

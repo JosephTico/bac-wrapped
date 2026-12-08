@@ -1,7 +1,7 @@
 import { formatColones } from '../../format'
-import { At, FittedBlock, Line, Placard, Sticker, Story, Tag, Teaser, teaserText, useStoryTimeline } from '../kit'
+import { At, FittedBlock, Line, Placard, Sticker, Story, Tag, Teaser, useStoryTimeline } from '../kit'
 import type { StoryProps } from '../types'
-import { CARD, categoryLabel, clues, details, FLIP_LABEL, HINT, lines, name, RANK, tag, teaser, topMerchant } from './copy'
+import { CARD, categoryLabel, clues, details, detailsText, flipLabel, HINT, lines, name, RANK, tag, teaser, topMerchant } from './copy'
 import { NameBlock } from '../kit'
 import { useVisitState } from '../kit'
 import './top-merchant.css'
@@ -17,7 +17,7 @@ const BEAT = {
   crawled: 9.2,
   landed: 9.65,
   tag: 10.2,
-  lines: [10.7, 11.1],
+  line: 10.7,
   settle: 11.6,
   hint: 12,
 } as const
@@ -62,8 +62,8 @@ export function TopMerchant({ data }: StoryProps) {
       at.count(figure, BEAT.landed - 0.02, { ...leg, from: total * 0.992, to: total, duration: 0.02 })
       at.impact('.tm-figure', BEAT.landed, 0.6)
     }
-    at.fadeUp('.tm-tag', BEAT.tag)
-    at.fadeUp('.tm-line', BEAT.lines[0], { stagger: BEAT.lines[1] - BEAT.lines[0] })
+    at.fadeUp('.tm-tags', BEAT.tag)
+    at.fadeUp('.tm-line', BEAT.line)
     at.fadeUp('.tm-hint', BEAT.hint)
   })
   if (!merchant) return null
@@ -76,7 +76,7 @@ export function TopMerchant({ data }: StoryProps) {
   return (
     <Story story={story} livery="rail">
       <div className="tm-visual" data-face={face ?? undefined} aria-hidden="true">
-        <Teaser>{teaserText(data, 'top-merchant', teaser(data))}</Teaser>
+        <Teaser>{teaser(data)}</Teaser>
         <At y={CARD.y} h={CARD.h} x={CARD.x} to={CARD.to} className="tm-card">
           <div className="tm-shadow" />
           <div className="tm-lift">
@@ -96,10 +96,10 @@ export function TopMerchant({ data }: StoryProps) {
                     <div className="tm-figure">
                       <FittedBlock lines={[formatColones(total)]} />
                     </div>
-                    <Tag className="tm-tag">
-                      <span>{count}</span>
-                      <span>{dates}</span>
-                    </Tag>
+                    <div className="tm-tags">
+                      <Tag>{count}</Tag>
+                      <Tag>{dates}</Tag>
+                    </div>
                   </Placard>
                 </div>
                 <div className="tm-face tm-face-back">
@@ -141,10 +141,10 @@ export function TopMerchant({ data }: StoryProps) {
       </div>
 
       <At y={CARD.y} h={CARD.h} x={CARD.x} to={CARD.to} className="tm-control">
-        <button type="button" className="tm-button" aria-label={FLIP_LABEL} aria-pressed={turned} onClick={() => setFace(turned ? 'front' : 'second')} />
+        <button type="button" className="tm-button" aria-label={flipLabel(merchant)} aria-pressed={turned} onClick={() => setFace(turned ? 'front' : 'second')} />
       </At>
       <p className="visually-hidden" aria-live="polite">
-        {turned && second.map(([what, value]) => `${what}: ${value}.`).join(' ')}
+        {turned && detailsText(data, merchant)}
       </p>
     </Story>
   )

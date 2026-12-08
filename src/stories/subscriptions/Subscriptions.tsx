@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import { formatColones } from '../../format'
 import type { SubscriptionsInsight } from '../../insights/types'
-import { At, FittedBlock, Line, Story, Tag, teaserText, useStoryTimeline } from '../kit'
+import { At, FittedBlock, Line, Story, Tag, useStoryTimeline } from '../kit'
 import type { StoryProps } from '../types'
 import { layout, line, more, PER_MONTH, rows, TEASER } from './copy'
 import './subscriptions.css'
@@ -11,10 +11,10 @@ const EVERY = 0.3
 const COUNT = 1
 
 export function Subscriptions({ data }: StoryProps) {
-  return data.subscriptions && <View data={data} subscriptions={data.subscriptions} />
+  return data.subscriptions && <View subscriptions={data.subscriptions} />
 }
 
-function View({ data, subscriptions }: StoryProps & { subscriptions: SubscriptionsInsight }) {
+function View({ subscriptions }: { subscriptions: SubscriptionsInsight }) {
   const list = rows(subscriptions)
   const extra = more(subscriptions)
   const place = layout(subscriptions)
@@ -37,7 +37,7 @@ function View({ data, subscriptions }: StoryProps & { subscriptions: Subscriptio
   })
 
   return (
-    <Story story={story} livery="speed" teaser={teaserText(data, 'subscriptions', TEASER)}>
+    <Story story={story} livery="speed" teaser={TEASER}>
       <At y={place.top} className="subs-rows">
         {list.map((row, index) => (
           <div key={index} className="subs-row" style={{ '--subs-row': `${place.row}cqb` } as CSSProperties}>

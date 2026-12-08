@@ -1,6 +1,5 @@
-import { formatCount } from '../../format'
+import { plural } from '../../format'
 import type { WrappedData } from '../../insights/types'
-import { teaserText } from '../kit'
 
 export const HINT = 'Tocá para empezar'
 
@@ -8,16 +7,22 @@ export function blockLines(data: WrappedData): [string, string, string] {
   return ['TU AÑO', 'EN PLATA', String(data.year)]
 }
 
+/** The line under the year. The route is one of the few places the theme shows in the words. */
 export function line(data: WrappedData): string {
-  return teaserText(data, 'cover', data.firstName ? `${data.firstName}, esta es tu ruta.` : 'Esta es tu ruta.')
+  return data.firstName ? `${data.firstName}, esta es tu ruta.` : 'Esta es tu ruta.'
+}
+
+/** How much was read: `12 estados de cuenta · 12 meses`. */
+function coverage(data: WrappedData, joiner: string): string {
+  const { statements, months } = data.coverage
+  return `${plural(statements, 'estado de cuenta', 'estados de cuenta')}${joiner}${plural(months, 'mes', 'meses')}`
 }
 
 export function tag(data: WrappedData): string {
-  return `${formatCount(data.coverage.statements)} estados de cuenta · ${formatCount(data.coverage.months)} meses`
+  return coverage(data, ' · ')
 }
 
 export function describe(data: WrappedData): string {
-  const { statements, months } = data.coverage
-  const opening = data.firstName ? `${data.firstName}, tu año en plata` : 'Tu año en plata'
-  return `BAC Wrapped ${data.year}. ${opening}, con ${formatCount(statements)} estados de cuenta de ${formatCount(months)} meses.`
+  const opening = data.firstName ? `${data.firstName}, este es tu año en plata` : 'Este es tu año en plata'
+  return `BAC Wrapped ${data.year}. ${opening}. Se armó con ${coverage(data, ' de ')}.`
 }

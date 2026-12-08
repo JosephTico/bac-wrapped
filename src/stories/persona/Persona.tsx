@@ -1,4 +1,4 @@
-import { At, FittedBlock, Line, Livery, Placard, Story, teaserText, useStoryTimeline } from '../kit'
+import { At, FittedBlock, Line, Livery, Placard, Story, useStoryTimeline } from '../kit'
 import type { StoryProps } from '../types'
 import { BOARD, decoys, opener, persona, TEASER, titleLines } from './copy'
 import './persona.css'
@@ -49,7 +49,7 @@ export function Persona({ data }: StoryProps) {
   })
 
   return (
-    <Story story={story} livery="sweep" teaser={teaserText(data, 'persona', TEASER)} className="persona">
+    <Story story={story} livery="sweep" teaser={TEASER} className="persona">
       <Livery pattern="arc" name="second" />
       <At y={14} to={BOARD.to} className="persona-opener">
         <Line>{opener(data)}</Line>

@@ -1,5 +1,5 @@
 import { formatColones } from '../../format'
-import { At, FittedBlock, Line, Placard, Sticker, Story, Tag, teaserText, useStoryTimeline } from '../kit'
+import { At, FittedBlock, Line, Placard, Sticker, Story, Tag, useStoryTimeline } from '../kit'
 import type { StoryProps } from '../types'
 import { lines, note, REACTIONS, stickers, tag, TEASER, unit } from './copy'
 import './total-spent.css'
@@ -71,7 +71,7 @@ export function TotalSpent({ data }: StoryProps) {
   const rate = note(data)
 
   return (
-    <Story story={story} livery="chevron" liverySets={2} teaser={teaserText(data, 'total-spent', TEASER)} align="center">
+    <Story story={story} livery="chevron" liverySets={2} teaser={TEASER} align="center">
       <At y={25} h={8} className="total-reactions">
         <span className="total-reaction" data-level="1">
           {REACTIONS[0]}

@@ -76,7 +76,7 @@ describe('narrate', () => {
   const digest = { year: 2026 } as Digest
 
   it('returns the narrative and posts the digest', async () => {
-    const narrative = { persona: { title: 'T', reason: 'R' }, teasers: {}, eras: {}, observations: ['o'], forecast: 'f' }
+    const narrative = { persona: { title: 'T', reason: 'R' }, eras: {}, observations: ['o'], forecast: 'f' }
     const upstream = vi.fn(async (_path: string, _init: RequestInit) => answer({ narrative }))
     vi.stubGlobal('fetch', upstream)
     expect(await narrate(digest)).toEqual(narrative)

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { At, kickLivery, Sticker, Story, Tag, teaserText, useStoryTimeline } from '../kit'
+import { At, kickLivery, Sticker, Story, Tag, useStoryTimeline } from '../kit'
 import type { StoryProps } from '../types'
 import { boards, counter, TEASER } from './copy'
 import { front } from './front'
@@ -96,7 +96,7 @@ export function Observations({ data }: StoryProps) {
   }, [revealed, reducedMotion, index, last, contextSafe, scope])
 
   return (
-    <Story story={story} livery="chevron" teaser={teaserText(data, 'observations', TEASER)}>
+    <Story story={story} livery="chevron" teaser={TEASER}>
       <At y={48}>
         <div ref={stack} className="obs-stack">
           {list.map((board, position) => {

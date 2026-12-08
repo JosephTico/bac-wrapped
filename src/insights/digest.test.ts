@@ -65,12 +65,6 @@ describe('sanitizeNarrative', () => {
   const digest: Digest = buildDigest(data())
   const narrative: Narrative = {
     persona: { title: '  Team delivery ', reason: ' Pediste 2 veces. ' },
-    teasers: {
-      cover: '  Tu 2026 en un vistazo ',
-      'total-spent': 'Gastaste ₡29 000 este año',
-      'top-merchant': 'Gastaste ₡31 000 en delivery',
-      categories: 'El 73 % fue delivery',
-    },
     eras: { '2026-03': ' La era del delivery ', '2026-04': 'La era de 7 series', '2026-09': 'La era fantasma' },
     observations: ['Uno', 'Dos con 2 pedidos', 'Tres con 99 tacos', 'Cuatro', 'Cinco', 'Seis', 'Siete'],
     forecast: 'En 2027 vas a pedir más',
@@ -78,11 +72,6 @@ describe('sanitizeNarrative', () => {
   const clean = sanitizeNarrative(narrative, digest)
 
   it('drops copy that cites a number missing from the digest', () => {
-    expect(clean.teasers).toEqual({
-      cover: 'Tu 2026 en un vistazo',
-      'total-spent': 'Gastaste ₡29 000 este año',
-      categories: 'El 73 % fue delivery',
-    })
     expect(clean.eras).toEqual({ '2026-03': 'La era del delivery' })
     expect(clean.observations).toEqual(['Uno', 'Dos con 2 pedidos', 'Cuatro', 'Cinco', 'Seis'])
   })
@@ -95,37 +84,6 @@ describe('sanitizeNarrative', () => {
 
   it('trims the persona', () => {
     expect(clean.persona).toEqual({ title: 'Team delivery', reason: 'Pediste 2 veces.' })
-  })
-
-  it('drops a question, a guess-dare, a bare subject, a withholding remark and any quiz teaser', () => {
-    const teasers: Narrative['teasers'] = {
-      'top-merchant': 'A ver si te acordás del lugar que más te cobró.',
-      'big-night': 'Mirá esto.',
-      travel: '¿Dónde anduvo tu tarjeta?',
-      salary: 'Spoiler: hubo aumento.',
-      persona: 'Tu forma de gastar tiene un nombre y ya te lo vamos a decir.',
-      people: 'No te lo digo todavía.',
-      quiz: 'Tu propio año te va a tomar examen.',
-      regular: 'Hubo un lugar que te vio más que tu propia casa.',
-    }
-    expect(sanitizeNarrative({ ...narrative, teasers }, digest).teasers).toEqual({
-      regular: 'Hubo un lugar que te vio más que tu propia casa.',
-    })
-  })
-
-  it('keeps only the first sentence of a teaser, and drops it when that sentence is hollow', () => {
-    const teasers: Narrative['teasers'] = {
-      people: 'Alguien te mandó más harina que nadie. No te lo digo.',
-      subscriptions: 'Te cobran aunque no te acordés. Adiviná cuántas.',
-      'big-night': 'Ya vas a ver. Una noche se llevó el premio.',
-      travel: '¡Esperate! Tu tarjeta anduvo paseando.',
-      regular: 'Hubo un lugar… que te vio más que tu casa.',
-    }
-    expect(sanitizeNarrative({ ...narrative, teasers }, digest).teasers).toEqual({
-      people: 'Alguien te mandó más harina que nadie.',
-      subscriptions: 'Te cobran aunque no te acordés.',
-      regular: 'Hubo un lugar… que te vio más que tu casa.',
-    })
   })
 })
 
@@ -153,7 +111,7 @@ describe('digest privacy', () => {
 
 describe('sanitizeNarrative nullable fields', () => {
   const digest = buildDigest(data())
-  const base: Narrative = { persona: null, teasers: {}, eras: {}, observations: [], forecast: null }
+  const base: Narrative = { persona: null, eras: {}, observations: [], forecast: null }
 
   it('nulls a persona that cites an unknown number or is empty', () => {
     expect(sanitizeNarrative({ ...base, persona: { title: 'Team delivery', reason: 'Pediste 40 veces.' } }, digest).persona).toBeNull()

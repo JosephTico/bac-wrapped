@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
-import { At, FittedBlock, Line, Sticker, Story, Tag, Teaser, teaserText, useStoryTimeline } from '../kit'
+import { At, FittedBlock, Line, Sticker, Story, Tag, Teaser, useStoryTimeline } from '../kit'
 import type { StoryProps } from '../types'
 import { HEADING, rows, teaser, type MonthRow } from './copy'
 import { BAR_FLOOR, BAR_PAD, GAP, HEADING_TOP, LIST_END, LIST_HEIGHT, LIST_TOP, MAX_REST, OPEN, TALL, TRACK, barLength, eraFits, place, type Placement } from './layout'
@@ -39,7 +39,7 @@ export function Months({ data }: StoryProps) {
     <Story story={story} livery="rail" className="months">
       {/* The story has controls, so its visual layer is exposed: the teaser is already in the text alternative. */}
       <div aria-hidden="true">
-        <Teaser>{teaserText(data, 'months', teaser(data))}</Teaser>
+        <Teaser>{teaser(data)}</Teaser>
       </div>
       <At y={HEADING_TOP} to={LIST_END} className="months-heading">
         <FittedBlock lines={[HEADING]} />

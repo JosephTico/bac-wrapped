@@ -70,3 +70,8 @@
   flex: 1;
   min-inline-size: 0;
 }
+
+.regular-lines {
+  display: grid;
+  gap: 1.7cqb;
+}

@@ -206,9 +206,7 @@
 }
 
 .quiz-verdict-board {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 3cqi;
+  display: inline-block;
   max-inline-size: 100%;
   padding: 2.2cqi 4cqi 1.8cqi;
   border-radius: var(--story-radius-board);
@@ -233,15 +231,6 @@
 
 .quiz-verdict-board[data-right] .quiz-verdict-word {
   font-stretch: var(--wdth-wide);
-}
-
-.quiz-verdict-answer {
-  min-inline-size: 0;
-  overflow: clip;
-  font-size: var(--story-text-lead);
-  font-weight: var(--weight-strong);
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 @keyframes quiz-lift {
@@ -286,25 +275,17 @@
     animation: quiz-shadow 1.5s var(--ease-in-out);
   }
 
-  /* The verdict lands once the last board has turned; the correction follows it. */
+  /* The verdict lands once the last board has turned. */
   .quiz-verdict-board {
     transition:
       opacity var(--duration-quick) linear 1.3s,
       scale var(--duration-slow) var(--ease-snap) 1.3s;
   }
 
-  .quiz-verdict-answer {
-    transition: opacity var(--duration-fast) linear 1.7s;
-  }
-
   @starting-style {
     .quiz-verdict-board {
       opacity: 0;
       scale: 1.5;
-    }
-
-    .quiz-verdict-answer {
-      opacity: 0;
     }
   }
 }

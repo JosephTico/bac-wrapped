@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Digest } from '../src/ai/types.ts'
 import { STORY_IDS } from '../src/stories/ids.ts'
 import { buildDigestView, magnitude, shareWords } from './digest-view.ts'
-import { NARRATE_SCHEMA, parseNarrateOutput, TEASER_STORY_IDS } from './narrate.ts'
+import { NARRATE_SCHEMA, parseNarrateOutput } from './narrate.ts'
 import { BadRequest, parseNarrateRequest } from './validate.ts'
 
 const MONTHS = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12']
@@ -67,7 +67,6 @@ describe('digest view', () => {
 
 const base = {
   persona: { title: 'Team delivery', reason: 'Uber te vio más de cien veces este año.' },
-  teasers: Object.fromEntries(STORY_IDS.map((id) => [id, `Agarrate, que viene ${id}.`])),
   eras: MONTHS.map((mm) => ({ month: `2026-${mm}`, name: `Temporada ${mm === '05' ? 'madrileña' : `de ${['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l'][Number(mm) - 1]}`}` })),
   observations: ['El domingo es tu día de compras.'],
   forecast: 'El otro año, más Uber.',
@@ -77,7 +76,7 @@ describe('narrative checks', () => {
   it('keeps clean copy, including quantity phrases the view states', () => {
     const narrative = parseNarrateOutput(base, digest)!
     expect(narrative.persona?.reason).toBe('Uber te vio más de cien veces este año.')
-    expect(Object.keys(narrative.teasers)).toEqual([...TEASER_STORY_IDS])
+    expect(narrative.observations).toEqual(['El domingo es tu día de compras.'])
     expect(Object.keys(narrative.eras)).toHaveLength(12)
   })
 
@@ -90,11 +89,8 @@ describe('narrative checks', () => {
   })
 
   it('drops gendered address but not adjectives about things', () => {
-    const teasers = { ...base.teasers, cover: '¿Listo para tu año?', purchases: 'Maleta lista y tarjeta caliente.', regular: 'Sos el rey del súper.' }
-    const narrative = parseNarrateOutput({ ...base, teasers }, digest)!
-    expect(narrative.teasers.cover).toBeUndefined()
-    expect(narrative.teasers.regular).toBeUndefined()
-    expect(narrative.teasers.purchases).toBe('Maleta lista y tarjeta caliente.')
+    const observations = ['¿Listo para tu año?', 'Maleta lista y tarjeta caliente.', 'Sos el rey del súper.']
+    expect(parseNarrateOutput({ ...base, observations }, digest)!.observations).toEqual(['Maleta lista y tarjeta caliente.'])
   })
 
   it('nulls a failing persona or forecast and keeps the rest', () => {
@@ -108,11 +104,11 @@ describe('narrative checks', () => {
     expect(Object.keys(narrative.eras)).toHaveLength(12)
   })
 
-  it('fails only when no teaser, era or observation survives', () => {
-    const teasers = Object.fromEntries(STORY_IDS.map((id) => [id, `Gastaste 300 en ${id}.`]))
+  it('fails only when no era and no observation survives', () => {
     const eras = base.eras.map((era) => ({ ...era, month: '2025-01' }))
-    expect(parseNarrateOutput({ ...base, teasers, eras, observations: ['Ciento doce viajes.'] }, digest)).toBeNull()
-    expect(parseNarrateOutput({ ...base, teasers, observations: [] }, digest)!.observations).toEqual([])
+    expect(parseNarrateOutput({ ...base, eras, observations: ['Ciento doce viajes.'] }, digest)).toBeNull()
+    expect(parseNarrateOutput({ ...base, observations: [] }, digest)!.observations).toEqual([])
+    expect(Object.keys(parseNarrateOutput({ ...base, eras }, digest)!.eras)).toEqual([])
   })
 
   it('removes the view’s guillemets from every line', () => {
@@ -130,46 +126,25 @@ describe('narrative checks', () => {
     expect(narrative.forecast).toBe('Más Uber el otro año.')
   })
 
-  it('keeps a teaser’s first sentence and drops questions, guess-dares, bare subjects, withholding tags and any quiz teaser', () => {
-    const teasers = {
-      ...base.teasers,
-      subscriptions: 'Te cobran aunque no te acordés. Adiviná cuántas.',
-      people: 'Alguien te mandó más harina que nadie. No te lo digo.',
-      'top-merchant': 'A ver si te acordás del lugar que más te cobró.',
-      'big-night': 'Agarrate antes de ver esto.',
-      salary: 'Ya vas a ver lo de tus días de pago.',
-      quiz: 'Tu propio año te va a tomar examen.',
-      regular: 'Hubo un lugar que te vio más que tu propia casa.',
-      travel: '¿Dónde anduvo tu tarjeta este año?',
-    }
-    const narrative = parseNarrateOutput({ ...base, teasers }, digest)!
-    expect(narrative.teasers.subscriptions).toBe('Te cobran aunque no te acordés.')
-    expect(narrative.teasers.people).toBe('Alguien te mandó más harina que nadie.')
-    for (const id of ['top-merchant', 'travel', 'big-night', 'salary'] as const) expect(narrative.teasers[id]).toBeUndefined()
-    expect(narrative.teasers.quiz).toBeUndefined()
-    expect(narrative.teasers.regular).toBe(teasers.regular)
-  })
-
   it('keeps "harina" in one line only and says "plata" in the rest', () => {
     const narrative = parseNarrateOutput(
       {
         ...base,
-        teasers: { ...base.teasers, people: 'Alguien te mandó más harina que nadie.', salary: 'Harina que entra, harina que sale.' },
+        persona: { title: 'Club de la harina', reason: 'La harina se te fue en súper y Uber.' },
         observations: ['Tus harinas viajaron por SINPE.', 'El súper es tu segunda casa.'],
         forecast: 'El otro año, más harina para Uber.',
       },
       digest,
     )!
-    expect(narrative.teasers.people).toBe('Alguien te mandó más harina que nadie.')
-    expect(narrative.teasers.salary).toBe('Plata que entra, plata que sale.')
+    expect(narrative.persona).toEqual({ title: 'Club de la harina', reason: 'La plata se te fue en súper y Uber.' })
     expect(narrative.observations).toEqual(['Tus platas viajaron por SINPE.', 'El súper es tu segunda casa.'])
     expect(narrative.forecast).toBe('El otro año, más plata para Uber.')
   })
 
   it('keeps eras unique and at most three named "La era"', () => {
-    const eras = MONTHS.map((mm, i) => ({ month: `2026-${mm}`, name: i < 6 ? `La era ${'abcdef'[i]}` : 'Modo súper' }))
+    const eras = MONTHS.map((mm, i) => ({ month: `2026-${mm}`, name: i < 6 ? `${i % 2 ? 'Era' : 'La era'} ${'abcdef'[i]}` : 'Modo súper' }))
     const narrative = parseNarrateOutput({ ...base, eras }, digest)!
-    expect(Object.values(narrative.eras)).toEqual(['La era a', 'La era b', 'La era c', 'Modo súper'])
+    expect(Object.values(narrative.eras)).toEqual(['La era a', 'Era b', 'La era c', 'Modo súper'])
   })
 })
 
@@ -192,8 +167,8 @@ describe('digest validation', () => {
     expect(() => parseNarrateRequest({ digest: { ...legacy, payrollCount: 24 } })).toThrow(BadRequest)
   })
 
-  it('asks for a teaser for every story but the quiz', () => {
-    expect(NARRATE_SCHEMA.properties).toMatchObject({ teasers: { required: STORY_IDS.filter((id) => id !== 'quiz') } })
+  it('asks only for the labels, never for teasers', () => {
+    expect(Object.keys(NARRATE_SCHEMA.properties as object).sort()).toEqual(['eras', 'forecast', 'observations', 'persona'])
     expect(STORY_IDS).not.toContain('cashflow')
   })
 })

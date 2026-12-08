@@ -1,6 +1,6 @@
 import { formatMoney, formatMoneyValue } from '../../format'
 import type { ExtremesInsight } from '../../insights/types'
-import { At, FittedBlock, Line, Placard, Story, Tag, teaserText, useStoryTimeline } from '../kit'
+import { At, FittedBlock, Line, Placard, Story, Tag, useStoryTimeline } from '../kit'
 import type { StoryProps } from '../types'
 import { CLAIM, merchant, smallest, streak, tags, TEASER } from './copy'
 import './biggest-purchase.css'
@@ -15,10 +15,10 @@ const LANDING = 6.55
 const MERCHANT = 7.2
 
 export function BiggestPurchase({ data }: StoryProps) {
-  return data.extremes && <View data={data} extremes={data.extremes} />
+  return data.extremes && <View extremes={data.extremes} />
 }
 
-function View({ data, extremes }: StoryProps & { extremes: ExtremesInsight }) {
+function View({ extremes }: { extremes: ExtremesInsight }) {
   const { amount, currency } = extremes.biggest.money
   const foot = tags(extremes)
   const run = streak(extremes)
@@ -60,7 +60,7 @@ function View({ data, extremes }: StoryProps & { extremes: ExtremesInsight }) {
   const name = merchant(extremes)
 
   return (
-    <Story story={story} livery="arc" className="biggest" teaser={teaserText(data, 'biggest-purchase', TEASER)}>
+    <Story story={story} livery="arc" className="biggest" teaser={TEASER}>
       <At y={13} to={86} className="biggest-claim">
         <FittedBlock lines={CLAIM} />
       </At>

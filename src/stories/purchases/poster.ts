@@ -1,11 +1,11 @@
 import type { WrappedData } from '../../insights/types'
 import type { Poster } from '../../share/poster'
-import { CLAIM, lines, tag } from './copy'
+import { claim, lines, tag } from './copy'
 
 export function poster(poster: Poster, data: WrappedData): void {
   // The board and the first claim line end at x 86, clear of the arc.
   const board = { x: poster.gutter, y: poster.cqb(22), width: poster.cqi(80), height: poster.cqb(24) }
-  const [first, second] = CLAIM
+  const [first, second] = claim(data.totals.purchases)
   poster.background()
   poster.livery('arc')
   const { ink } = poster.placard(board)

@@ -1,15 +1,15 @@
 import gsap from 'gsap'
 import { useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
-import { At, kickLivery, Placard, Story, Teaser, teaserText, useStoryTimeline } from '../kit'
+import { At, kickLivery, Placard, Story, Teaser, useStoryTimeline } from '../kit'
 import { NameBlock } from '../kit'
 import { useVisitState } from '../kit'
 import { StorySlotContext, type StoryProps } from '../types'
-import { answerOf, BLOCK, correction, remember, RIGHT, solution, TEASER, WAIT_AT, WRONG } from './copy'
+import { answerOf, BLOCK, remember, RIGHT, solution, TEASER, WAIT_AT, WRONG } from './copy'
 import './quiz.css'
 
 /** Seconds from the answer to the verdict landing: the lift, then the three turns. As in `quiz.css`. */
 const VERDICT_AFTER = 1.3
-/** Seconds from the answer to the share bar: the verdict and its correction are in. */
+/** Seconds from the answer to the share bar: the boards have turned and the verdict is in. */
 const SETTLED_AFTER = 2
 
 /**
@@ -80,7 +80,7 @@ function QuizStory({ data, onVerdict }: StoryProps & { onVerdict(): void }) {
   return (
     <Story story={story} livery="chevron">
       <div aria-hidden="true">
-        <Teaser>{teaserText(data, 'quiz', TEASER)}</Teaser>
+        <Teaser>{TEASER}</Teaser>
       </div>
       <At y={BLOCK.top} h={BLOCK.height} className="quiz-block">
         <p className="quiz-question" aria-hidden="true">
@@ -146,13 +146,12 @@ function QuizStory({ data, onVerdict }: StoryProps & { onVerdict(): void }) {
           {answer !== null && (
             <div className="quiz-verdict-board" data-right={right || undefined}>
               <span className="quiz-verdict-word">{right ? RIGHT : WRONG}</span>
-              {!right && <span className="quiz-verdict-answer">{correction(quiz)}</span>}
             </div>
           )}
         </div>
       </At>
       <p className="visually-hidden" aria-live="polite">
-        {answer !== null && `${right ? RIGHT : WRONG} ${solution(quiz)}`}
+        {answer !== null && `${right ? RIGHT : WRONG} ${solution(data)}`}
       </p>
     </Story>
   )

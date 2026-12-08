@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import { formatColones } from '../../format'
-import { At, FittedBlock, Line, Sticker, Story, Tag, teaserText, useStoryTimeline } from '../kit'
+import { At, FittedBlock, Line, Sticker, Story, Tag, useStoryTimeline } from '../kit'
 import { NameBlock } from '../kit'
 import type { StoryProps } from '../types'
 import { basis, beats, CLAIM, LAYOUT, rowHeight, rows, single, tag, TEASER, versus } from './copy'
@@ -63,7 +63,7 @@ export function BigNight({ data }: StoryProps) {
   const usual = versus(night)
 
   return (
-    <Story story={story} livery="arc" teaser={teaserText(data, 'big-night', TEASER)}>
+    <Story story={story} livery="arc" teaser={TEASER}>
       <At {...LAYOUT.claim} className="night-claim">
         <FittedBlock lines={CLAIM} />
       </At>

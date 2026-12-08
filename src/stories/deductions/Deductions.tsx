@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import { formatColones } from '../../format'
-import type { DeductionsInsight, WrappedData } from '../../insights/types'
-import { At, FittedBlock, Line, Placard, Story, Tag, teaserText, useStoryTimeline } from '../kit'
+import type { DeductionsInsight } from '../../insights/types'
+import { At, FittedBlock, Line, Placard, Story, Tag, useStoryTimeline } from '../kit'
 import type { StoryProps } from '../types'
 import { closing, CUT_BOARDS, CUT_COLUMN, cuts, ESTIMATE, line, net, SLIP, SLIP_AFTER, SLIP_BEFORE, slipTag, TEASER, UNSEEN_WORDS, unseen } from './copy'
 import './deductions.css'
@@ -13,10 +13,10 @@ const CUT_SPAN = 3.1
 const NO_CUT = 1.6
 
 export function Deductions({ data }: StoryProps) {
-  return data.deductions ? <DeductionsStory data={data} deductions={data.deductions} /> : null
+  return data.deductions ? <DeductionsStory deductions={data.deductions} /> : null
 }
 
-function DeductionsStory({ data, deductions }: { data: WrappedData; deductions: DeductionsInsight }) {
+function DeductionsStory({ deductions }: { deductions: DeductionsInsight }) {
   const list = cuts(deductions)
   const total = unseen(deductions)
   const taxed = deductions.rentaCrc > 0
@@ -118,7 +118,7 @@ function DeductionsStory({ data, deductions }: { data: WrappedData; deductions: 
   })
 
   return (
-    <Story story={story} livery="chevron" teaser={teaserText(data, 'deductions', TEASER)} className="ded">
+    <Story story={story} livery="chevron" teaser={TEASER} className="ded">
       <At y={SLIP.y} h={SLIP.h} x={SLIP.x} to={SLIP.to} className="ded-slip">
         <Placard className="ded-slip-board" />
         <div className="ded-slip-text ded-before">

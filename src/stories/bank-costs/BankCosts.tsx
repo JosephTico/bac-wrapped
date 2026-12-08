@@ -1,6 +1,6 @@
 import { formatColones } from '../../format'
-import type { BankCostsInsight, WrappedData } from '../../insights/types'
-import { At, FittedBlock, Line, Sticker, Story, teaserText, useStoryTimeline } from '../kit'
+import type { BankCostsInsight } from '../../insights/types'
+import { At, FittedBlock, Line, Sticker, Story, useStoryTimeline } from '../kit'
 import type { StoryProps } from '../types'
 import { END, extra, layout, net, ROW, rows, TEASER, verdictLines } from './copy'
 import './bank-costs.css'
@@ -12,10 +12,10 @@ const AMOUNT_AT = 5.2
 const AMOUNT_COUNT = 1.3
 
 export function BankCosts({ data }: StoryProps) {
-  return data.bankCosts ? <BankCostsStory data={data} costs={data.bankCosts} /> : null
+  return data.bankCosts ? <BankCostsStory costs={data.bankCosts} /> : null
 }
 
-function BankCostsStory({ data, costs }: { data: WrappedData; costs: BankCostsInsight }) {
+function BankCostsStory({ costs }: { costs: BankCostsInsight }) {
   const list = rows(costs)
   const y = layout(list.length)
   const [first, second, amount] = verdictLines(costs)
@@ -53,7 +53,7 @@ function BankCostsStory({ data, costs }: { data: WrappedData; costs: BankCostsIn
   })
 
   return (
-    <Story story={story} livery="arc" teaser={teaserText(data, 'bank-costs', TEASER)} className="costs">
+    <Story story={story} livery="arc" teaser={TEASER} className="costs">
       {list.map((row, index) => (
         <At key={row.id} y={y.rows + index * ROW} h={ROW} to={END} className="costs-row">
           <Line className="costs-label">{row.label}</Line>

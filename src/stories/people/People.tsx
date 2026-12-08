@@ -1,7 +1,7 @@
 import { useLayoutEffect, useState } from 'react'
 import { formatColones } from '../../format'
-import type { PeopleInsight, WrappedData } from '../../insights/types'
-import { At, FittedBlock, Line, Placard, Sticker, Story, Tag, teaserText, useStoryTimeline } from '../kit'
+import type { PeopleInsight } from '../../insights/types'
+import { At, FittedBlock, Line, Placard, Sticker, Story, Tag, useStoryTimeline } from '../kit'
 import type { StoryProps } from '../types'
 import { blindNames, COLLECTION_BASIS, COLLECTION_WORDS, collectionTag, layout, memos, nameBlock, runners, SENDERS_LINE, sinpeCount, teaser, timing, transfers } from './copy'
 import './people.css'
@@ -10,10 +10,10 @@ import './people.css'
 const PACE = [0.12, 0.6] as const
 
 export function People({ data }: StoryProps) {
-  return data.people ? <PeopleStory data={data} people={data.people} /> : null
+  return data.people ? <PeopleStory people={data.people} /> : null
 }
 
-function PeopleStory({ data, people }: { data: WrappedData; people: PeopleInsight }) {
+function PeopleStory({ people }: { people: PeopleInsight }) {
   const place = layout(people)
   const times = timing(people)
   const [top] = people.senders
@@ -120,7 +120,7 @@ function PeopleStory({ data, people }: { data: WrappedData; people: PeopleInsigh
   }, [scope, typedKey, shown])
 
   return (
-    <Story story={story} livery="sweep" teaser={teaserText(data, 'people', teaser(people))} className="people">
+    <Story story={story} livery="sweep" teaser={teaser(people)} className="people">
       {top && place.senders && (
         <At y={place.senders.y} h={place.senders.h} className="people-senders">
           <Placard className="people-senders-board">

@@ -12,7 +12,6 @@
  */
 
 import type { CardBrand, Currency } from '../domain/types'
-import type { StoryId } from '../stories/ids'
 
 export interface Money {
   amount: number
@@ -432,16 +431,15 @@ export interface Quiz {
 }
 
 /**
- * Copy written by the AI layer from a digest of `WrappedData`. Spanish with
- * Costa Rican voseo. Stories fall back to their built-in copy for anything
- * missing, and the app discards any line that cites a number absent from the
- * digest.
+ * Labels written by the AI layer from a digest of `WrappedData`: month names,
+ * a persona, observations and a forecast. Spanish with Costa Rican voseo.
+ * Story titles and teasers are always built in. Stories fall back to their own
+ * copy for anything missing, and the app discards any line that cites a number
+ * absent from the digest.
  */
 export interface Narrative {
   /** Null when the model's persona failed a check; the local `persona` is used. */
   persona: Persona | null
-  /** One teaser line per story, shown before that story's reveal. */
-  teasers: Partial<Record<StoryId, string>>
   /** A nickname for each month with purchases, keyed `YYYY-MM`: `La era Concierto`. */
   eras: Record<string, string>
   /** Up to five things a friend would tease the user about. May be empty. */

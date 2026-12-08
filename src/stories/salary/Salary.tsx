@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
-import type { SalaryInsight, WrappedData } from '../../insights/types'
-import { At, Counter, FittedBlock, Line, Placard, Sticker, Story, Tag, teaserText, useStoryTimeline } from '../kit'
+import type { SalaryInsight } from '../../insights/types'
+import { At, Counter, FittedBlock, Line, Placard, Sticker, Story, Tag, useStoryTimeline } from '../kit'
 import type { StoryProps } from '../types'
 import { AMOUNT_INSIDE, comparison, countFormat, END, ROLL_AT, ROW_COUNT, rows, SPEND_HEADING, SPEND_LABELS, tag, TEASER, timing, words, type SpendBar } from './copy'
 import './salary.css'
@@ -14,10 +14,10 @@ const SPEND = { heading: 60.5, rest: 64, payday: 71, bar: 2.2, h: 3.5, sentence:
 const SENTENCE_ALONE = 62
 
 export function Salary({ data }: StoryProps) {
-  return data.salary ? <SalaryStory data={data} salary={data.salary} /> : null
+  return data.salary ? <SalaryStory salary={data.salary} /> : null
 }
 
-function SalaryStory({ data, salary }: { data: WrappedData; salary: SalaryInsight }) {
+function SalaryStory({ salary }: { salary: SalaryInsight }) {
   const list = rows(salary)
   const payday = comparison(salary)
   const times = timing(salary)
@@ -97,7 +97,7 @@ function SalaryStory({ data, salary }: { data: WrappedData; salary: SalaryInsigh
   }
 
   return (
-    <Story story={story} livery="rail" teaser={teaserText(data, 'salary', TEASER)} className="salary">
+    <Story story={story} livery="rail" teaser={TEASER} className="salary">
       <At y={14} h={16} to={38} className="salary-placard">
         <Placard>
           <Counter value={salary.paydays} size="figure" />

@@ -56,7 +56,7 @@
 
 .tm-name,
 .tm-figure,
-.tm-tag {
+.tm-tags {
   inline-size: 100%;
 }
 
@@ -74,16 +74,16 @@
   margin-block-start: auto;
 }
 
-/* A step under note size: the longest date range (`30 de septiembre – 30 de septiembre`) fits the card on one line. */
-.tm-tag {
+/* What the figure counts, then its dates: a tag each, a step under note size so the longest date range fits the card. */
+.tm-tags {
+  display: grid;
+  gap: 0.6cqi;
+  min-inline-size: 0;
   font-size: max(0.6875rem, 3.1cqi);
 }
 
-.tm-tag span {
-  display: block;
-  overflow: clip;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+.tm-tags .kit-tag {
+  font-size: inherit;
 }
 
 /* ── Back: the rank and its clues first, the second face once the card has turned ── */

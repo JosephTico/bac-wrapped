@@ -1,10 +1,9 @@
-import { formatColones, formatMoneyValue, formatPercent, formatWeekday } from '../../format'
+import { formatColones, formatMoneyValue, formatPercent, formatWeekday, plural } from '../../format'
 import type { MerchantStat, WrappedData } from '../../insights/types'
 import type { Tone } from '../kit'
-import { purchases } from '../top-merchant/copy'
 
-export const TEASER = 'Tus paradas más caras del año.'
-export const HINT = 'Tocá un rótulo para darle vuelta'
+export const TEASER = 'Los comercios que más plata se llevaron.'
+export const HINT = 'Tocá uno para darle vuelta'
 
 /** Board colours from the top row down. */
 export const TONES = ['cream', 'fluor', 'mandarin', 'guava', 'sky'] as const satisfies readonly Tone[]
@@ -25,16 +24,17 @@ export function rows(data: WrappedData): MerchantStat[] {
   return data.merchants?.bySpend.slice(0, 5) ?? []
 }
 
+/** The row's accessible name; its pressed state says whether it is turned over. */
 export function buttonLabel(merchant: MerchantStat, rank: number): string {
-  return `${merchant.name}, puesto ${rank}. Dar vuelta`
+  return `${merchant.name}, puesto ${rank}`
 }
 
 /** The back of a row. The last entry is an amount. */
 export function facts(merchant: MerchantStat): { count: string; share: string; weekday: string; biggest: [label: string, amount: string] } {
   return {
-    count: purchases(merchant.count),
+    count: plural(merchant.count, 'compra', 'compras'),
     share: `${formatPercent(merchant.share)} del total`,
-    weekday: `Tu día: ${formatWeekday(merchant.favouriteWeekday)}`,
+    weekday: `Casi siempre un ${formatWeekday(merchant.favouriteWeekday)}`,
     biggest: ['La más grande: ', formatMoneyValue(merchant.biggest)],
   }
 }
@@ -46,5 +46,5 @@ export function factList(merchant: MerchantStat): string[] {
 
 export function describe(data: WrappedData): string {
   const clauses = rows(data).map((merchant, index) => `${index + 1}, ${merchant.name}, ${formatColones(merchant.total.totalCrc)}.`)
-  return `Tus comercios con más gasto: ${clauses.join(' ')}`
+  return `Los comercios donde más gastaste: ${clauses.join(' ')}`
 }

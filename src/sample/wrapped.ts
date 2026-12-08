@@ -395,36 +395,11 @@ export const sampleWrapped: WrappedData = {
     reason: 'Pasaste por el súper 112 veces: casi una cada tres días.',
   },
   // Written by the AI from this sample's own digest (the same `/api/narrate` a real person gets),
-  // then passed through `sanitizeNarrative`. Hand-fixed: the sinpe teaser (voseo), the people
-  // teaser (garbled) and the bank-costs teaser (the sample has no interest).
+  // then passed through `sanitizeNarrative`.
   narrative: {
     persona: {
       title: 'Modo sábado eterno',
       reason: 'Casi todos los días hay compra con tarjeta, el sábado manda y las salidas caras se te acumulan sin avisar.',
-    },
-    teasers: {
-      cover: 'El año de tu tarjeta está a punto de abrirse como regalo.',
-      purchases: 'Tus compras con tarjeta en el año dejaron rastro por todo lado.',
-      'total-spent': 'La plata que salió de tu tarjeta este año tiene su propio cuento.',
-      'top-merchant': 'El lugar donde más gastaste tiene nombre y apellido.',
-      'top-merchants': 'Tus comercios favoritos aparecen en fila, ordenados por gasto.',
-      regular: 'El lugar que más visitaste ya te conoce por nombre.',
-      categories: 'El gasto se repartió entre categorías que te van a sonar.',
-      'big-night': 'La salida más cara del año juntó varios lugares el mismo día.',
-      months: 'Cada mes del año tiene su propio apodo.',
-      weekdays: 'Tu día de la semana favorito para gastar ya tiene corona.',
-      'biggest-purchase': 'Tu compra más cara del año se llevó el título.',
-      subscriptions: 'Tus suscripciones te acompañaron mes a mes sin fallar.',
-      travel: 'También dejaste compras en ciudades fuera de Costa Rica.',
-      cards: 'Tus tarjetas de crédito tienen su propia historia este año.',
-      sinpe: 'Los SINPE Móvil que enviaste y recibiste cuentan algo de vos.',
-      people: 'Hay gente que te mandó plata más de una vez.',
-      salary: 'Tus días de pago y el aumento tienen su propia sección.',
-      deductions: 'Antes de que el salario llegara, la Caja y el impuesto se llevaron su parte.',
-      'bank-costs': 'Al banco también le tocó su tajada en comisiones.',
-      observations: 'Hay cositas que un amigo te diría sin filtro.',
-      persona: 'Tu forma de gastar tiene etiqueta propia.',
-      summary: 'El cierre del año viene con resumen para compartir.',
     },
     eras: {
       '2026-01': 'Temporada de Súper',

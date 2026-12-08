@@ -1,6 +1,6 @@
-import { At, Counter, FittedBlock, Line, Placard, rollDuration, Story, Tag, teaserText, useStoryTimeline } from '../kit'
+import { At, Counter, FittedBlock, Line, Placard, rollDuration, Story, Tag, useStoryTimeline } from '../kit'
 import type { StoryProps } from '../types'
-import { CLAIM, lines, tag, TEASER } from './copy'
+import { claim, lines, tag, TEASER } from './copy'
 import './purchases.css'
 
 /** The cells start spinning once the claim has asked its question under them. */
@@ -21,10 +21,10 @@ export function Purchases({ data }: StoryProps) {
     at.fadeUp('.purchases-tag', landed + 0.6)
     at.fadeUp('.purchases-line', landed + 1.1, { stagger: 0.5 })
   })
-  const [first, second] = CLAIM
+  const [first, second] = claim(count)
 
   return (
-    <Story story={story} livery="arc" teaser={teaserText(data, 'purchases', TEASER)}>
+    <Story story={story} livery="arc" teaser={TEASER}>
       <At y={22} h={24} to={86} className="purchases-placard">
         <Placard>
           <Counter value={count} />
@@ -40,7 +40,7 @@ export function Purchases({ data }: StoryProps) {
       <At y={63} className="purchases-tag">
         <Tag>{tag(data)}</Tag>
       </At>
-      {/* Body size: the first line then fits one line, as the storyboard's y 70 and y 74.5–80 need. */}
+      {/* One stack from y 70: the first line may wrap and pushes the record line down. */}
       <At y={70} className="purchases-lines">
         {lines(data).map((line) => (
           <Line key={line} size="body" className="purchases-line">

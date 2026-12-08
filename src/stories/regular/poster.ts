@@ -54,10 +54,12 @@ export function poster(poster: Poster, data: WrappedData): void {
     ctx.restore()
     const wordX = poster.gutter + figureWidth + poster.cqi(3)
     const wordWidth = width - figureWidth - poster.cqi(3)
-    const wordHeight = poster.fitted([word(merchant.count)], { x: -99999, y: 0, width: wordWidth }).bottom
-    poster.fitted([word(merchant.count)], { x: wordX, y: baseline - wordHeight, width: wordWidth })
+    const wordHeight = poster.fitted([word(merchant)], { x: -99999, y: 0, width: wordWidth }).bottom
+    poster.fitted([word(merchant)], { x: wordX, y: baseline - wordHeight, width: wordWidth })
 
-    lines(data, merchant).forEach((line, index) => poster.text(line, { x: poster.gutter, y: poster.cqb(77 + index * 4), maxWidth: width, size: 'body', maxLines: 2 }))
+    // One stack, as in the story.
+    let y = poster.cqb(77)
+    for (const line of lines(data, merchant)) y = poster.text(line, { x: poster.gutter, y, maxWidth: width, size: 'body', maxLines: 2 }).bottom + poster.cqb(1.7)
   }
   poster.footer()
 }

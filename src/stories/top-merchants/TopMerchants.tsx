@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import { formatColones } from '../../format'
-import { At, FittedBlock, Line, Sticker, Story, Teaser, teaserText, useStoryTimeline } from '../kit'
+import { At, FittedBlock, Line, Sticker, Story, Teaser, useStoryTimeline } from '../kit'
 import { NameBlock } from '../kit'
 import { useVisitState } from '../kit'
 import type { StoryProps } from '../types'
@@ -44,7 +44,7 @@ export function TopMerchants({ data }: StoryProps) {
   return (
     <Story story={story} livery="speed">
       <div className="tms-visual" aria-hidden="true">
-        <Teaser>{teaserText(data, 'top-merchants', TEASER)}</Teaser>
+        <Teaser>{TEASER}</Teaser>
         <At y={13} className="tms-heading">
           <FittedBlock lines={[HEADING]} />
         </At>

@@ -10,7 +10,8 @@ import { BadRequest, isRecord, LIMITS, parseEnrichRequest, parseNarrateRequest, 
 
 const MERCHANT_TTL_SECONDS = 60 * 60 * 24 * 180
 const ENRICH_TIMEOUT_MS = 45_000
-const NARRATE_TIMEOUT_MS = 45_000
+// Measured at about 3 s for the labels; a call still running after this is stuck, so the fallback model gets its turn.
+const NARRATE_TIMEOUT_MS = 20_000
 
 type Route = 'enrich' | 'narrate'
 type CachedMerchant = Omit<MerchantInfo, 'key'>

@@ -1,6 +1,6 @@
 import { formatColones } from '../../format'
-import type { SinpeInsight, WrappedData } from '../../insights/types'
-import { At, Counter, FittedBlock, Line, Placard, Sticker, Story, Tag, teaserText, useStoryTimeline } from '../kit'
+import type { SinpeInsight } from '../../insights/types'
+import { At, Counter, FittedBlock, Line, Placard, Sticker, Story, Tag, useStoryTimeline } from '../kit'
 import type { StoryProps } from '../types'
 import { BOARDS, closingLines, counters, END, MEMO_EVERY, memoTag, ROLL_AT, STORY_MEMOS, TEASER, timing, UNIT } from './copy'
 import './sinpe.css'
@@ -9,10 +9,10 @@ import './sinpe.css'
 const VISIBLE = 4
 
 export function Sinpe({ data }: StoryProps) {
-  return data.sinpe ? <SinpeStory data={data} sinpe={data.sinpe} /> : null
+  return data.sinpe ? <SinpeStory sinpe={data.sinpe} /> : null
 }
 
-function SinpeStory({ data, sinpe }: { data: WrappedData; sinpe: SinpeInsight }) {
+function SinpeStory({ sinpe }: { sinpe: SinpeInsight }) {
   // Least memorable first, so the best ones arrive last and are the ones left on screen.
   const memos = sinpe.memos.slice(0, STORY_MEMOS).reverse()
   const figures = counters(sinpe)
@@ -69,7 +69,7 @@ function SinpeStory({ data, sinpe }: { data: WrappedData; sinpe: SinpeInsight })
   })
 
   return (
-    <Story story={story} livery="rail" teaser={teaserText(data, 'sinpe', TEASER)} className="sinpe">
+    <Story story={story} livery="rail" teaser={TEASER} className="sinpe">
       {figures.map((figure, index) => (
         <At key={figure.side} y={14} h={17} x={BOARDS[index].x} to={BOARDS[index].to} className="sinpe-counter">
           <Placard className={`sinpe-counter-board sinpe-${figure.side}`}>

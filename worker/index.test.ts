@@ -94,7 +94,6 @@ const digest: Digest = {
 
 const narrative = {
   persona: { title: 'Team súper', reason: 'Automercado fue tu segunda casa.' },
-  teasers: { cover: 'Agarrate, que viene tu año.', purchases: 'Adiviná cuántas compras hiciste.' },
   eras: [
     { month: '2026-01', name: 'La era del súper' },
     { month: '2026-07', name: 'Un mes que no existe' },
@@ -260,7 +259,7 @@ describe('narrate', () => {
     expect(response.status).toBe(200)
     const body = (await response.json()) as { narrative: Narrative }
     expect(body.narrative.eras).toEqual({ '2026-01': 'La era del súper' })
-    expect(body.narrative.teasers.cover).toBe('Agarrate, que viene tu año.')
+    expect(body.narrative).not.toHaveProperty('teasers')
     expect(body.narrative.persona?.title).toBe('Team súper')
   })
 

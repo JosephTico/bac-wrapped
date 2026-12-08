@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import type { WeekdayInsight } from '../../insights/types'
-import { At, FittedBlock, Line, Story, teaserText, useStoryTimeline } from '../kit'
+import { At, FittedBlock, Line, Story, useStoryTimeline } from '../kit'
 import type { StoryProps } from '../types'
 import { CLAIM, columns, COLUMNS_HEIGHT, COLUMNS_TOP, dayName, TEASER, weekendLine } from './copy'
 import './weekdays.css'
@@ -9,10 +9,10 @@ import './weekdays.css'
 const REVEAL = 3.6
 
 export function Weekdays({ data }: StoryProps) {
-  return data.weekdays && <View data={data} weekdays={data.weekdays} />
+  return data.weekdays && <View weekdays={data.weekdays} />
 }
 
-function View({ data, weekdays }: StoryProps & { weekdays: WeekdayInsight }) {
+function View({ weekdays }: { weekdays: WeekdayInsight }) {
   const story = useStoryTimeline({ settle: 5.3 }, (tl, at) => {
     const { duration, ease } = at.motion
     const hot = at.select('.weekdays-column[data-busiest]')
@@ -29,7 +29,7 @@ function View({ data, weekdays }: StoryProps & { weekdays: WeekdayInsight }) {
   const list = columns(weekdays)
 
   return (
-    <Story story={story} livery="sweep" teaser={teaserText(data, 'weekdays', TEASER)}>
+    <Story story={story} livery="sweep" teaser={TEASER}>
       {/* The claim hangs from the name, whatever height the name takes. */}
       <At y={14} className="weekdays-head">
         <div className="weekdays-day">

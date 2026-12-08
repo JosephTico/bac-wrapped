@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import type { TravelInsight } from '../../insights/types'
-import { At, FittedBlock, Placard, Story, Tag, teaserText, useStoryTimeline } from '../kit'
+import { At, FittedBlock, Placard, Story, Tag, useStoryTimeline } from '../kit'
 import type { StoryProps } from '../types'
 import { header, layout, more, places, TEASER } from './copy'
 import './travel.css'
@@ -14,10 +14,10 @@ const LEG = 0.3
 const BLIND_TOP = 30
 
 export function Travel({ data }: StoryProps) {
-  return data.travel && <View data={data} travel={data.travel} />
+  return data.travel && <View travel={data.travel} />
 }
 
-function View({ data, travel }: StoryProps & { travel: TravelInsight }) {
+function View({ travel }: { travel: TravelInsight }) {
   const list = places(travel)
   const extra = more(travel)
   const place = layout(list.length)
@@ -47,7 +47,7 @@ function View({ data, travel }: StoryProps & { travel: TravelInsight }) {
   })
 
   return (
-    <Story story={story} livery="sweep" teaser={teaserText(data, 'travel', TEASER)}>
+    <Story story={story} livery="sweep" teaser={TEASER}>
       <At y={place.header} className="travel-header">
         <FittedBlock lines={header(travel)} />
       </At>

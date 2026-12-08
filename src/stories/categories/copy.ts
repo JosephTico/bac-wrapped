@@ -1,10 +1,13 @@
-import { formatCount, formatPercent } from '../../format'
+import { formatPercent, plural } from '../../format'
 import type { CategoryStat, WrappedData } from '../../insights/types'
 import type { Tone } from '../kit'
-import { purchases } from '../top-merchant/copy'
 
-export const TEASER = 'Esto el banco no te lo dice: en qué se te fue.'
 export const HEADING = 'EN QUÉ SE TE FUE'
+
+/** After the quiz, which asks where most of the money went, this story opens as its full answer. */
+export function teaser(data: WrappedData): string {
+  return data.quiz ? 'Esta es la respuesta completa: así se repartió tu plata.' : 'El banco no te dice en qué se te va la plata.'
+}
 
 /**
  * The column, in % of the frame: boards stack from `top` and take at most
@@ -70,7 +73,7 @@ export function closing(data: WrappedData): string | null {
   const rest = (data.categories ?? []).filter((category) => !shown.includes(category))
   if (rest.length === 0) return null
   const share = formatPercent(rest.reduce((sum, category) => sum + category.share, 0))
-  return rest.length === 1 ? `Y 1 categoría más: ${share}` : `Y ${formatCount(rest.length)} categorías más: ${share}`
+  return `Y ${plural(rest.length, 'categoría', 'categorías')} más: ${share}`
 }
 
 /** Board heights in cqb: at rest, or with the board at `open` expanded and the others giving way. */
@@ -83,7 +86,7 @@ export function heights(list: readonly Board[], open: number | null): number[] {
 
 /** What an open board adds under its row. */
 export function more(board: Board): [string, string] {
-  return [purchases(board.count), `Sobre todo en ${board.topMerchant}`]
+  return [plural(board.count, 'compra', 'compras'), `Sobre todo en ${board.topMerchant}`]
 }
 
 export function describe(data: WrappedData): string {
