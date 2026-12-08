@@ -136,31 +136,26 @@ export function ShareSheet({ story, theme, data, onClose }: ShareSheetProps) {
             )}
           </div>
 
-          {/* On a story with private amounts the switch reveals; elsewhere it hides. */}
+          {/* Each switch is on when the image shows that thing. */}
           <label className="share-switch">
-            <span>{current?.privateAmounts ? 'Mostrar montos' : 'Ocultar montos'}</span>
-            <input
-              type="checkbox"
-              role="switch"
-              checked={current?.privateAmounts ? !options.hideAmounts : options.hideAmounts}
-              onChange={() => toggle('hideAmounts')}
-            />
+            <span>Montos</span>
+            <input type="checkbox" role="switch" checked={!options.hideAmounts} onChange={() => toggle('hideAmounts')} />
           </label>
           {current?.hidesNames && (
             <label className="share-switch">
-              <span>Mostrar nombres</span>
+              <span>Nombres</span>
               <input type="checkbox" role="switch" checked={!options.hideNames} onChange={() => toggle('hideNames')} />
             </label>
           )}
           {current?.hidesDescriptions && (
             <label className="share-switch">
-              <span>Ocultar descripciones</span>
-              <input type="checkbox" role="switch" checked={options.hideDescriptions} onChange={() => toggle('hideDescriptions')} />
+              <span>Descripciones</span>
+              <input type="checkbox" role="switch" checked={!options.hideDescriptions} onChange={() => toggle('hideDescriptions')} />
             </label>
           )}
 
           <p className="share-status" role="status">
-            {status === 'failed' ? 'No se pudo crear la imagen. Probá de nuevo.' : status === 'copied' ? 'Imagen copiada.' : ''}
+            {status === 'failed' ? 'No se pudo crear la imagen.' : ''}
           </p>
         </div>
 

@@ -9,6 +9,7 @@ import { StorySlotContext, type StepDirection, type StoryActions, type StoryDefi
 import {
   advance,
   isCloseSwipe,
+  isVisitHeld,
   jump,
   mountedIndices,
   move,
@@ -19,6 +20,7 @@ import {
   tapMove,
   type Position,
   type Roll,
+  type VisitHold,
 } from './sequence'
 import { usePageHidden } from './usePageHidden'
 import { useReducedMotion } from './useReducedMotion'
@@ -31,6 +33,8 @@ const DRAG_SLOP = 10
 
 /** Targets that keep their own pointer and key behaviour inside the stage. */
 const INTERACTIVE = 'a[href], button, input, select, textarea, label, summary, [role="button"], [data-interactive]'
+
+const isControl = (target: EventTarget) => target instanceof Element && target.closest(INTERACTIVE) !== null
 
 export interface PlayerProps {
   data: WrappedData
@@ -60,13 +64,15 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
   const [held, setHeld] = useState(false)
   const [sharing, setSharing] = useState(false)
   const [waiting, setWaiting] = useState(false)
+  const [heldVisit, setHeldVisit] = useState<VisitHold>(null)
   const [settledEpoch, setSettledEpoch] = useState(-1)
   const [downloadFailed, setDownloadFailed] = useState(false)
   const hidden = usePageHidden()
   const reducedMotion = useReducedMotion()
 
   const playing = !userPaused && !held && !hidden && !sharing
-  const advancing = playing && !waiting
+  // A story control only stops the advance: the story's own animation keeps playing.
+  const advancing = playing && !waiting && !isVisitHeld(heldVisit, position)
   const current = playable[position.index]
   const duration = useMemo(() => (current ? storyDuration(current, data) : 0), [current, data])
   const theme = themes[position.index]
@@ -216,6 +222,7 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
   }
 
   const onSettled = useCallback((epoch: number) => setSettledEpoch(epoch), [])
+  const onControl = useCallback(() => setHeldVisit(positionRef.current.epoch), [])
 
   if (!current) return null
 
@@ -223,7 +230,19 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
   const shareBar = current.poster !== undefined && current.shareBar !== false
 
   return (
-    <div className="player" data-theme={theme}>
+    <div className="player" data-theme={theme} data-reduced-motion={reducedMotion || undefined}>
+      {/* Beside the frame on wide screens, in the top chrome band where the frame is the screen. */}
+      <button type="button" className="player-nav player-nav-previous" aria-label="Anterior" disabled={position.index === 0} onClick={() => go('previous')}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M15 5l-7 7 7 7" />
+        </svg>
+      </button>
+      <button type="button" className="player-nav player-nav-next" aria-label="Siguiente" disabled={position.index === count - 1} onClick={() => go('next')}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9 5l7 7-7 7" />
+        </svg>
+      </button>
+
       <div
         ref={stage}
         className="player-stage"
@@ -251,6 +270,7 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
             reducedMotion={reducedMotion}
             epoch={index === position.index ? position.epoch : -1}
             setWaiting={setWaiting}
+            onControl={onControl}
             onSettled={onSettled}
             setStepHandler={setStepHandler}
             actions={actions}
@@ -272,7 +292,7 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
 
           <p className="player-wordmark">
             <span className="player-wordmark-name">BAC WRAPPED</span>
-            {sample && <span className="player-sticker">ejemplo · datos inventados</span>}
+            {sample && <span className="player-sticker">ejemplo</span>}
           </p>
 
           <button ref={closeButton} type="button" className="player-close" aria-label="Cerrar" onClick={onClose}>
@@ -281,16 +301,10 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
             </svg>
           </button>
 
-          {/* Keyboard and switch access to what taps and holds do. */}
+          {/* Keyboard and switch access to what a hold does. */}
           <div className="player-keys">
-            <button type="button" className="visually-hidden-focusable player-key" onClick={() => go('previous')}>
-              Anterior
-            </button>
             <button type="button" className="visually-hidden-focusable player-key" onClick={() => setUserPaused((old) => !old)}>
               {userPaused ? 'Seguir' : 'Pausar'}
-            </button>
-            <button type="button" className="visually-hidden-focusable player-key" onClick={() => go('next')}>
-              Siguiente
             </button>
           </div>
 
@@ -333,12 +347,14 @@ interface SlotProps {
   reducedMotion: boolean
   epoch: number
   setWaiting(waiting: boolean): void
+  /** A control inside the story was activated: the visit stops auto-advancing. */
+  onControl(): void
   onSettled(epoch: number): void
   setStepHandler: StorySlotState['setStepHandler']
   actions: StoryActions
 }
 
-const Slot = memo(function Slot({ story, theme, data, label, active, roll, playing, reducedMotion, epoch, setWaiting, onSettled, setStepHandler, actions }: SlotProps) {
+const Slot = memo(function Slot({ story, theme, data, label, active, roll, playing, reducedMotion, epoch, setWaiting, onControl, onSettled, setStepHandler, actions }: SlotProps) {
   const state = useMemo<StorySlotState>(
     () => ({ active, playing, reducedMotion, epoch, setWaiting, setSettled: () => onSettled(epoch), setStepHandler, actions }),
     [active, playing, reducedMotion, epoch, setWaiting, onSettled, setStepHandler, actions],
@@ -357,7 +373,14 @@ const Slot = memo(function Slot({ story, theme, data, label, active, roll, playi
     >
       <p className="visually-hidden">{story.describe(data)}</p>
       <StorySlotContext value={state}>
-        <div className="player-story" aria-hidden={story.interactive ? undefined : true}>
+        <div
+          className="player-story"
+          aria-hidden={story.interactive ? undefined : true}
+          // Capture, so a story that stops propagation still holds the clock.
+          onPointerDownCapture={(event) => isControl(event.target) && onControl()}
+          onKeyDownCapture={(event) => (event.key === 'Enter' || event.key === ' ') && isControl(event.target) && onControl()}
+          onClickCapture={(event) => isControl(event.target) && onControl()}
+        >
           <Component data={data} />
         </div>
       </StorySlotContext>

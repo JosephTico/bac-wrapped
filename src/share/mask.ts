@@ -1,4 +1,4 @@
-/** What an amount becomes on a poster shared with `Ocultar montos` on. */
+/** What an amount becomes on a poster shared with `Montos` off. */
 export const MASKED_COLONES = '₡ •••'
 export const MASKED_DOLLARS = '$ •••'
 

@@ -4,6 +4,7 @@ import type { StoryDefinition } from '../stories/types'
 import {
   advance,
   isCloseSwipe,
+  isVisitHeld,
   jump,
   mountedIndices,
   move,
@@ -124,6 +125,40 @@ describe('advance', () => {
     position = advance(position, 'next', 3, step)
     position = advance(position, 'next', 3, step)
     expect([position.index, shown]).toEqual([2, 2])
+  })
+})
+
+describe('isVisitHeld', () => {
+  const visit = { index: 1, epoch: 3, from: 0 }
+  // What the player stores when a control inside the story is activated.
+  const hold = visit.epoch
+
+  it('holds the visit in which a story control was activated', () => {
+    expect(isVisitHeld(hold, visit)).toBe(true)
+    expect(isVisitHeld(null, visit)).toBe(false)
+  })
+
+  it('keeps holding while the story consumes next and previous as its own steps', () => {
+    expect(isVisitHeld(hold, advance(visit, 'next', 3, () => true))).toBe(true)
+  })
+
+  it('releases on any move to another story', () => {
+    expect(isVisitHeld(hold, advance(visit, 'next', 3, null))).toBe(false)
+    expect(isVisitHeld(hold, move(visit, 'previous', 3))).toBe(false)
+    expect(isVisitHeld(hold, jump(visit, 2))).toBe(false)
+  })
+
+  it('runs again on a new visit to the same story', () => {
+    const left = move(visit, 'next', 3)
+    const back = move(left, 'previous', 3)
+    expect(back.index).toBe(visit.index)
+    expect(isVisitHeld(hold, back)).toBe(false)
+    expect(isVisitHeld(hold, jump(visit, visit.index))).toBe(false)
+  })
+
+  it('stays held on the last story, where next has nowhere to go', () => {
+    const last = { index: 2, epoch: 9, from: 1 }
+    expect(isVisitHeld(last.epoch, move(last, 'next', 3))).toBe(true)
   })
 })
 

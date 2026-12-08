@@ -71,6 +71,18 @@ export function advance(position: Position, direction: Move, count: number, step
   return step?.(direction) ? position : move(position, direction, count)
 }
 
+/**
+ * The visit a story control holds: the `epoch` of the position in which the
+ * person activated a control inside the story, or null. While it matches
+ * the current position the auto-advance clock stays stopped; every move
+ * bumps the epoch, so leaving and coming back is a fresh visit that runs.
+ */
+export type VisitHold = number | null
+
+export function isVisitHeld(hold: VisitHold, position: Position): boolean {
+  return hold === position.epoch
+}
+
 /** How a story's panel moves in the roll between two positions, if at all. */
 export type Roll = 'in-up' | 'out-up' | 'in-down' | 'out-down'
 

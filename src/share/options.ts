@@ -1,16 +1,16 @@
 import type { StoryDefinition } from '../stories/types'
 
-/** What the poster may print, as the share sheet's switches leave it. */
+/** What the poster may print. Each share sheet switch is on when the image shows that thing. */
 export interface PosterOptions {
   /**
-   * Every amount prints as `₡ •••`; bars keep their proportions. The switch
-   * is `Ocultar montos` (off by default), or `Mostrar montos` on a story
-   * with `privateAmounts`, where amounts stay hidden until it is turned on.
+   * Every amount prints as `₡ •••`; bars keep their proportions. The inverse
+   * of the `Montos` switch: false by default, true on a story with
+   * `privateAmounts` until the user turns `Montos` on.
    */
   hideAmounts: boolean
-  /** `Ocultar descripciones`: text the user typed (SINPE memos) is left out. */
+  /** Text the user typed (SINPE memos) is left out. The inverse of the `Descripciones` switch. */
   hideDescriptions: boolean
-  /** Names of people print as dots. True on a `hidesNames` story until `Mostrar nombres` is turned on. */
+  /** Names of people print as dots. The inverse of `Nombres`: true on a `hidesNames` story until it is turned on. */
   hideNames: boolean
 }
 
