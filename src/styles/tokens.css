@@ -1,1 +1,289 @@
 /* Design tokens. Owned by DESIGN.md; every colour, type and motion value used in the app is declared here. */
+
+@import './fonts.css';
+
+:root {
+  /* ── Vinyl: the fixed colours a placard can be cut from ───────── */
+  --vinyl-ink: oklch(0.24 0.06 266);
+  --vinyl-cream: oklch(0.98 0.03 96);
+  --vinyl-white: oklch(1 0 none);
+  --vinyl-fluor: oklch(0.92 0.2 118);
+  --vinyl-tomato: oklch(0.5 0.2 29);
+  --vinyl-cobalt: oklch(0.45 0.2 264);
+  --vinyl-mandarin: oklch(0.78 0.17 62);
+  --vinyl-guava: oklch(0.73 0.18 358);
+  --vinyl-jade: oklch(0.45 0.1 176);
+  --vinyl-night: oklch(0.23 0.06 272);
+  --vinyl-sun: oklch(0.9 0.17 98);
+  --vinyl-sky: oklch(0.78 0.12 232);
+  --vinyl-mint: oklch(0.87 0.1 168);
+  --vinyl-plum: oklch(0.22 0.08 342);
+  --vinyl-maroon: oklch(0.36 0.12 20);
+  --vinyl-paper: oklch(0.965 0.012 96);
+
+  /* Status, Operate surfaces only. */
+  --color-danger: oklch(0.52 0.2 27);
+  --color-success: oklch(0.5 0.13 156);
+
+  /* ── Type ─────────────────────────────────────────────────────── */
+  --font-display: 'Anybody', 'Arial Narrow', system-ui, sans-serif;
+  --font-body: 'Overpass', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'Overpass Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  /* Values for `font-stretch` on --font-display. */
+  --wdth-condensed: 50%;
+  --wdth-narrow: 75%;
+  --wdth-normal: 100%;
+  --wdth-wide: 125%;
+  --wdth-ultra: 150%;
+
+  --weight-body: 400;
+  --weight-strong: 700;
+  --weight-display: 800;
+  --weight-poster: 900;
+
+  /* UI scale: fluid between a 360px and a 1280px viewport. */
+  --text-xs: clamp(0.75rem, 0.726rem + 0.109vw, 0.8125rem);
+  --text-sm: clamp(0.875rem, 0.851rem + 0.109vw, 0.9375rem);
+  --text-base: clamp(1rem, 0.951rem + 0.217vw, 1.125rem);
+  --text-lg: clamp(1.125rem, 1.027rem + 0.435vw, 1.375rem);
+  --text-xl: clamp(1.375rem, 1.228rem + 0.652vw, 1.75rem);
+  --text-2xl: clamp(1.75rem, 1.457rem + 1.304vw, 2.5rem);
+  --text-3xl: clamp(2.25rem, 1.761rem + 2.174vw, 3.5rem);
+  --text-4xl: clamp(3rem, 2.217rem + 3.478vw, 5rem);
+  --text-mega: clamp(4rem, 2.435rem + 6.957vw, 8rem);
+
+  /*
+   * Story scale: sized from the 9:16 story frame, which must declare
+   * `container-type: size`. The same tokens then hold on a phone, in the
+   * desktop frame and on the 1080×1920 share poster.
+   */
+  --story-text-note: clamp(0.75rem, 3.4cqi, 2.5rem);
+  --story-text-body: clamp(0.9375rem, 4.4cqi, 3.25rem);
+  --story-text-lead: clamp(1.125rem, 5.6cqi, 4rem);
+  --story-text-title: clamp(1.5rem, 8cqi, 5.5rem);
+  --story-text-headline: clamp(2rem, 12cqi, 8.5rem);
+  --story-text-figure: clamp(3rem, 20cqi, 14rem);
+  --story-text-mega: clamp(4rem, 30cqi, 21rem);
+
+  --leading-tight: 0.92;
+  --leading-snug: 1.12;
+  --leading-body: 1.45;
+  --tracking-display: -0.02em;
+  --tracking-label: 0.04em;
+
+  /* ── Space ────────────────────────────────────────────────────── */
+  --space-3xs: 0.125rem;
+  --space-2xs: 0.25rem;
+  --space-xs: 0.5rem;
+  --space-sm: 0.75rem;
+  --space-md: 1rem;
+  --space-lg: clamp(1.25rem, 1.152rem + 0.435vw, 1.5rem);
+  --space-xl: clamp(1.75rem, 1.457rem + 1.304vw, 2.5rem);
+  --space-2xl: clamp(2.5rem, 1.913rem + 2.609vw, 4rem);
+  --space-3xl: clamp(3.5rem, 2.522rem + 4.348vw, 6rem);
+
+  --measure: 62ch;
+  --page-max: 68rem;
+
+  /* Story frame geometry, in container units of the frame. */
+  --story-gutter: clamp(1rem, 6cqi, 4.5rem);
+  --story-gap: clamp(0.5rem, 3cqi, 2.25rem);
+  --story-safe-top: clamp(4rem, 11cqb, 13rem);
+  --story-safe-bottom: clamp(5rem, 14cqb, 17rem);
+  --chrome-height: 3rem;
+  --tap-target: 2.75rem;
+
+  /* ── Shape ────────────────────────────────────────────────────── */
+  --radius-xs: 0.25rem;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.875rem;
+  --radius-lg: 1.5rem;
+  --radius-pill: 999px;
+  --story-radius-board: clamp(0.5rem, 3.2cqi, 2.25rem);
+  --stroke-hair: 1px;
+  --stroke-rule: 2px;
+  --stroke-route: 3px;
+
+  /* ── Motion: shared UI scale (transitions.dev) ────────────────── */
+  --duration-stagger: 40ms;
+  --duration-micro: 80ms;
+  --duration-quick: 150ms;
+  --duration-fast: 250ms;
+  --duration-medium: 350ms;
+  --duration-slow: 400ms;
+  --duration-very-slow: 500ms;
+
+  --ease-smooth-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-linear: linear;
+  --ease-bounce: cubic-bezier(0.34, 1.36, 0.64, 1);
+
+  --distance-micro: 4px;
+  --distance-small: 6px;
+  --distance-base: 8px;
+  --distance-medium: 12px;
+  --distance-large: 30px;
+
+  --scale-large: 0.96;
+  --scale-medium: 0.97;
+  --scale-small: 0.98;
+  --scale-tiny: 0.99;
+
+  --blur-small: 2px;
+  --blur-medium: 3px;
+  --blur-large: 8px;
+
+  /* ── Motion: story scale ──────────────────────────────────────── */
+  /* One placard or line arriving. */
+  --duration-beat: 600ms;
+  /* The figure or object a story exists for. */
+  --duration-reveal: 900ms;
+  /* The blind rolling from one story to the next. */
+  --duration-roll: 700ms;
+  /* A card turning over. */
+  --duration-flip: 550ms;
+  /* A count-up from zero to its figure. */
+  --duration-count: 2400ms;
+  /* A livery stripe drawing in along its path. */
+  --duration-stripe: 1100ms;
+  /* One loop of the background drift. */
+  --duration-drift: 24s;
+  /* Gap between ranked rows arriving. */
+  --stagger-row: 90ms;
+  /* Gap between fitted lines of one headline. */
+  --stagger-line: 120ms;
+
+  /* The blind: firm start, long landing. */
+  --ease-roll: cubic-bezier(0.65, 0, 0.12, 1);
+  /* A placard dropping into its holder: one small overshoot. */
+  --ease-detent: cubic-bezier(0.3, 1.32, 0.5, 1);
+  /* A reaction word landing. */
+  --ease-snap: cubic-bezier(0.2, 0.9, 0.1, 1);
+  /* Count-ups: fast first, crawling into the final figure. */
+  --ease-count: cubic-bezier(0.12, 0.8, 0.1, 1);
+
+  /* Story-scale distances, in frame units. */
+  --story-distance-line: 6cqb;
+  --story-distance-board: 14cqb;
+  --story-tilt: 3deg;
+}
+
+/* ── Themes: one placard each. A story sets `data-theme` on its frame. ── */
+
+:root,
+[data-theme='ticket'] {
+  --color-bg: var(--vinyl-paper);
+  --color-fg: var(--vinyl-ink);
+  --color-accent: var(--vinyl-cobalt);
+  --color-on-accent: var(--vinyl-cream);
+  --color-surface: var(--vinyl-white);
+  --color-on-surface: var(--vinyl-ink);
+  --color-stripe-a: var(--vinyl-fluor);
+  --color-stripe-b: var(--vinyl-tomato);
+}
+
+[data-theme='fluor'] {
+  --color-bg: var(--vinyl-fluor);
+  --color-fg: var(--vinyl-ink);
+  --color-accent: var(--vinyl-cobalt);
+  --color-on-accent: var(--vinyl-cream);
+  --color-surface: var(--vinyl-ink);
+  --color-on-surface: var(--vinyl-fluor);
+  --color-stripe-a: var(--vinyl-cobalt);
+  --color-stripe-b: var(--vinyl-white);
+}
+
+[data-theme='tomato'] {
+  --color-bg: var(--vinyl-tomato);
+  --color-fg: var(--vinyl-cream);
+  --color-accent: var(--vinyl-sun);
+  --color-on-accent: var(--vinyl-ink);
+  --color-surface: var(--vinyl-cream);
+  --color-on-surface: var(--vinyl-maroon);
+  --color-stripe-a: var(--vinyl-sun);
+  --color-stripe-b: var(--vinyl-maroon);
+}
+
+[data-theme='cobalt'] {
+  --color-bg: var(--vinyl-cobalt);
+  --color-fg: var(--vinyl-cream);
+  --color-accent: var(--vinyl-fluor);
+  --color-on-accent: var(--vinyl-ink);
+  --color-surface: var(--vinyl-cream);
+  --color-on-surface: var(--vinyl-cobalt);
+  --color-stripe-a: var(--vinyl-fluor);
+  --color-stripe-b: var(--vinyl-sky);
+}
+
+[data-theme='mandarin'] {
+  --color-bg: var(--vinyl-mandarin);
+  --color-fg: var(--vinyl-ink);
+  --color-accent: var(--vinyl-cobalt);
+  --color-on-accent: var(--vinyl-cream);
+  --color-surface: var(--vinyl-ink);
+  --color-on-surface: var(--vinyl-mandarin);
+  --color-stripe-a: var(--vinyl-ink);
+  --color-stripe-b: var(--vinyl-cream);
+}
+
+[data-theme='guava'] {
+  --color-bg: var(--vinyl-guava);
+  --color-fg: var(--vinyl-plum);
+  --color-accent: var(--vinyl-plum);
+  --color-on-accent: var(--vinyl-fluor);
+  --color-surface: var(--vinyl-cream);
+  --color-on-surface: var(--vinyl-plum);
+  --color-stripe-a: var(--vinyl-fluor);
+  --color-stripe-b: var(--vinyl-plum);
+}
+
+[data-theme='jade'] {
+  --color-bg: var(--vinyl-jade);
+  --color-fg: var(--vinyl-cream);
+  --color-accent: var(--vinyl-mandarin);
+  --color-on-accent: var(--vinyl-ink);
+  --color-surface: var(--vinyl-cream);
+  --color-on-surface: var(--vinyl-jade);
+  --color-stripe-a: var(--vinyl-mandarin);
+  --color-stripe-b: var(--vinyl-mint);
+}
+
+[data-theme='night'] {
+  --color-bg: var(--vinyl-night);
+  --color-fg: var(--vinyl-fluor);
+  --color-accent: var(--vinyl-guava);
+  --color-on-accent: var(--vinyl-night);
+  --color-surface: var(--vinyl-fluor);
+  --color-on-surface: var(--vinyl-night);
+  --color-stripe-a: var(--vinyl-guava);
+  --color-stripe-b: var(--vinyl-sky);
+}
+
+/*
+ * Derived colours. Declared on every themed element so each mix resolves
+ * against that theme's own ground and ink.
+ */
+:root,
+[data-theme] {
+  --color-muted: color-mix(in oklch, var(--color-fg) 80%, var(--color-bg));
+  --color-line: color-mix(in oklch, var(--color-fg) 22%, transparent);
+  --color-wash: color-mix(in oklch, var(--color-fg) 8%, transparent);
+  --color-accent-hover: color-mix(in oklch, var(--color-accent), var(--color-fg) 14%);
+  --color-accent-press: color-mix(in oklch, var(--color-accent), var(--color-fg) 26%);
+  /* The route line belongs to the player chrome and to nothing else. */
+  --color-route: var(--color-fg);
+  --color-route-track: color-mix(in oklch, var(--color-fg) 28%, transparent);
+  --color-focus: var(--color-fg);
+  --color-selection-bg: var(--color-fg);
+  --color-selection-fg: var(--color-bg);
+  /* The only shadow in the system: contact shadow under a lifted card. */
+  --shadow-contact: 0 0.6cqb 1.6cqb color-mix(in oklch, var(--color-fg) 30%, transparent);
+  --shadow-lift: 0 0.5rem 1.5rem color-mix(in oklch, var(--vinyl-ink) 18%, transparent);
+  color-scheme: light;
+}
+
+[data-theme='night'] {
+  color-scheme: dark;
+}

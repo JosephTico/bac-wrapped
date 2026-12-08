@@ -1,0 +1,527 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-08T19:55:09+00:00",
+  "title": "Design System: BAC Wrapped",
+  "extensions": {
+    "colorMeta": {
+      "ink": {
+        "role": "primary",
+        "displayName": "Tinta",
+        "canonical": "oklch(0.24 0.06 266)",
+        "tonalRamp": [
+          "oklch(0.15 0.027 266)",
+          "oklch(0.27 0.045 266)",
+          "oklch(0.39 0.06 266)",
+          "oklch(0.51 0.06 266)",
+          "oklch(0.63 0.06 266)",
+          "oklch(0.75 0.06 266)",
+          "oklch(0.86 0.045 266)",
+          "oklch(0.95 0.027 266)"
+        ]
+      },
+      "cream": {
+        "role": "neutral",
+        "displayName": "Crema",
+        "canonical": "oklch(0.98 0.03 96)",
+        "tonalRamp": [
+          "oklch(0.15 0.013 96)",
+          "oklch(0.27 0.022 96)",
+          "oklch(0.39 0.03 96)",
+          "oklch(0.51 0.03 96)",
+          "oklch(0.63 0.03 96)",
+          "oklch(0.75 0.03 96)",
+          "oklch(0.86 0.022 96)",
+          "oklch(0.95 0.013 96)"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Tiquete",
+        "canonical": "oklch(0.965 0.012 96)",
+        "tonalRamp": [
+          "oklch(0.15 0.005 96)",
+          "oklch(0.27 0.009 96)",
+          "oklch(0.39 0.012 96)",
+          "oklch(0.51 0.012 96)",
+          "oklch(0.63 0.012 96)",
+          "oklch(0.75 0.012 96)",
+          "oklch(0.86 0.009 96)",
+          "oklch(0.95 0.005 96)"
+        ]
+      },
+      "white": {
+        "role": "neutral",
+        "displayName": "Blanco",
+        "canonical": "oklch(1 0 none)",
+        "tonalRamp": [
+          "oklch(0.15 0.0 none)",
+          "oklch(0.27 0.0 none)",
+          "oklch(0.39 0 none)",
+          "oklch(0.51 0 none)",
+          "oklch(0.63 0 none)",
+          "oklch(0.75 0 none)",
+          "oklch(0.86 0.0 none)",
+          "oklch(0.95 0.0 none)"
+        ]
+      },
+      "fluor": {
+        "role": "primary",
+        "displayName": "Rótulo Fluor",
+        "canonical": "oklch(0.92 0.2 118)",
+        "tonalRamp": [
+          "oklch(0.15 0.09 118)",
+          "oklch(0.27 0.15 118)",
+          "oklch(0.39 0.2 118)",
+          "oklch(0.51 0.2 118)",
+          "oklch(0.63 0.2 118)",
+          "oklch(0.75 0.2 118)",
+          "oklch(0.86 0.15 118)",
+          "oklch(0.95 0.09 118)"
+        ]
+      },
+      "tomato": {
+        "role": "secondary",
+        "displayName": "Tomate",
+        "canonical": "oklch(0.5 0.2 29)",
+        "tonalRamp": [
+          "oklch(0.15 0.09 29)",
+          "oklch(0.27 0.15 29)",
+          "oklch(0.39 0.2 29)",
+          "oklch(0.51 0.2 29)",
+          "oklch(0.63 0.2 29)",
+          "oklch(0.75 0.2 29)",
+          "oklch(0.86 0.15 29)",
+          "oklch(0.95 0.09 29)"
+        ]
+      },
+      "cobalt": {
+        "role": "secondary",
+        "displayName": "Cobalto",
+        "canonical": "oklch(0.45 0.2 264)",
+        "tonalRamp": [
+          "oklch(0.15 0.09 264)",
+          "oklch(0.27 0.15 264)",
+          "oklch(0.39 0.2 264)",
+          "oklch(0.51 0.2 264)",
+          "oklch(0.63 0.2 264)",
+          "oklch(0.75 0.2 264)",
+          "oklch(0.86 0.15 264)",
+          "oklch(0.95 0.09 264)"
+        ]
+      },
+      "mandarin": {
+        "role": "secondary",
+        "displayName": "Mandarina",
+        "canonical": "oklch(0.78 0.17 62)",
+        "tonalRamp": [
+          "oklch(0.15 0.077 62)",
+          "oklch(0.27 0.128 62)",
+          "oklch(0.39 0.17 62)",
+          "oklch(0.51 0.17 62)",
+          "oklch(0.63 0.17 62)",
+          "oklch(0.75 0.17 62)",
+          "oklch(0.86 0.128 62)",
+          "oklch(0.95 0.077 62)"
+        ]
+      },
+      "guava": {
+        "role": "secondary",
+        "displayName": "Guayaba",
+        "canonical": "oklch(0.73 0.18 358)",
+        "tonalRamp": [
+          "oklch(0.15 0.081 358)",
+          "oklch(0.27 0.135 358)",
+          "oklch(0.39 0.18 358)",
+          "oklch(0.51 0.18 358)",
+          "oklch(0.63 0.18 358)",
+          "oklch(0.75 0.18 358)",
+          "oklch(0.86 0.135 358)",
+          "oklch(0.95 0.081 358)"
+        ]
+      },
+      "jade": {
+        "role": "secondary",
+        "displayName": "Jade",
+        "canonical": "oklch(0.45 0.1 176)",
+        "tonalRamp": [
+          "oklch(0.15 0.045 176)",
+          "oklch(0.27 0.075 176)",
+          "oklch(0.39 0.1 176)",
+          "oklch(0.51 0.1 176)",
+          "oklch(0.63 0.1 176)",
+          "oklch(0.75 0.1 176)",
+          "oklch(0.86 0.075 176)",
+          "oklch(0.95 0.045 176)"
+        ]
+      },
+      "night": {
+        "role": "secondary",
+        "displayName": "Último bus",
+        "canonical": "oklch(0.23 0.06 272)",
+        "tonalRamp": [
+          "oklch(0.15 0.027 272)",
+          "oklch(0.27 0.045 272)",
+          "oklch(0.39 0.06 272)",
+          "oklch(0.51 0.06 272)",
+          "oklch(0.63 0.06 272)",
+          "oklch(0.75 0.06 272)",
+          "oklch(0.86 0.045 272)",
+          "oklch(0.95 0.027 272)"
+        ]
+      },
+      "sun": {
+        "role": "tertiary",
+        "displayName": "Sol",
+        "canonical": "oklch(0.9 0.17 98)",
+        "tonalRamp": [
+          "oklch(0.15 0.077 98)",
+          "oklch(0.27 0.128 98)",
+          "oklch(0.39 0.17 98)",
+          "oklch(0.51 0.17 98)",
+          "oklch(0.63 0.17 98)",
+          "oklch(0.75 0.17 98)",
+          "oklch(0.86 0.128 98)",
+          "oklch(0.95 0.077 98)"
+        ]
+      },
+      "sky": {
+        "role": "tertiary",
+        "displayName": "Cielo",
+        "canonical": "oklch(0.78 0.12 232)",
+        "tonalRamp": [
+          "oklch(0.15 0.054 232)",
+          "oklch(0.27 0.09 232)",
+          "oklch(0.39 0.12 232)",
+          "oklch(0.51 0.12 232)",
+          "oklch(0.63 0.12 232)",
+          "oklch(0.75 0.12 232)",
+          "oklch(0.86 0.09 232)",
+          "oklch(0.95 0.054 232)"
+        ]
+      },
+      "mint": {
+        "role": "tertiary",
+        "displayName": "Menta",
+        "canonical": "oklch(0.87 0.1 168)",
+        "tonalRamp": [
+          "oklch(0.15 0.045 168)",
+          "oklch(0.27 0.075 168)",
+          "oklch(0.39 0.1 168)",
+          "oklch(0.51 0.1 168)",
+          "oklch(0.63 0.1 168)",
+          "oklch(0.75 0.1 168)",
+          "oklch(0.86 0.075 168)",
+          "oklch(0.95 0.045 168)"
+        ]
+      },
+      "plum": {
+        "role": "tertiary",
+        "displayName": "Ciruela",
+        "canonical": "oklch(0.22 0.08 342)",
+        "tonalRamp": [
+          "oklch(0.15 0.036 342)",
+          "oklch(0.27 0.06 342)",
+          "oklch(0.39 0.08 342)",
+          "oklch(0.51 0.08 342)",
+          "oklch(0.63 0.08 342)",
+          "oklch(0.75 0.08 342)",
+          "oklch(0.86 0.06 342)",
+          "oklch(0.95 0.036 342)"
+        ]
+      },
+      "maroon": {
+        "role": "tertiary",
+        "displayName": "Marrón",
+        "canonical": "oklch(0.36 0.12 20)",
+        "tonalRamp": [
+          "oklch(0.15 0.054 20)",
+          "oklch(0.27 0.09 20)",
+          "oklch(0.39 0.12 20)",
+          "oklch(0.51 0.12 20)",
+          "oklch(0.63 0.12 20)",
+          "oklch(0.75 0.12 20)",
+          "oklch(0.86 0.09 20)",
+          "oklch(0.95 0.054 20)"
+        ]
+      },
+      "danger": {
+        "role": "neutral",
+        "displayName": "Peligro",
+        "canonical": "oklch(0.52 0.2 27)",
+        "tonalRamp": [
+          "oklch(0.15 0.09 27)",
+          "oklch(0.27 0.15 27)",
+          "oklch(0.39 0.2 27)",
+          "oklch(0.51 0.2 27)",
+          "oklch(0.63 0.2 27)",
+          "oklch(0.75 0.2 27)",
+          "oklch(0.86 0.15 27)",
+          "oklch(0.95 0.09 27)"
+        ]
+      },
+      "success": {
+        "role": "neutral",
+        "displayName": "Listo",
+        "canonical": "oklch(0.5 0.13 156)",
+        "tonalRamp": [
+          "oklch(0.15 0.059 156)",
+          "oklch(0.27 0.098 156)",
+          "oklch(0.39 0.13 156)",
+          "oklch(0.51 0.13 156)",
+          "oklch(0.63 0.13 156)",
+          "oklch(0.75 0.13 156)",
+          "oklch(0.86 0.098 156)",
+          "oklch(0.95 0.059 156)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The one figure or name a story exists for. Width fitted per line."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Fitted placard lines; cover and persona."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Teaser lines, list headings, page headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Sentences in stories and the upload flow."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Dates, ranks, masked card labels, units."
+      }
+    },
+    "shadows": [
+      {
+        "name": "contact",
+        "value": "0 0.6cqb 1.6cqb color-mix(in oklch, var(--color-fg) 30%, transparent)",
+        "purpose": "Under a merchant card only while it is lifted or turning."
+      },
+      {
+        "name": "lift",
+        "value": "0 0.5rem 1.5rem color-mix(in oklch, var(--vinyl-ink) 18%, transparent)",
+        "purpose": "Drop area during drag-over; share sheet."
+      }
+    ],
+    "motion": [
+      {
+        "name": "duration-stagger",
+        "value": "40ms",
+        "purpose": "Per-item stagger in UI lists."
+      },
+      {
+        "name": "duration-micro",
+        "value": "80ms",
+        "purpose": "Press feedback."
+      },
+      {
+        "name": "duration-quick",
+        "value": "150ms",
+        "purpose": "Text swaps, closes, reduced-motion fades."
+      },
+      {
+        "name": "duration-fast",
+        "value": "250ms",
+        "purpose": "Opens, option state changes."
+      },
+      {
+        "name": "duration-medium",
+        "value": "350ms",
+        "purpose": "Panel close, toast close."
+      },
+      {
+        "name": "duration-slow",
+        "value": "400ms",
+        "purpose": "Panel open, working-phase change."
+      },
+      {
+        "name": "duration-very-slow",
+        "value": "500ms",
+        "purpose": "Emphasis moments in the upload flow."
+      },
+      {
+        "name": "duration-beat",
+        "value": "600ms",
+        "purpose": "One placard or line arriving in a story."
+      },
+      {
+        "name": "duration-reveal",
+        "value": "900ms",
+        "purpose": "The figure or object a story exists for."
+      },
+      {
+        "name": "duration-roll",
+        "value": "700ms",
+        "purpose": "The blind rolling from one story to the next."
+      },
+      {
+        "name": "duration-flip",
+        "value": "550ms",
+        "purpose": "A card turning over."
+      },
+      {
+        "name": "duration-count",
+        "value": "2400ms",
+        "purpose": "A count-up from zero to its figure."
+      },
+      {
+        "name": "duration-stripe",
+        "value": "1100ms",
+        "purpose": "A livery stripe drawing in."
+      },
+      {
+        "name": "duration-drift",
+        "value": "24s",
+        "purpose": "One loop of the background drift."
+      },
+      {
+        "name": "ease-smooth-out",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "UI opens, closes and position changes."
+      },
+      {
+        "name": "ease-roll",
+        "value": "cubic-bezier(0.65, 0, 0.12, 1)",
+        "purpose": "Story-to-story roll."
+      },
+      {
+        "name": "ease-detent",
+        "value": "cubic-bezier(0.3, 1.32, 0.5, 1)",
+        "purpose": "A placard dropping into its holder with one small overshoot."
+      },
+      {
+        "name": "ease-snap",
+        "value": "cubic-bezier(0.2, 0.9, 0.1, 1)",
+        "purpose": "A reaction word landing."
+      },
+      {
+        "name": "ease-count",
+        "value": "cubic-bezier(0.12, 0.8, 0.1, 1)",
+        "purpose": "Count-ups."
+      }
+    ],
+    "breakpoints": []
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one main action on a screen: start, share.",
+      "html": "<button class=\"ds-btn\">Armar mi Wrapped</button>",
+      "css": ".ds-btn{font:700 1rem/1 var(--font-body);background:var(--vinyl-cobalt);color:var(--vinyl-cream);border:0;border-radius:999px;height:3rem;padding:0 1.5rem;cursor:pointer}.ds-btn:focus-visible{outline:3px solid var(--vinyl-ink);outline-offset:3px}.ds-btn:active{background:color-mix(in oklch,var(--vinyl-cobalt),var(--vinyl-ink) 26%)}@media (hover:hover) and (pointer:fine){.ds-btn:hover{background:color-mix(in oklch,var(--vinyl-cobalt),var(--vinyl-ink) 14%)}}@media (prefers-reduced-motion:no-preference){.ds-btn{transition:scale 80ms cubic-bezier(0.23,1,0.32,1)}.ds-btn:active{scale:.97}}"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "Secondary actions: download, add more files.",
+      "html": "<button class=\"ds-btn-quiet\">Descargar imagen</button>",
+      "css": ".ds-btn-quiet{font:700 1rem/1 var(--font-body);background:color-mix(in oklch,var(--vinyl-ink) 8%,transparent);color:var(--vinyl-ink);border:0;border-radius:999px;height:3rem;padding:0 1.5rem;cursor:pointer}.ds-btn-quiet:focus-visible{outline:3px solid var(--vinyl-ink);outline-offset:3px}.ds-btn-quiet:active{background:color-mix(in oklch,var(--vinyl-ink) 18%,transparent)}@media (hover:hover) and (pointer:fine){.ds-btn-quiet:hover{background:color-mix(in oklch,var(--vinyl-ink) 13%,transparent)}}"
+    },
+    {
+      "name": "Placard",
+      "kind": "card",
+      "refersTo": "placard",
+      "description": "The unit of every story: one board, fitted lines.",
+      "html": "<div class=\"ds-placard\"><span class=\"ds-placard-a\">MÁS X MENOS</span><span class=\"ds-placard-b\">SÚPER</span><span class=\"ds-placard-c\">42 compras · ene–dic</span></div>",
+      "css": ".ds-placard{display:grid;gap:.15rem;inline-size:17rem;background:var(--vinyl-fluor);color:var(--vinyl-ink);border-radius:.875rem;padding:1rem 1.25rem;font-family:var(--font-display);font-weight:900;line-height:.92;letter-spacing:-.02em}.ds-placard-a{font-size:2.1rem;font-stretch:66%}.ds-placard-b{font-size:2.1rem;font-stretch:150%}.ds-placard-c{font:500 .75rem/1.2 var(--font-mono);letter-spacing:.04em;margin-block-start:.5rem}"
+    },
+    {
+      "name": "Fare Sticker",
+      "kind": "chip",
+      "refersTo": "fare-sticker",
+      "description": "One amount, rank or unit.",
+      "html": "<span class=\"ds-sticker\">₡485</span>",
+      "css": ".ds-sticker{display:inline-block;background:var(--vinyl-ink);color:var(--vinyl-fluor);border-radius:999px;padding:.25rem .75rem;font:800 1.25rem/1 var(--font-display);font-stretch:75%;font-variant-numeric:tabular-nums}"
+    },
+    {
+      "name": "Drop Area",
+      "kind": "input",
+      "refersTo": "dropzone",
+      "description": "Where statement PDFs are dropped or picked.",
+      "html": "<button class=\"ds-drop\"><strong>Soltá tus estados de cuenta</strong><span>PDF de tarjetas o de cuentas</span></button>",
+      "css": ".ds-drop{display:grid;gap:.5rem;inline-size:100%;background:var(--vinyl-white);color:var(--vinyl-ink);border:2px dashed color-mix(in oklch,var(--vinyl-ink) 22%,transparent);border-radius:1.5rem;padding:2.5rem 1.5rem;font:400 1rem/1.45 var(--font-body);cursor:pointer}.ds-drop strong{font:800 1.5rem/1.12 var(--font-display)}.ds-drop:focus-visible{outline:3px solid var(--vinyl-ink);outline-offset:3px}.ds-drop:active{border-color:var(--vinyl-cobalt)}@media (hover:hover) and (pointer:fine){.ds-drop:hover{border-color:var(--vinyl-cobalt);border-style:solid}}"
+    },
+    {
+      "name": "Route Line",
+      "kind": "nav",
+      "refersTo": "route-line",
+      "description": "Player progress: one stop per story.",
+      "html": "<div class=\"ds-route\"><i class=\"ds-done\"></i><i class=\"ds-done\"></i><i class=\"ds-now\"></i><i></i><i></i><i></i></div>",
+      "css": ".ds-route{display:flex;gap:3px;inline-size:16rem;color:var(--vinyl-ink)}.ds-route i{position:relative;flex:1;block-size:3px;border-radius:999px;background:color-mix(in oklch,currentColor 28%,transparent)}.ds-route .ds-done{background:currentColor}.ds-route .ds-now::after{content:\"\";position:absolute;inset-block:0;inset-inline-start:0;inline-size:55%;border-radius:inherit;background:currentColor}"
+    }
+  ],
+  "narrative": {
+    "northStar": "El rótulo de bus",
+    "overview": "Every Costa Rican reads a bus before it stops: a stack of bright boards behind the windshield, each one a single colour with the names of the stops cut from vinyl and stretched to fill the board edge to edge. A year of money is told the same way. The year is a route, each story is a stop, and each fact arrives as a placard: one drenched colour, one message, letters fitted to the full width of the board. Around the placards runs the livery, the painted stripes of the bus itself, which carry the motion.\n\nThe system is daylight, flat and loud. Colour is the surface, not an accent on it. There is no gradient, no blur, no glow and no texture: vinyl on a board is flat, and the life comes from width, weight, scale and movement. The type does what sign cutters do, squeezing a long name narrow and pulling a short word wide so both end at the same edge. The stories are the full expression of this world; the upload flow is the same world at rest, a pale ticket with one accent, built for getting a task done.\n\nIt is not Spotify Wrapped's dark ground with prismatic blurred arcs, not YouTube Recap's toys, stationery and speech bubbles, and not BAC's red identity. It is not a neobrutalist page either: no black outlines, no hard offset shadows, no boxes inside boxes.",
+    "keyCharacteristics": [
+      "One drenched board colour per story, chosen from eight themes.",
+      "Headlines set in Anybody with each line's width axis fitted to the board, 50 to 150.",
+      "Livery stripes at the edges carry motion; the centre stays clear for type.",
+      "Stories change like a destination blind: the whole panel rolls upward.",
+      "The route line with its stops is the player's progress and nothing else.",
+      "Flat. One contact shadow exists, under a card while it turns."
+    ],
+    "rules": [
+      {
+        "name": "The One Board Rule",
+        "body": "A story has one ground colour from edge to edge. A second board colour may appear only as a placard, a chip or a stripe sitting on it, never as a second region of ground.",
+        "section": "colors"
+      },
+      {
+        "name": "The Cut Vinyl Rule",
+        "body": "Every colour is flat. No gradients, no transparency over imagery, no glow. A tint is made with `color-mix()` against the board, so it stays in the board's light.",
+        "section": "colors"
+      },
+      {
+        "name": "The Neighbour Rule",
+        "body": "Two consecutive stories never share a theme.",
+        "section": "colors"
+      },
+      {
+        "name": "The Fitted Line Rule",
+        "body": "A display or headline block is a stack of lines that all span the same inline size. Each line gets its own `font-stretch` between 50% and 150% so it reaches the edge; the font size of the block is shared. If a line cannot fit at 50%, it wraps to a new fitted line; it never shrinks below the block's size and never overflows.",
+        "section": "typography"
+      },
+      {
+        "name": "The Sentence Case Rule",
+        "body": "Placard names of merchants, cities and months may be all caps. Sentences are sentence case. Nothing is letter-spaced wider than 0.04em.",
+        "section": "typography"
+      },
+      {
+        "name": "The Figures Rule",
+        "body": "Money and counts use tabular figures. A count-up never changes its width while it runs.",
+        "section": "typography"
+      },
+      {
+        "name": "The No Resting Shadow Rule",
+        "body": "Nothing casts a shadow at rest.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** give each story one board colour edge to edge and pick it from the eight themes.",
+      "**Do** fit every display line to the block's width with `font-stretch` between 50% and 150%.",
+      "**Do** keep livery stripes in the outer third so the centre stays clear for type.",
+      "**Do** write colours as `oklch()` tokens and derive tints with `color-mix(in oklch, …)`.",
+      "**Do** size everything inside a story with the `--story-*` tokens so the share poster is the same composition.",
+      "**Do** label \"no oficial\" wherever the product name appears on a share image."
+    ],
+    "donts": [
+      "**Don't** use gradients, blur, glow, glass or grain.",
+      "**Don't** use black outlines or hard offset shadows; this is not a neobrutalist system.",
+      "**Don't** use BAC's logo, its red-and-white identity or any bank trade dress.",
+      "**Don't** put the dark `night` theme on more than two stories in a run.",
+      "**Don't** put a small label above a heading. The heading says it.",
+      "**Don't** use emoji or Unicode symbols as icons; icons are authored SVG at one 2px stroke.",
+      "**Don't** request a remote font."
+    ]
+  }
+}

@@ -1,0 +1,33 @@
+/*
+ * Self-hosted variable fonts. Each file is a Latin subset (Spanish, ₡, $, €)
+ * of the upstream variable TTF; licences sit next to the files in /fonts.
+ * No remote font is ever requested.
+ */
+
+/* Anybody: display. Width 50–150 lets a line be fitted to the width of its board. */
+@font-face {
+  font-family: 'Anybody';
+  src: url('/fonts/Anybody-VF.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 50% 150%;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Overpass: body and UI. Drawn from highway signage lettering. */
+@font-face {
+  font-family: 'Overpass';
+  src: url('/fonts/Overpass-VF.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Overpass Mono: dates, masked card labels, counts in columns. */
+@font-face {
+  font-family: 'Overpass Mono';
+  src: url('/fonts/OverpassMono-VF.woff2') format('woff2');
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
+}

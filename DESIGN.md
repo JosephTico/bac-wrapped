@@ -1,0 +1,288 @@
+---
+name: BAC Wrapped
+description: Un año de plata contado como una ruta de bus, rótulo por rótulo. No oficial.
+colors:
+  ink: "oklch(0.24 0.06 266)"
+  cream: "oklch(0.98 0.03 96)"
+  paper: "oklch(0.965 0.012 96)"
+  white: "oklch(1 0 none)"
+  fluor: "oklch(0.92 0.2 118)"
+  tomato: "oklch(0.5 0.2 29)"
+  cobalt: "oklch(0.45 0.2 264)"
+  mandarin: "oklch(0.78 0.17 62)"
+  guava: "oklch(0.73 0.18 358)"
+  jade: "oklch(0.45 0.1 176)"
+  night: "oklch(0.23 0.06 272)"
+  sun: "oklch(0.9 0.17 98)"
+  sky: "oklch(0.78 0.12 232)"
+  mint: "oklch(0.87 0.1 168)"
+  plum: "oklch(0.22 0.08 342)"
+  maroon: "oklch(0.36 0.12 20)"
+  danger: "oklch(0.52 0.2 27)"
+  success: "oklch(0.5 0.13 156)"
+typography:
+  display:
+    fontFamily: "Anybody, 'Arial Narrow', system-ui, sans-serif"
+    fontSize: "clamp(3rem, 20cqi, 14rem)"
+    fontWeight: 900
+    lineHeight: 0.92
+    letterSpacing: "-0.02em"
+    fontVariation: "'wdth' 50..150, fitted per line"
+  headline:
+    fontFamily: "Anybody, 'Arial Narrow', system-ui, sans-serif"
+    fontSize: "clamp(2rem, 12cqi, 8.5rem)"
+    fontWeight: 800
+    lineHeight: 0.92
+    letterSpacing: "-0.02em"
+  title:
+    fontFamily: "Anybody, 'Arial Narrow', system-ui, sans-serif"
+    fontSize: "clamp(1.5rem, 8cqi, 5.5rem)"
+    fontWeight: 800
+    lineHeight: 1.12
+    letterSpacing: "-0.01em"
+  body:
+    fontFamily: "Overpass, system-ui, sans-serif"
+    fontSize: "clamp(1rem, 0.951rem + 0.217vw, 1.125rem)"
+    fontWeight: 400
+    lineHeight: 1.45
+    letterSpacing: "0em"
+  label:
+    fontFamily: "'Overpass Mono', ui-monospace, monospace"
+    fontSize: "clamp(0.75rem, 0.726rem + 0.109vw, 0.8125rem)"
+    fontWeight: 500
+    lineHeight: 1.2
+    letterSpacing: "0.04em"
+    fontFeature: "'tnum' 1, 'zero' 1"
+rounded:
+  xs: "0.25rem"
+  sm: "0.5rem"
+  md: "0.875rem"
+  lg: "1.5rem"
+  pill: "999px"
+spacing:
+  3xs: "0.125rem"
+  2xs: "0.25rem"
+  xs: "0.5rem"
+  sm: "0.75rem"
+  md: "1rem"
+  lg: "clamp(1.25rem, 1.152rem + 0.435vw, 1.5rem)"
+  xl: "clamp(1.75rem, 1.457rem + 1.304vw, 2.5rem)"
+  2xl: "clamp(2.5rem, 1.913rem + 2.609vw, 4rem)"
+  3xl: "clamp(3.5rem, 2.522rem + 4.348vw, 6rem)"
+components:
+  button-primary:
+    backgroundColor: "{colors.cobalt}"
+    textColor: "{colors.cream}"
+    rounded: "{rounded.pill}"
+    padding: "0.875rem 1.5rem"
+    height: "3rem"
+  button-primary-hover:
+    backgroundColor: "oklch(0.42 0.18 264)"
+  button-quiet:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.pill}"
+    padding: "0.875rem 1.5rem"
+    height: "3rem"
+  placard:
+    backgroundColor: "{colors.fluor}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.md}"
+    padding: "1rem 1.25rem"
+  fare-sticker:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.fluor}"
+    rounded: "{rounded.pill}"
+    padding: "0.25rem 0.75rem"
+  dropzone:
+    backgroundColor: "{colors.white}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.lg}"
+    padding: "2.5rem 1.5rem"
+---
+
+# Design System: BAC Wrapped
+
+## Overview
+
+**Creative North Star: "El rótulo de bus"**
+
+Every Costa Rican reads a bus before it stops: a stack of bright boards behind the windshield, each one a single colour with the names of the stops cut from vinyl and stretched to fill the board edge to edge. A year of money is told the same way. The year is a route, each story is a stop, and each fact arrives as a placard: one drenched colour, one message, letters fitted to the full width of the board. Around the placards runs the livery, the painted stripes of the bus itself, which carry the motion.
+
+The system is daylight, flat and loud. Colour is the surface, not an accent on it. There is no gradient, no blur, no glow and no texture: vinyl on a board is flat, and the life comes from width, weight, scale and movement. The type does what sign cutters do, squeezing a long name narrow and pulling a short word wide so both end at the same edge. The stories are the full expression of this world; the upload flow is the same world at rest, a pale ticket with one accent, built for getting a task done.
+
+It is not Spotify Wrapped's dark ground with prismatic blurred arcs, not YouTube Recap's toys, stationery and speech bubbles, and not BAC's red identity. It is not a neobrutalist page either: no black outlines, no hard offset shadows, no boxes inside boxes.
+
+**Key Characteristics:**
+- One drenched board colour per story, chosen from eight themes.
+- Headlines set in Anybody with each line's width axis fitted to the board, 50 to 150.
+- Livery stripes at the edges carry motion; the centre stays clear for type.
+- Stories change like a destination blind: the whole panel rolls upward.
+- The route line with its stops is the player's progress and nothing else.
+- Flat. One contact shadow exists, under a card while it turns.
+
+## Colors
+
+Sixteen cuts of vinyl. A theme picks one as the board, one as the ink, one accent and two livery stripes.
+
+### Primary
+- **Rótulo Fluor** (`fluor`): the hi-vis yellow-green of the classic placard. Ground of the cover and summary, and the ink of the night theme. It is the colour the product is remembered by.
+- **Tinta** (`ink`): a navy so deep it reads as black next to fluor, but never pure black. Text on every light board, and the ground of dark chips.
+
+### Secondary
+- **Tomate** (`tomato`), **Cobalto** (`cobalt`), **Mandarina** (`mandarin`), **Guayaba** (`guava`), **Jade** (`jade`): the other boards. Each owns whole stories as a ground. Cobalt is also the accent of the ticket theme, so it is the colour of the primary button in the upload flow.
+- **Último bus** (`night`): the one dark board, kept for night-time and after-hours stories.
+
+### Tertiary
+- **Sol** (`sun`), **Cielo** (`sky`), **Menta** (`mint`), **Ciruela** (`plum`), **Marrón** (`maroon`): stripe and second-ink colours. They never become a ground.
+
+### Neutral
+- **Tiquete** (`paper`): the warm pale ground of the upload flow and working states.
+- **Crema** (`cream`): text on dark and saturated boards. Used in place of white so type sits in the same light as the board.
+- **Blanco** (`white`): surfaces on the ticket theme and one livery stripe on fluor. Never text.
+- **Peligro** (`danger`) and **Listo** (`success`): status in the upload flow only, always with a label or icon.
+
+### Themes
+
+Set with `data-theme` on the story frame. Each defines `--color-bg`, `--color-fg`, `--color-accent`, `--color-on-accent`, `--color-surface`, `--color-on-surface`, `--color-stripe-a`, `--color-stripe-b`; muted text, hairlines and hover states are derived with `color-mix(in oklch, …)`.
+
+| Theme | Board | Ink | Accent | Stripes | fg/bg contrast |
+|---|---|---|---|---|---|
+| `ticket` | paper | ink | cobalt | fluor, tomato | 15.0 |
+| `fluor` | fluor | ink | cobalt | cobalt, white | 13.5 |
+| `tomato` | tomato | cream | sun | sun, maroon | 6.0 |
+| `cobalt` | cobalt | cream | fluor | fluor, sky | 7.4 |
+| `mandarin` | mandarin | ink | cobalt | ink, cream | 7.8 |
+| `guava` | guava | plum | plum | fluor, plum | 6.8 |
+| `jade` | jade | cream | mandarin | mandarin, mint | 6.5 |
+| `night` | night | fluor | guava | guava, sky | 13.9 |
+
+Contrast figures were computed from the token values, not measured on a render.
+
+### Named Rules
+**The One Board Rule.** A story has one ground colour from edge to edge. A second board colour may appear only as a placard, a chip or a stripe sitting on it, never as a second region of ground.
+
+**The Cut Vinyl Rule.** Every colour is flat. No gradients, no transparency over imagery, no glow. A tint is made with `color-mix()` against the board, so it stays in the board's light.
+
+**The Neighbour Rule.** Two consecutive stories never share a theme.
+
+## Typography
+
+**Display Font:** Anybody (with Arial Narrow, system-ui)
+**Body Font:** Overpass (with system-ui)
+**Label/Mono Font:** Overpass Mono (with ui-monospace)
+
+**Character:** Anybody is a sign cutter's face: one design that runs from half width to one and a half, so a stack of lines can all end at the same edge. Overpass comes from highway signage lettering and stays plain and legible at small sizes on saturated grounds. Overpass Mono sets what is data: dates, masked card labels and counts in a column.
+
+### Licences
+
+All three are self-hosted from `public/fonts/` as Latin-subset variable WOFF2. The licence text ships beside each file.
+
+| Family | File | Axes | Source | Licence |
+|---|---|---|---|---|
+| Anybody | `Anybody-VF.woff2` | `wdth` 50–150, `wght` 100–900 | Etcetera Type Co, github.com/Etcetera-Type-Co/Anybody | SIL Open Font License 1.1 (`Anybody-OFL.txt`) |
+| Overpass | `Overpass-VF.woff2` | `wght` 100–900 | Red Hat, github.com/RedHatOfficial/Overpass | SIL Open Font License 1.1 (`Overpass-OFL.txt`) |
+| Overpass Mono | `OverpassMono-VF.woff2` | `wght` 300–700 | Red Hat, github.com/RedHatOfficial/Overpass | SIL Open Font License 1.1 (`OverpassMono-OFL.txt`) |
+
+Subset: Basic Latin, Latin-1, `ı Œ œ`, dashes, curly quotes, `• … ‰ ‹ ›`, `₡ € ™ −`, and `← ↑ → ↓` (arrows exist in Overpass only; Anybody has none). Anybody has no italic in this build.
+
+### Hierarchy
+- **Display** (900, `--story-text-figure` to `--story-text-mega`, 0.92): the one figure or name a story exists for. Width fitted.
+- **Headline** (800, `--story-text-headline`, 0.92): fitted placard lines; the cover and the persona.
+- **Title** (800, `--story-text-title` in stories, `--text-2xl` to `--text-3xl` in the upload flow, 1.12): teaser lines, list headings, page headings.
+- **Body** (400 and 700, `--story-text-body` and `--story-text-lead` in stories, `--text-base` elsewhere, 1.45): sentences. Measure capped at 62ch outside stories.
+- **Label** (Overpass Mono 500, `--story-text-note` or `--text-xs`, tracking 0.04em, tabular figures with slashed zero): dates, ranks, masked labels, units.
+
+### Named Rules
+**The Fitted Line Rule.** A display or headline block is a stack of lines that all span the same inline size. Each line gets its own `font-stretch` between 50% and 150% so it reaches the edge; the font size of the block is shared. If a line cannot fit at 50%, it wraps to a new fitted line; it never shrinks below the block's size and never overflows.
+
+**The Sentence Case Rule.** Placard names of merchants, cities and months may be all caps. Sentences are sentence case. Nothing is letter-spaced wider than 0.04em.
+
+**The Figures Rule.** Money and counts use tabular figures. A count-up never changes its width while it runs.
+
+## Layout
+
+Two layouts share one token file.
+
+**Stories** are a 9:16 frame that declares `container-type: size`. Everything inside is sized in container units through the `--story-*` tokens, so a phone, the centred desktop frame and the 1080×1920 poster are the same composition at different scales. The frame has a gutter of 6cqi, a top safe band of 11cqb for the route line and controls and a bottom safe band of 14cqb for the share bar. Content hangs from the left gutter: fitted blocks are flush left and span to the right gutter. Centred composition is the exception, used for the count-up and the persona. On viewports wider than the frame the page ground takes the story's board colour and the frame sits centred with nothing else beside it.
+
+**The upload flow** is a single column, at most 68rem wide with a text measure of 62ch, on the UI scale (`--text-*`, `--space-*`). It is one screen: heading, drop area, file list, consent choice, start button, in that reading order, with no cards around the groups. Spacing separates them: `--space-2xl` between groups, `--space-sm` inside.
+
+Breakpoints are not used. Fluid `clamp()` tokens and container units cover every width.
+
+## Elevation & Depth
+
+Flat. Depth is stacking order and overlap: a placard that sits in front covers the one behind, the way boards overlap in a windshield. The board in front is the newest and carries the strongest contrast; boards behind it lose contrast by mixing toward the ground.
+
+### Shadow Vocabulary
+- **Contact** (`--shadow-contact`): under a merchant card only while it is lifted or turning.
+- **Lift** (`--shadow-lift`): under the drop area while a file is dragged over it, and under the share sheet.
+
+### Named Rules
+**The No Resting Shadow Rule.** Nothing casts a shadow at rest.
+
+## Shapes
+
+Boards are rectangles with a small soft corner (`--story-radius-board`, about 12px on a phone); they are never circles or blobs. Controls are pills. Stickers, the only round shape, are small filled circles or pills that carry one figure or unit. Two small holes near the top corners mark a placard that can be turned over. Livery stripes are the only curves: bands of constant width that run in parallel, two or three together, along a straight diagonal or one long arc, entering and leaving through the frame edge. Lines are 1px hairlines, 2px rules and a 3px route line; there are no outlines around boards.
+
+## Components
+
+### Buttons
+Plain, large and obvious.
+- **Shape:** pill, 3rem tall, Overpass 700 at `--text-base`.
+- **Primary:** `--color-accent` ground with `--color-on-accent` text. One per screen.
+- **Quiet:** `--color-wash` ground with `--color-fg` text.
+- **Hover / Focus / Press:** hover mixes the accent 14% toward the ink, only on fine pointers; press mixes 26% and scales to 0.97 in 80ms; focus is a 3px outline in `--color-focus` offset 3px. Disabled drops to 45% opacity and keeps its label.
+
+### Placard
+The unit of every story.
+- **Shape:** rectangle, `--story-radius-board`, padding 4cqi.
+- **Colour:** `--color-surface` with `--color-on-surface`, or any vinyl board colour with its paired ink when several placards are ranked together.
+- **Type:** fitted Anybody lines, optionally one label line in Overpass Mono.
+- **Motion:** drops into place from above over `--duration-beat` with `--ease-detent`; ranked placards arrive `--stagger-row` apart.
+
+### Fare sticker
+A pill or circle, ink on board or board on ink, holding one amount, rank or unit in Anybody 800. Never holds a sentence.
+
+### Route line
+The player's progress. A 3px line across the top with one stop per story: passed stops are solid, the current leg fills as the story plays, later stops are `--color-route-track`. It takes its colour from the story's ink and is never used as decoration inside a story.
+
+### Livery
+The background art. Two or three parallel bands in `--color-stripe-a` and `--color-stripe-b`, drawn as SVG strokes, kept to the outer third of the frame. They draw in along their path over `--duration-stripe` and then drift along it on a `--duration-drift` loop.
+
+### Drop area
+A white surface with a 2px dashed `--color-line` border and `--radius-lg`. Dragging a file over it makes the border solid in `--color-accent` and adds the lift shadow. It is also a button that opens the file picker.
+
+### File row
+One line per PDF: name, what it was read as (tarjetas or cuentas, with the month), and a remove button. An unreadable file shows the reason in `--color-danger` with an icon, in place of the description.
+
+### Choice
+The AI consent is two full-width radio rows with a 2px `--color-line` border; the selected one takes a 2px `--color-accent` border and a filled radio mark. No toggle.
+
+### Motion grammar
+- **Roll:** stories change by the whole panel travelling upward, `--duration-roll` with `--ease-roll`, incoming panel attached below.
+- **Drop:** placards and fitted lines arrive from above with one small overshoot (`--ease-detent`).
+- **Stretch:** a fitted line animates its width axis from 50% to its fitted value as it lands.
+- **Count:** figures count with `--ease-count`; reaction words land with `--ease-snap`.
+- **Turn:** cards rotate on their vertical axis in `--duration-flip`.
+- **Drift:** livery moves slowly and continuously; it is the only motion after a story settles.
+- With `prefers-reduced-motion`, every story shows its settled composition, changes are 150ms fades, counts show the final figure, livery is still.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** give each story one board colour edge to edge and pick it from the eight themes.
+- **Do** fit every display line to the block's width with `font-stretch` between 50% and 150%.
+- **Do** keep livery stripes in the outer third so the centre stays clear for type.
+- **Do** write colours as `oklch()` tokens and derive tints with `color-mix(in oklch, …)`.
+- **Do** size everything inside a story with the `--story-*` tokens so the share poster is the same composition.
+- **Do** label "no oficial" wherever the product name appears on a share image.
+
+### Don't:
+- **Don't** use gradients, blur, glow, glass or grain.
+- **Don't** use black outlines or hard offset shadows; this is not a neobrutalist system.
+- **Don't** use BAC's logo, its red-and-white identity or any bank trade dress.
+- **Don't** put the dark `night` theme on more than two stories in a run.
+- **Don't** put a small label above a heading. The heading says it.
+- **Don't** use emoji or Unicode symbols as icons; icons are authored SVG at one 2px stroke.
+- **Don't** request a remote font.
