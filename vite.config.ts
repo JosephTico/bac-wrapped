@@ -47,6 +47,8 @@ function localDemoStatements(): Plugin {
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), localDemoStatements()],
+  // `/api/*` is served by the Worker; `pnpm dev:worker` runs it on 8787.
+  server: { proxy: { '/api': 'http://127.0.0.1:8787' } },
   test: {
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
   },

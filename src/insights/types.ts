@@ -1,6 +1,10 @@
 /**
- * Shared contract between the insights engine and the stories.
+ * Shared contract between the insights engine, the AI layer and the stories.
  * `buildWrapped()` produces one `WrappedData`; every story renders from it.
+ *
+ * Every number is computed locally from the statements. The AI layer only
+ * names and classifies merchants (`MerchantInfo`) and writes copy
+ * (`Narrative`); it never supplies a figure.
  *
  * A section is `null` when the loaded statements cannot support it (for
  * example `sinpe` with only credit card statements). Stories check for null
@@ -8,6 +12,7 @@
  */
 
 import type { CardBrand, Currency } from '../domain/types'
+import type { StoryId } from '../stories/ids'
 
 export interface Money {
   amount: number
@@ -22,24 +27,70 @@ export interface DualMoney {
   totalCrc: number
 }
 
-export type CategoryId =
-  | 'delivery'
-  | 'restaurants'
-  | 'groceries'
-  | 'transport'
-  | 'fuel'
-  | 'travel'
-  | 'streaming'
-  | 'software'
-  | 'shopping'
-  | 'health'
-  | 'entertainment'
-  | 'utilities'
-  | 'education'
-  | 'other'
+export const CATEGORY_IDS = [
+  /** Sit-down and fast food. */
+  'restaurants',
+  /** Bars, clubs, liquor stores, festivals' bars. */
+  'bars',
+  /** Coffee shops, bakeries, ice cream. */
+  'cafes',
+  /** Uber Eats, DiDi Food, Rappi. */
+  'delivery',
+  /** Supermarkets and wholesale clubs. */
+  'groceries',
+  /** Convenience stores and minisupers. */
+  'convenience',
+  /** Ride hailing, buses, trains, tolls, parking. */
+  'transport',
+  'fuel',
+  /** Airlines, hotels, travel agencies, car rental. */
+  'travel',
+  /** Video, music, app stores and other consumer subscriptions. */
+  'streaming',
+  /** Developer tools, AI, hosting, domains, SaaS. */
+  'software',
+  /** Clothing, electronics, marketplaces, department stores. */
+  'shopping',
+  /** Hardware stores, furniture, home improvement. */
+  'home',
+  /** Pharmacies, clinics, insurance, labs. */
+  'health',
+  /** Gyms, sports clubs, sporting goods. */
+  'fitness',
+  /** Concerts, cinema, games, events. */
+  'entertainment',
+  /** Electricity, water, internet, mobile plans, municipal bills. */
+  'utilities',
+  'education',
+  'pets',
+  'other',
+] as const
+
+export type CategoryId = (typeof CATEGORY_IDS)[number]
 
 /** 0 = Monday … 6 = Sunday. */
 export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6
+
+/**
+ * What the AI layer knows about one merchant. The local dictionary produces
+ * the same shape as a fallback, so the engine never branches on the source.
+ */
+export interface MerchantInfo {
+  /** The key the merchant was asked about: `MerchantQuery.key`. */
+  key: string
+  /** Brand as people say it: `Más x Menos`, `Uber`, `La Concha de la Lora`. */
+  name: string
+  category: CategoryId
+  /** True for purchases made on the internet or billed remotely (subscriptions, marketplaces). */
+  online: boolean
+  /**
+   * ISO 3166-1 alpha-2 country where the cardholder physically was, or null
+   * when `online` is true or the place cannot be told.
+   */
+  country: string | null
+  /** City where the cardholder physically was, in Spanish, or null. */
+  city: string | null
+}
 
 export interface Coverage {
   /** First and last transaction dates read, ISO `YYYY-MM-DD`. */
@@ -59,6 +110,8 @@ export interface Totals {
   activeDays: number
   /** Card purchases, counted. */
   purchases: number
+  /** Distinct merchants with at least one card purchase. */
+  merchants: number
   /** Card purchases minus refunds, plus the taxes billed next to them. */
   spent: DualMoney
   /** `spent.totalCrc` divided by the days between `coverage.from` and `coverage.to`. */
@@ -70,9 +123,9 @@ export interface Totals {
 export interface MerchantStat {
   /** Normalised key, stable across spelling variants of the same merchant. */
   key: string
-  /** Display name: `Rappi`, `Auto Mercado`, `Anthropic`. */
   name: string
   category: CategoryId
+  online: boolean
   count: number
   total: DualMoney
   /** Fraction of `totals.spent.totalCrc`, 0–1. */
@@ -87,9 +140,16 @@ export interface MerchantStat {
   monthsActive: number
 }
 
+export interface MerchantsInsight {
+  /** Top 10 by `total.totalCrc`. */
+  bySpend: MerchantStat[]
+  /** Top 5 by `count`. */
+  byVisits: MerchantStat[]
+}
+
 export interface CategoryStat {
   id: CategoryId
-  /** Spanish label: `Delivery`, `Súper`, `Suscripciones`. */
+  /** Spanish label: `Bares y fiesta`, `Súper`, `Delivery`. */
   label: string
   count: number
   total: DualMoney
@@ -125,6 +185,11 @@ export interface WeekdayInsight {
   busiest: Weekday
   /** Fraction of purchases made on Saturday or Sunday, 0–1. */
   weekendShare: number
+  /**
+   * Mean daily card spend in the three days after a payroll credit divided by
+   * the mean on every other day. Null without payroll credits or card purchases.
+   */
+  paydayMultiplier: number | null
 }
 
 export interface PurchaseHighlight {
@@ -132,8 +197,8 @@ export interface PurchaseHighlight {
   category: CategoryId
   date: string
   money: Money
-  /** Credit card `Lugar` as printed, when present. */
-  place?: string
+  /** City from the merchant info, when known. */
+  city?: string
 }
 
 export interface ExtremesInsight {
@@ -141,6 +206,18 @@ export interface ExtremesInsight {
   smallest: PurchaseHighlight
   /** The calendar day with the highest card spend. */
   busiestDay: { date: string; count: number; spentCrc: number }
+  /** Longest run of consecutive days with at least one card purchase. */
+  spendingStreak: { days: number; from: string; to: string }
+  /** Longest run of consecutive days with no card purchase, inside the coverage. */
+  quietStreak: { days: number; from: string; to: string }
+}
+
+/** The single date with the highest spend across `restaurants` and `bars`. */
+export interface BigNightInsight {
+  date: string
+  spentCrc: number
+  /** Display names in statement order, de-duplicated. At least two. */
+  places: string[]
 }
 
 export interface Subscription {
@@ -162,11 +239,10 @@ export interface SubscriptionsInsight {
 }
 
 export interface TravelInsight {
-  /** Places outside Costa Rica where a card was used in person or billed. */
-  places: { name: string; count: number; total: DualMoney; first: string }[]
-  /** Card purchases charged in USD, counted, and their share of all purchases (0–1). */
-  usdPurchases: number
-  usdShare: number
+  /** Places outside Costa Rica where a card was used in person, by first visit. */
+  places: { city: string | null; country: string; count: number; total: DualMoney; first: string }[]
+  /** Distinct countries in `places`. */
+  countries: number
 }
 
 export interface SinpeInsight {
@@ -220,19 +296,7 @@ export interface CardStat {
   topMerchant: string | null
 }
 
-export type PersonaId =
-  | 'delivery'
-  | 'foodie'
-  | 'groceries'
-  | 'subscriber'
-  | 'traveller'
-  | 'sinpe'
-  | 'shopper'
-  | 'commuter'
-  | 'balanced'
-
 export interface Persona {
-  id: PersonaId
   /** Short label for the reveal: `Team delivery`. */
   title: string
   /** One sentence built from the user's own numbers that justifies the label. */
@@ -247,6 +311,24 @@ export interface Quiz {
   correctIndex: 0 | 1 | 2
 }
 
+/**
+ * Copy written by the AI layer from a digest of `WrappedData`. Spanish with
+ * Costa Rican voseo. Stories fall back to their built-in copy for anything
+ * missing, and the app discards any line that cites a number absent from the
+ * digest.
+ */
+export interface Narrative {
+  persona: Persona
+  /** One teaser line per story, shown before that story's reveal. */
+  teasers: Partial<Record<StoryId, string>>
+  /** A nickname for each month with purchases, keyed `YYYY-MM`: `La era Concierto`. */
+  eras: Record<string, string>
+  /** Three to five things a friend would tease the user about. */
+  observations: string[]
+  /** A playful prediction for next year. */
+  forecast: string
+}
+
 export interface WrappedData {
   /** Calendar year that holds most of the transactions. */
   year: number
@@ -258,14 +340,17 @@ export interface WrappedData {
   totals: Totals
 
   /** Sections below need credit card statements. Null without card purchases. */
-  topMerchants: MerchantStat[] | null
+  merchants: MerchantsInsight | null
+  /** Every category with at least one purchase, highest spend first. */
   categories: CategoryStat[] | null
   months: MonthsInsight | null
   weekdays: WeekdayInsight | null
   extremes: ExtremesInsight | null
+  /** Null without a date holding two or more restaurant or bar purchases. */
+  bigNight: BigNightInsight | null
   /** Null when fewer than two subscriptions were detected. */
   subscriptions: SubscriptionsInsight | null
-  /** Null when no purchase happened outside Costa Rica. */
+  /** Null when no card was used in person outside Costa Rica. */
   travel: TravelInsight | null
   /** Null with fewer than two cards with purchases. */
   cards: CardStat[] | null
@@ -278,5 +363,8 @@ export interface WrappedData {
   /** Null when interest, fees and earned interest are all zero. */
   bankCosts: BankCostsInsight | null
 
+  /** Built locally from the numbers. `narrative.persona` replaces it when present. */
   persona: Persona
+  /** Null when the user chose to run without AI, or the AI call failed. */
+  narrative: Narrative | null
 }
