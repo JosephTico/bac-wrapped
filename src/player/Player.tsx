@@ -47,7 +47,7 @@ export interface PlayerProps {
   stories?: readonly StoryDefinition[]
   /** Back to the upload page; the Wrapped stays in memory. */
   onClose(): void
-  /** The summary's `Empezar con otros PDF`. */
+  /** The summary's `Empezar de cero`. */
   onStartOver(): void
 }
 
