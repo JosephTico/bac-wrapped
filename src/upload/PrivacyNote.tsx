@@ -23,7 +23,7 @@ export function PrivacyNote({ on, onChange }: PrivacyNoteProps) {
           <p className="privacy-line">
             <SendIcon />
             <span>
-              Para personalizar tu historia con IA se envían solo comercios, totales y notas de SINPE.{' '}
+              Para personalizar tu historia con IA se envían solo nombres de comercios, totales y notas de SINPE.{' '}
               <button type="button" className="privacy-toggle" onClick={() => onChange(false)}>
                 No personalizar
               </button>
