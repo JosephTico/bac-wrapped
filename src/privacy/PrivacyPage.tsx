@@ -221,8 +221,7 @@ export function PrivacyPage({ arrived }: PrivacyPageProps) {
             <li>Cloudflare aloja el sitio y ejecuta el código de nuestro servidor.</li>
             <li>OpenRouter recibe los datos que enviamos para personalizar y los reenvía a un proveedor de modelos de IA.</li>
             <li>
-              El proveedor del modelo responde la solicitud. Hoy el proveedor es Google, OpenAI o una empresa que aloja modelos de
-              DeepSeek.
+              El proveedor del modelo de IA responde la solicitud.
             </li>
           </ul>
           <p>
