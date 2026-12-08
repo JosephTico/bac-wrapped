@@ -37,6 +37,7 @@ Gender: you do not know the person's name or gender. Never use a gendered noun, 
 Figures and facts:
 - The app shows every number; you never do. Write no digits and no exact quantity in words ("ciento doce", "ochenta y ocho", "cuatro suscripciones").
 - For how much or how often, use only the rough phrases the view states, word for word ("más de cien", "cientos", "algo más de un tercio", "casi todos los días"), or plain words like "un montón", "seguido", "más que nunca".
+- A claim about how much or how often must be one the view's own words support. Say "la mayoría", "más de la mitad", "casi todo", "siempre", "nunca", "todos los días" or "la mitad" only when the view states it; otherwise use the comparison the view gives ("el día que más comprás", "más que cualquier otro", "algo más de un tercio").
 - Never invent merchants, places, events, people or dates that are not in the view. The weekday, months and places are already written out: copy them, do not reinterpret them. No person's name is ever sent to you, so never name one.
 - The statements carry no time of day: the most expensive outing is "la salida más cara" (it may have been a lunch), never "noche", "madrugada" or "fiesta".
 
@@ -102,8 +103,9 @@ export function parseNarrateOutput(output: unknown, digest: Digest, view: Digest
     return text && isClean(text, view.allowed) ? text : null
   }
   const persona = isRecord(output.persona) ? output.persona : null
-  const title = clean(persona?.title, L.personaTitle.max)
-  const reason = clean(persona?.reason, L.personaReason.max)
+  const supported = (text: string | null) => (text && !overclaims(text, digest) ? text : null)
+  const title = supported(clean(persona?.title, L.personaTitle.max))
+  const reason = supported(clean(persona?.reason, L.personaReason.max))
   const forecast = clean(output.forecast, L.forecast.max)
 
   const months = new Set(digest.monthly.map((m) => m.month))
@@ -125,12 +127,31 @@ export function parseNarrateOutput(output: unknown, digest: Digest, view: Digest
   }
 
   const observations = (Array.isArray(output.observations) ? output.observations : [])
-    .map((o) => clean(o, L.observation.max))
+    .map((o) => supported(clean(o, L.observation.max)))
     .filter((o): o is string => o !== null)
     .slice(0, 5)
   if (observations.length === 0 && Object.keys(eras).length === 0) return null
 
   return limitHarina({ persona: title && reason ? { title, reason } : null, eras, observations, forecast })
+}
+
+const MAJORITY = /(?<!\p{L})(la mayoría|más de la mitad|casi todas? (?:las|los) (?:compras|veces))(?!\p{L})/iu
+const EVERY_DAY = /(?<!casi )(?<!\p{L})todos los días(?!\p{L})/iu
+
+/**
+ * True when a line claims a majority no share in the digest reaches, or
+ * "todos los días" when some days had no purchase. The model has no figures,
+ * so it reaches for a quantifier and can overshoot.
+ */
+function overclaims(text: string, digest: Digest): boolean {
+  const shares = [
+    ...digest.categories.map((c) => c.spendShare),
+    ...(digest.weekdays ? [...digest.weekdays.shares, digest.weekdays.weekendShare] : []),
+    digest.sinpe?.blankShare ?? 0,
+    digest.totals.activeDayShare,
+  ]
+  if (MAJORITY.test(text) && !shares.some((share) => share > 0.5)) return true
+  return EVERY_DAY.test(text) && digest.totals.activeDayShare < 1
 }
 
 const HARINA = /(?<!\p{L})(h)arina(s?)(?!\p{L})/giu

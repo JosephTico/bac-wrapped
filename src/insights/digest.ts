@@ -1,4 +1,5 @@
-import type { Digest } from '../ai/types'
+import { COUNT_BANDS } from '../ai/types'
+import type { CountBand, Digest } from '../ai/types'
 import type { Narrative, WrappedData } from './types'
 
 const OBSERVATIONS_MAX = 5
@@ -17,15 +18,28 @@ const LIMITS = {
   memoLength: 80,
   nameLength: 60,
   labelLength: 40,
-  activeDays: 800,
-  paydays: 400,
-  amount: 1e12,
 }
 
-/** Rounded to the nearest thousand, within 0 and the Worker's cap (a refund-only month nets below zero). */
-function thousands(value: number): number {
-  return Math.min(LIMITS.amount, Math.max(0, Math.round(value / 1000) * 1000))
+/** The band an exact count falls in. */
+export function countBand(count: number): CountBand {
+  if (count <= 0) return '0'
+  if (count === 1) return '1'
+  if (count <= 5) return '2-5'
+  if (count <= 20) return '6-20'
+  if (count <= 50) return '21-50'
+  if (count <= 100) return '51-100'
+  if (count <= 200) return '101-200'
+  if (count <= 500) return '201-500'
+  if (count <= 1000) return '501-1000'
+  return '1000+'
 }
+
+/** One decimal, at least 0. */
+function tenths(value: number): number {
+  return Math.max(0, Math.round(value * 10) / 10)
+}
+
+const DAY_MS = 86_400_000
 
 /** A fraction rounded to two decimals and kept within 0–1. */
 function hundredths(value: number): number {
@@ -48,56 +62,68 @@ function countryName(code: string): string {
 }
 
 /**
- * The anonymous summary the narrative is written from. Colones are rounded to
- * the nearest thousand. Besides numbers it carries only merchant names,
- * category labels, places and SINPE memo texts.
+ * The anonymous summary the narrative is written from: no amount of money and
+ * no exact count of transactions leave the device. Sizes become shares of the
+ * year's spend (whole percent), ratios and count bands; besides those it holds
+ * merchant names, category labels, the places of trips and SINPE notes.
  */
 export function buildDigest(data: WrappedData): Digest {
   const biggest = data.extremes?.biggest
-  const rate = data.crcPerUsd
+  const spent = data.totals.spent.totalCrc
+  const ofSpend = (crc: number) => (spent > 0 ? hundredths(crc / spent) : 0)
+  const coveredDays = Math.max(1, Math.round((Date.parse(data.coverage.to) - Date.parse(data.coverage.from)) / DAY_MS) + 1)
+  // The most recent months when the coverage runs longer than the cap.
+  const months = (data.months?.list ?? []).slice(-LIMITS.monthly)
+  const listed = new Set(months.map((m) => m.month))
+  const weekdayTotal = data.weekdays?.list.reduce((sum, d) => sum + d.count, 0) ?? 0
   return {
     year: data.year,
     months: Math.min(data.coverage.months, LIMITS.monthly),
     totals: {
-      purchases: data.totals.purchases,
-      merchants: data.totals.merchants,
-      spentCrc: thousands(data.totals.spent.totalCrc),
-      averageTicketCrc: thousands(data.totals.averageTicketCrc),
-      activeDays: Math.min(data.totals.activeDays, LIMITS.activeDays),
+      purchases: countBand(data.totals.purchases),
+      merchants: countBand(data.totals.merchants),
+      activeDayShare: hundredths(data.totals.activeDays / coveredDays),
     },
     topMerchants: (data.merchants?.bySpend ?? [])
-      .map((m) => ({ name: clip(m.name, LIMITS.nameLength), category: m.category, count: m.count, spentCrc: thousands(m.total.totalCrc) }))
+      .map((m) => ({ name: clip(m.name, LIMITS.nameLength), category: m.category, visits: countBand(m.count), spendShare: ofSpend(m.total.totalCrc) }))
       .filter((m) => m.name)
       .slice(0, LIMITS.topMerchants),
     mostVisited: (data.merchants?.byVisits ?? [])
-      .map((m) => ({ name: clip(m.name, LIMITS.nameLength), count: m.count }))
+      .map((m) => ({ name: clip(m.name, LIMITS.nameLength), visits: countBand(m.count) }))
       .filter((m) => m.name)
       .slice(0, LIMITS.mostVisited),
     categories: (data.categories ?? [])
       .slice(0, LIMITS.categories)
-      .map((c) => ({ id: c.id, label: clip(c.label, LIMITS.labelLength), count: c.count, share: hundredths(c.share) })),
-    // The most recent months when the coverage runs longer than the cap.
-    monthly: (data.months?.list ?? []).slice(-LIMITS.monthly).map((m) => ({
+      .map((c) => ({ id: c.id, label: clip(c.label, LIMITS.labelLength), purchases: countBand(c.count), spendShare: hundredths(c.share) })),
+    monthly: months.map((m) => ({
       month: m.month,
-      spentCrc: thousands(m.spent.totalCrc),
+      spendShare: ofSpend(m.spent.totalCrc),
       topMerchant: m.topMerchant ? clip(m.topMerchant, LIMITS.nameLength) || null : null,
       topCategory: m.topCategory,
       merchants: names(m.topMerchants, LIMITS.monthMerchants),
       abroad: m.abroad ? clip([m.abroad.city, countryName(m.abroad.country)].filter(Boolean).join(', '), LIMITS.nameLength) || null : null,
     })),
-    busiestWeekday: data.weekdays?.busiest ?? null,
-    weekendShare: data.weekdays ? hundredths(data.weekdays.weekendShare) : null,
-    paydayMultiplier: data.salary?.paydayMultiplier == null ? null : Math.round(data.salary.paydayMultiplier * 10) / 10,
+    peakMonth: data.months && listed.has(data.months.peak) ? data.months.peak : null,
+    quietestMonth: data.months && listed.has(data.months.quietest) ? data.months.quietest : null,
+    weekdays:
+      data.weekdays && weekdayTotal > 0
+        ? {
+            shares: data.weekdays.list.map((d) => hundredths(d.count / weekdayTotal)),
+            busiest: data.weekdays.busiest,
+            weekendShare: hundredths(data.weekdays.weekendShare),
+          }
+        : null,
+    paydayMultiplier: data.salary?.paydayMultiplier == null ? null : tenths(data.salary.paydayMultiplier),
     biggestPurchase:
       biggest && clip(biggest.merchant, LIMITS.nameLength)
         ? {
             merchant: clip(biggest.merchant, LIMITS.nameLength),
-            amountCrc: thousands(biggest.money.currency === 'CRC' ? biggest.money.amount : biggest.money.amount * rate),
+            spendShare: ofSpend(biggest.money.currency === 'CRC' ? biggest.money.amount : biggest.money.amount * data.crcPerUsd),
             month: biggest.date.slice(0, 7),
           }
         : null,
     bigNight: data.bigNight
-      ? { places: names(data.bigNight.stops.map((stop) => stop.name), LIMITS.bigNightPlaces), spentCrc: thousands(data.bigNight.spentCrc) }
+      ? { places: names(data.bigNight.stops.map((stop) => stop.name), LIMITS.bigNightPlaces), multiple: tenths(data.bigNight.multiple) }
       : null,
     subscriptions: names((data.subscriptions?.list ?? []).map((s) => s.merchant), LIMITS.subscriptions),
     travel: (data.travel?.places ?? []).slice(0, LIMITS.travel).map((p) => ({
@@ -106,8 +132,8 @@ export function buildDigest(data: WrappedData): Digest {
     })),
     sinpe: data.sinpe
       ? {
-          sent: data.sinpe.sent.count,
-          received: data.sinpe.received.count,
+          sent: countBand(data.sinpe.sent.count),
+          received: countBand(data.sinpe.received.count),
           blankShare: hundredths(data.sinpe.blankShare),
           memos: data.sinpe.memos
             // Real memos often end in a phone number: `Comida-60000000`.
@@ -118,8 +144,8 @@ export function buildDigest(data: WrappedData): Digest {
       : null,
     salary: data.salary
       ? {
-          paydays: Math.min(data.salary.paydays, LIMITS.paydays),
-          raise: data.salary.raise !== null,
+          paydays: countBand(data.salary.paydays),
+          raise: data.salary.raise ? { month: data.salary.raise.month, percent: Math.round(data.salary.raise.change * 100) } : null,
           withheldShare: data.deductions ? hundredths(data.deductions.share) : null,
         }
       : null,
@@ -162,10 +188,11 @@ function readNumbers(text: string): number[][] {
   return found
 }
 
+const BAND_LABELS: ReadonlySet<string> = new Set(COUNT_BANDS)
+
 /**
- * The numbers copy may cite: every figure in the digest, plus the forms a
- * writer derives from it: shares as percents, colones in thousands (`250 mil`)
- * and in millions to one decimal (`1,2 millones`), and digits inside strings.
+ * The numbers copy may cite: every figure in the digest (shares also as
+ * percents) and digits inside names; band labels excluded.
  */
 function allowedNumbers(digest: Digest): Set<number> {
   const allowed = new Set<number>()
@@ -173,12 +200,9 @@ function allowedNumbers(digest: Digest): Set<number> {
     if (typeof value === 'number') {
       allowed.add(value)
       if (value > 0 && value < 1) allowed.add(Math.round(value * 100))
-      if (value >= 1000) {
-        allowed.add(Math.round(value / 1000))
-        allowed.add(Math.round(value / 100_000) / 10)
-        allowed.add(Math.round(value / 1_000_000))
-      }
     } else if (typeof value === 'string') {
+      // A band such as `21-50` is a range, not a figure copy may cite.
+      if (BAND_LABELS.has(value)) return
       for (const readings of readNumbers(value)) for (const reading of readings) allowed.add(reading)
     } else if (Array.isArray(value)) {
       for (const item of value) visit(item)

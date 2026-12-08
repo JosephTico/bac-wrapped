@@ -214,8 +214,10 @@ function json(body: unknown, status = 200, headers: Record<string, string> = {})
   })
 }
 
+/** Our own errors carry fixed text; anything else logs only its class name, never a message that might quote data. */
 function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
+  const ours = error instanceof BadRequest || error instanceof UpstreamError || error instanceof Unavailable || error instanceof RateLimited || error instanceof HttpError
+  return ours ? error.message : error instanceof Error ? error.name : 'unknown'
 }
 
 function log(fields: Record<string, unknown>): void {

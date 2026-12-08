@@ -24,24 +24,46 @@ function data() {
 describe('buildDigest', () => {
   const digest = buildDigest(data())
 
-  it('rounds colones to the nearest thousand', () => {
-    // 12 400 + 8 700 + 15.49 × 500 = 28 845
-    expect(digest.totals).toEqual({ purchases: 3, merchants: 2, spentCrc: 29000, averageTicketCrc: 10000, activeDays: 3 })
+  it('turns amounts into shares of the year and counts into bands', () => {
+    // 12 400 + 8 700 + 15.49 × 500 = 28 845 spent in three purchases on three of the 34 days covered.
+    expect(digest.totals).toEqual({ purchases: '2-5', merchants: '2-5', activeDayShare: 0.09 })
     expect(digest.topMerchants).toEqual([
-      { name: 'Uber Eats', category: 'delivery', count: 2, spentCrc: 21000 },
-      { name: 'Netflix', category: 'streaming', count: 1, spentCrc: 8000 },
+      { name: 'Uber Eats', category: 'delivery', visits: '2-5', spendShare: 0.73 },
+      { name: 'Netflix', category: 'streaming', visits: '1', spendShare: 0.27 },
     ])
     expect(digest.monthly).toEqual([
-      { month: '2026-03', spentCrc: 21000, topMerchant: 'Uber Eats', topCategory: 'delivery', merchants: ['Uber Eats'], abroad: null },
-      { month: '2026-04', spentCrc: 8000, topMerchant: 'Netflix', topCategory: 'streaming', merchants: ['Netflix'], abroad: null },
+      { month: '2026-03', spendShare: 0.73, topMerchant: 'Uber Eats', topCategory: 'delivery', merchants: ['Uber Eats'], abroad: null },
+      { month: '2026-04', spendShare: 0.27, topMerchant: 'Netflix', topCategory: 'streaming', merchants: ['Netflix'], abroad: null },
     ])
-    expect(digest.biggestPurchase).toEqual({ merchant: 'Uber Eats', amountCrc: 12000, month: '2026-03' })
+    expect([digest.peakMonth, digest.quietestMonth]).toEqual(['2026-03', '2026-04'])
+    expect(digest.biggestPurchase).toEqual({ merchant: 'Uber Eats', spendShare: 0.43, month: '2026-03' })
   })
 
-  it('carries SINPE counts and memos, and nothing that identifies the holder', () => {
-    expect(digest.sinpe).toEqual({ sent: 1, received: 1, blankShare: 0.5, memos: ['Gallo pinto del domingo'] })
+  it('carries SINPE bands and memos, and nothing that identifies the holder', () => {
+    expect(digest.sinpe).toEqual({ sent: '1', received: '1', blankShare: 0.5, memos: ['Gallo pinto del domingo'] })
     const json = JSON.stringify(digest)
     for (const secret of ['ANA', 'Ana', 'MORA', '1111', 'CR00', '900000001']) expect(json).not.toContain(secret)
+  })
+
+  it('lets no amount and no exact count leave the device', () => {
+    // Distinctive figures: 37 purchases of 12 345,67 at one merchant, 23 at another, odd dollar charges, 13 SINPE.
+    const rows = [
+      ...Array.from({ length: 37 }, (_, i) => purchase(`2026-05-${String((i % 28) + 1).padStart(2, '0')}`, 'SODA LA PRUEBA_ SAN', 12345.67)),
+      ...Array.from({ length: 23 }, (_, i) => purchase(`2026-06-${String((i % 28) + 1).padStart(2, '0')}`, 'FERRETERIA UNICA_ SAN', 98765)),
+      purchase('2026-06-29', 'NETFLIX.COM', 17.31, { currency: 'USD', place: 'LOS GATOS' }),
+      ...Array.from({ length: 13 }, (_, i) => sinpe(`2026-05-${String(i + 1).padStart(2, '0')}`, 4321, 'out', 'pizza')),
+    ]
+    const wrapped = buildWrapped(statementSet([CARD_A, BANK_CRC], rows), { crcPerUsd: 517 })
+    const json = JSON.stringify(buildDigest(wrapped))
+    const figures = [
+      wrapped.totals.purchases, wrapped.totals.merchants, wrapped.totals.activeDays, 37, 23, 13,
+      12345.67, 456789.79, 98765, 2271595, 17.31, 4321, 56173,
+      Math.round(wrapped.totals.spent.totalCrc), Math.round(wrapped.totals.averageTicketCrc),
+    ]
+    for (const figure of figures) {
+      expect(json, String(figure)).not.toMatch(new RegExp(`(?<![\\d.])${String(figure).replace('.', '\\.')}(?![\\d])`))
+    }
+    expect(json).not.toMatch(/Crc|amount|count"/i)
   })
 
   it('stays within the Worker caps for long names and memos', () => {
@@ -76,8 +98,9 @@ describe('sanitizeNarrative', () => {
     expect(clean.observations).toEqual(['Uno', 'Dos con 2 pedidos', 'Cuatro', 'Cinco', 'Seis'])
   })
 
-  it('accepts thousands written as `mil` and the year after the digest', () => {
-    expect(sanitizeNarrative({ ...narrative, forecast: 'Unos 29 mil en delivery' }, digest).forecast).toBe('Unos 29 mil en delivery')
+  it('accepts shares as percents and the year after the digest, never an amount', () => {
+    expect(sanitizeNarrative({ ...narrative, forecast: 'El 73 % fue delivery' }, digest).forecast).toBe('El 73 % fue delivery')
+    expect(sanitizeNarrative({ ...narrative, forecast: 'Unos 29 mil en delivery' }, digest).forecast).toBeNull()
     expect(clean.forecast).toBe('En 2027 vas a pedir más')
     expect(sanitizeNarrative({ ...narrative, forecast: 'En 2031 todo cambia' }, digest).forecast).toBeNull()
   })

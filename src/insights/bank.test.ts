@@ -252,9 +252,9 @@ describe('deductions', () => {
     expect(old.deductions).toBeNull()
   })
 
-  it('reaches the digest as a share, with paydays and the raise flag', () => {
+  it('reaches the digest as a paydays band, the raise month and percent, and a share', () => {
     const data = buildWrapped(statementSet(accounts, quincenas([1, 2, 3, 4, 5, 6, 7, 8], (m) => (m >= 5 ? 450000 : 425000))))
-    expect(buildDigest(data).salary).toEqual({ paydays: 16, raise: true, withheldShare: 0.15 })
+    expect(buildDigest(data).salary).toEqual({ paydays: '6-20', raise: { month: '2026-05', percent: 6 }, withheldShare: 0.15 })
   })
 })
 

@@ -31,35 +31,60 @@ export interface EnrichResponse {
 export const MAX_MERCHANTS_PER_REQUEST = 30
 
 /**
- * The anonymous summary the narrative is written from: aggregates and
- * merchant names only. Every figure the model may quote is in here.
+ * How many transactions, as a band: an exact count never leaves the device.
+ * `1000+` means more than a thousand.
+ */
+export const COUNT_BANDS = ['0', '1', '2-5', '6-20', '21-50', '51-100', '101-200', '201-500', '501-1000', '1000+'] as const
+
+export type CountBand = (typeof COUNT_BANDS)[number]
+
+/**
+ * The anonymous summary the narrative is written from. It holds no amount of
+ * money and no exact count of transactions: sizes are shares (fractions of 1
+ * rounded to the whole percent), ratios (one decimal) and `CountBand`s.
+ * Besides those it carries merchant names, category labels, the places of
+ * trips and SINPE notes. Never a person's name, an account, a card or a
+ * reference.
  */
 export interface Digest {
   year: number
+  /** Calendar months covered. */
   months: number
-  totals: { purchases: number; merchants: number; spentCrc: number; averageTicketCrc: number; activeDays: number }
-  topMerchants: { name: string; category: CategoryId; count: number; spentCrc: number }[]
-  mostVisited: { name: string; count: number }[]
-  categories: { id: CategoryId; label: string; count: number; share: number }[]
+  totals: {
+    purchases: CountBand
+    merchants: CountBand
+    /** Share of the covered days with at least one card purchase. */
+    activeDayShare: number
+  }
+  /** By spend, largest first. `spendShare` is the share of the year's card spend. */
+  topMerchants: { name: string; category: CategoryId; visits: CountBand; spendShare: number }[]
+  /** By number of purchases, largest first. */
+  mostVisited: { name: string; visits: CountBand }[]
+  categories: { id: CategoryId; label: string; purchases: CountBand; spendShare: number }[]
   /** `merchants`: up to three display names by spend. `abroad`: that month's trip as text, e.g. `Madrid, España`. */
   monthly: {
     month: string
-    spentCrc: number
+    spendShare: number
     topMerchant: string | null
     topCategory: CategoryId | null
     merchants: string[]
     abroad: string | null
   }[]
-  busiestWeekday: number | null
-  weekendShare: number | null
+  /** `YYYY-MM` of the months with the highest and lowest spend, among those in `monthly`. */
+  peakMonth: string | null
+  quietestMonth: string | null
+  /** `shares`: share of purchases per weekday, Monday first. `busiest`: 0 = Monday … 6 = Sunday. */
+  weekdays: { shares: number[]; busiest: number; weekendShare: number } | null
+  /** How many times more is spent in the days after payday than on other days. */
   paydayMultiplier: number | null
-  biggestPurchase: { merchant: string; amountCrc: number; month: string } | null
-  bigNight: { places: string[]; spentCrc: number } | null
+  biggestPurchase: { merchant: string; spendShare: number; month: string } | null
+  /** The costliest outing: its stops, and how many times a usual outing it cost. */
+  bigNight: { places: string[]; multiple: number } | null
   subscriptions: string[]
   travel: { city: string | null; country: string }[]
-  sinpe: { sent: number; received: number; blankShare: number; memos: string[] } | null
-  /** `raise`: net pay rose during the year. `withheldShare`: estimated share of gross pay withheld, 0–1. */
-  salary: { paydays: number; raise: boolean; withheldShare: number | null } | null
+  sinpe: { sent: CountBand; received: CountBand; blankShare: number; memos: string[] } | null
+  /** `raise.percent`: whole percent net pay rose from `raise.month`. `withheldShare`: estimated share of gross pay withheld. */
+  salary: { paydays: CountBand; raise: { month: string; percent: number } | null; withheldShare: number | null } | null
 }
 
 /** `POST /api/narrate`. */

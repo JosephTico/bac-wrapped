@@ -73,16 +73,17 @@ const netflixInfo = { key: 'netflix', name: 'Netflix', category: 'streaming', on
 const digest: Digest = {
   year: 2026,
   months: 2,
-  totals: { purchases: 40, merchants: 12, spentCrc: 500000, averageTicketCrc: 12500, activeDays: 30 },
-  topMerchants: [{ name: 'Automercado', category: 'groceries', count: 8, spentCrc: 120000 }],
-  mostVisited: [{ name: 'Uber', count: 15 }],
-  categories: [{ id: 'groceries', label: 'Súper', count: 8, share: 0.24 }],
+  totals: { purchases: '21-50', merchants: '6-20', activeDayShare: 0.5 },
+  topMerchants: [{ name: 'Automercado', category: 'groceries', visits: '6-20', spendShare: 0.24 }],
+  mostVisited: [{ name: 'Uber', visits: '6-20' }],
+  categories: [{ id: 'groceries', label: 'Súper', purchases: '6-20', spendShare: 0.24 }],
   monthly: [
-    { month: '2026-01', spentCrc: 200000, topMerchant: 'Automercado', topCategory: 'groceries', merchants: ['Automercado', 'Café Rojo'], abroad: null },
-    { month: '2026-02', spentCrc: 300000, topMerchant: 'Uber', topCategory: 'transport', merchants: ['Uber'], abroad: 'Madrid, España' },
+    { month: '2026-01', spendShare: 0.4, topMerchant: 'Automercado', topCategory: 'groceries', merchants: ['Automercado', 'Café Rojo'], abroad: null },
+    { month: '2026-02', spendShare: 0.6, topMerchant: 'Uber', topCategory: 'transport', merchants: ['Uber'], abroad: 'Madrid, España' },
   ],
-  busiestWeekday: 4,
-  weekendShare: 0.3,
+  peakMonth: '2026-02',
+  quietestMonth: '2026-01',
+  weekdays: { shares: [0.1, 0.1, 0.1, 0.1, 0.3, 0.2, 0.1], busiest: 4, weekendShare: 0.3 },
   paydayMultiplier: null,
   biggestPurchase: null,
   bigNight: null,
@@ -168,7 +169,7 @@ describe('body validation', () => {
     const { env } = makeEnv()
     const missing = await handle(post('/api/narrate', {}), env, makeCtx().ctx)
     expect(missing.status).toBe(400)
-    const memos = { ...digest, sinpe: { sent: 1, received: 1, blankShare: 0, memos: Array.from({ length: 41 }, () => 'birras') } }
+    const memos = { ...digest, sinpe: { sent: '1', received: '1', blankShare: 0, memos: Array.from({ length: 41 }, () => 'birras') } }
     const long = await handle(post('/api/narrate', { digest: memos }), env, makeCtx().ctx)
     expect(long.status).toBe(400)
   })
@@ -210,6 +211,28 @@ describe('OpenRouter request', () => {
     const failed = await handle(post('/api/enrich', { merchants: [uber] }), makeEnv().env, makeCtx().ctx)
     expect(failed.status).toBe(502)
     expect(await failed.json()).toEqual({ error: 'upstream' })
+  })
+
+  it('logs and reports upstream errors without any text that came back from upstream', async () => {
+    const { env } = makeEnv()
+    const marker = 'SECRET-MERCHANT-MARKER'
+    const logs = vi.spyOn(console, 'log').mockImplementation(() => {})
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(new Response(JSON.stringify({ error: { code: 400, message: `Rejected prompt: ${marker}` } }), { status: 400 }))
+        .mockResolvedValueOnce(new Response(JSON.stringify({ error: { code: 'provider_error', message: `quoted ${marker}` } }), { status: 200 })),
+    )
+    const response = await handle(post('/api/enrich', { merchants: [uber] }), env, makeCtx().ctx)
+    expect(response.status).toBe(502)
+    const body = await response.text()
+    const lines = logs.mock.calls.map((call) => String(call[0]))
+    logs.mockRestore()
+    expect(body).not.toContain(marker)
+    expect(lines.some((line) => line.includes('HTTP 400 (code 400)'))).toBe(true)
+    expect(lines.some((line) => line.includes('provider error (code provider_error)'))).toBe(true)
+    for (const line of lines) expect(line).not.toContain(marker)
   })
 
   it('answers 503 unavailable when the key is missing', async () => {

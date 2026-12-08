@@ -83,26 +83,26 @@ export async function complete(apiKey: string, request: CompletionRequest): Prom
     throw new UpstreamError(`fetch failed: ${error instanceof Error ? error.name : 'unknown'}`)
   }
   const text = await response.text()
-  if (!response.ok) throw new UpstreamError(`HTTP ${response.status}: ${text.slice(0, 300)}`, response.status)
-
-  let payload: CompletionPayload
+  let payload: CompletionPayload | null = null
   try {
     payload = JSON.parse(text) as CompletionPayload
   } catch {
-    throw new UpstreamError('response is not JSON', response.status)
+    payload = null
   }
+  if (!response.ok) throw new UpstreamError(`HTTP ${response.status} (code ${token(payload?.error?.code)})`, response.status)
+  if (!payload) throw new UpstreamError('response is not JSON', response.status)
   // OpenRouter can answer 200 with an error object when the provider fails mid-request.
-  if (payload.error) throw new UpstreamError(`provider error: ${String(payload.error.message ?? '').slice(0, 300)}`)
+  if (payload.error) throw new UpstreamError(`provider error (code ${token(payload.error.code)})`)
   const choice = payload.choices?.[0]
   const content = choice?.message?.content
   if (typeof content !== 'string' || !content.trim()) {
-    throw new UpstreamError(`empty content (finish_reason ${String(choice?.finish_reason)})`)
+    throw new UpstreamError(`empty content (finish_reason ${token(choice?.finish_reason)})`)
   }
   let output: unknown
   try {
     output = JSON.parse(stripFence(content))
   } catch {
-    throw new UpstreamError(`content is not JSON (finish_reason ${String(choice?.finish_reason)})`)
+    throw new UpstreamError(`content is not JSON (finish_reason ${token(choice?.finish_reason)})`)
   }
   return {
     output,
@@ -114,6 +114,16 @@ export async function complete(apiKey: string, request: CompletionRequest): Prom
   }
 }
 
+/**
+ * An error code or finish reason as it may be logged: a short identifier, or
+ * `other`. Error messages never carry free text from upstream, which can quote
+ * the prompt and with it merchant names or SINPE notes.
+ */
+function token(value: unknown): string {
+  const text = typeof value === 'number' ? String(value) : typeof value === 'string' ? value : ''
+  return /^[A-Za-z0-9_.-]{1,40}$/.test(text) ? text : 'other'
+}
+
 /** A few providers wrap structured output in a Markdown fence despite the schema. */
 function stripFence(content: string): string {
   const match = /^\s*```(?:json)?\s*([\s\S]*?)\s*```\s*$/.exec(content)
@@ -123,7 +133,7 @@ function stripFence(content: string): string {
 interface CompletionPayload {
   model?: string
   provider?: string
-  error?: { message?: unknown }
+  error?: { code?: unknown; message?: unknown }
   choices?: { finish_reason?: unknown; message?: { content?: unknown } }[]
   usage?: { prompt_tokens?: number; completion_tokens?: number; cost?: unknown }
 }

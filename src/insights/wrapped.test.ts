@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { Transaction } from '../domain/types'
 import type { MerchantInfo } from './types'
 import { buildDigest } from './digest'
 import { CATEGORY_LABELS } from './labels'
@@ -373,6 +374,7 @@ describe('travel per purchase', () => {
           purchase('2026-05-02', 'DLC*UBER RIDES_ SAN', 3000),
           purchase('2026-06-10', 'UBR FLEX MEXICO_ Mex', 9, { currency: 'USD', place: 'ico_ MEX' }),
           purchase('2026-06-11', 'UBR FLEX MEXICO_ Mex', 7, { currency: 'USD', place: 'ico_ MEX' }),
+          purchase('2026-06-12', 'UBR FLEX MEXICO_ Mex', 4, { currency: 'USD', place: 'ico_ MEX' }),
           // Billed by Uber's Dutch entity: says nothing about where the rider was.
           purchase('2026-06-12', 'UBER *TRIP HELP.UBER.CVor', 5, { currency: 'USD', place: 'den_ NLD' }),
           purchase('2026-06-13', 'UBER *CASH_ 800', 2000, { place: '5550100_ NLD' }),
@@ -381,7 +383,7 @@ describe('travel per purchase', () => {
       ),
     )
     expect(data.travel).toEqual({
-      places: [{ city: 'Ciudad de México', country: 'MX', count: 2, total: { crc: 0, usd: 16, totalCrc: 8000 }, first: '2026-06-10' }],
+      places: [{ city: 'Ciudad de México', country: 'MX', count: 3, total: { crc: 0, usd: 20, totalCrc: 10000 }, first: '2026-06-10' }],
       countries: 1,
     })
     expect(data.months!.list.map((m) => [m.month, m.abroad])).toEqual([
@@ -389,7 +391,7 @@ describe('travel per purchase', () => {
       ['2026-06', { city: 'Ciudad de México', country: 'MX' }],
       ['2026-07', null],
     ])
-    expect(data.merchants!.bySpend.find((m) => m.key === 'UBER')!.count).toBe(6)
+    expect(data.merchants!.bySpend.find((m) => m.key === 'UBER')!.count).toBe(7)
   })
 
   const abroad = (date: string, name: string, place: string) => purchase(date, name, 10, { currency: 'USD', place })
@@ -552,11 +554,11 @@ describe('big night', () => {
       // Outing spends 8 000, 10 000, 12 000, 40 000, 60 000: median 12 000.
       multiple: 5,
     })
-    expect(buildDigest(data).bigNight).toEqual({ places: ['La Parrilla Feliz'], spentCrc: 60000 })
+    expect(buildDigest(data).bigNight).toEqual({ places: ['La Parrilla Feliz'], multiple: 5 })
   })
 
-  it('reaches the digest as the stop names', () => {
-    expect(buildDigest(build()).bigNight).toEqual({ places: ['La Parrilla Feliz', 'Bar Luna'], spentCrc: 40000 })
+  it('reaches the digest as the stop names and the multiple of a usual outing', () => {
+    expect(buildDigest(build()).bigNight).toEqual({ places: ['La Parrilla Feliz', 'Bar Luna'], multiple: 3.6 })
   })
 
   it('is null only without a restaurant or bar purchase', () => {
@@ -618,5 +620,92 @@ describe('built-in persona copy', () => {
 
   it('labels the shopping category Tiendas', () => {
     expect(CATEGORY_LABELS.shopping).toBe('Tiendas')
+  })
+})
+
+describe('trips abroad', () => {
+  const abroad = (date: string, name: string, place: string, amount = 10) => purchase(date, name, amount, { currency: 'USD', place })
+  const spain = [
+    abroad('2026-05-05', 'MUSEO DEL PRADO_ MAD', 'RID _ESP'),
+    abroad('2026-05-06', 'TABERNA LA BOLA_ MAD', 'RID _ESP'),
+    // A day trip to a nearby city inside the trip.
+    abroad('2026-05-07', 'MESON CANDIDO_ SEG', 'OVIA _ESP'),
+    abroad('2026-05-08', 'LIBRERIA SAN GINES_ MAD', 'RID _ESP'),
+  ]
+
+  it('keeps a real trip whole, with its one-day side stop', () => {
+    const data = buildWrapped(statementSet([CARD_A], spain))
+    expect(data.travel!.places.map((p) => [p.city, p.country, p.count])).toEqual([
+      ['Madrid', 'ES', 3],
+      ['Segovia', 'ES', 1],
+    ])
+    expect(data.travel!.countries).toBe(1)
+  })
+
+  it('does not call an isolated pair of foreign charges a trip, nor count its country', () => {
+    const pair = [abroad('2026-07-23', 'SERVICIO DIGITAL UNO', 'NEW YORK'), abroad('2026-07-24', 'SERVICIO DIGITAL UNO', 'NEW YORK')]
+    const data = buildWrapped(statementSet([CARD_A], [...spain, ...pair]))
+    expect(data.travel!.places.map((p) => p.country)).toEqual(['ES', 'ES'])
+    expect(data.travel!.countries).toBe(1)
+    expect(data.months!.list.find((m) => m.month === '2026-07')!.abroad).toBeNull()
+    // Two charges on one day, the case of a card-not-present billing address.
+    const sameDay = [abroad('2026-07-23', 'TIENDA UNO', 'NEW YORK'), abroad('2026-07-23', 'TIENDA DOS', 'NEW YORK'), abroad('2026-07-23', 'TIENDA TRES', 'NEW YORK')]
+    expect(buildWrapped(statementSet([CARD_A], sameDay)).travel).toBeNull()
+  })
+
+  it('adds no place for an online merchant inside a trip’s dates and country', () => {
+    const online = abroad('2026-05-06', 'SUSCRIPCION DIGITAL DOS', 'BARCELONA')
+    const ai: MerchantInfo[] = [{ key: 'SUSCRIPCION DIGITAL DOS', name: 'Suscripción Digital', category: 'software', online: true, country: null, city: null }]
+    const data = buildWrapped(statementSet([CARD_A], [...spain, online]), { merchants: ai })
+    expect(data.travel!.places.map((p) => p.city)).toEqual(['Madrid', 'Segovia'])
+  })
+
+  it('lets enrichment neither move a domestic purchase abroad nor create a foreign country', () => {
+    const local = [
+      purchase('2026-07-23', 'TIENDA DE MASCOTAS PATITAS_ SAN', 3000),
+      purchase('2026-07-24', 'TIENDA DE MASCOTAS PATITAS_ SAN', 3000),
+      purchase('2026-07-25', 'TIENDA DE MASCOTAS PATITAS_ SAN', 3000),
+      // A billing town the gazetteer does not know: the `Lugar` names no country.
+      abroad('2026-08-01', 'AGENTE REGISTRADO', 'REHOBOTH'),
+      abroad('2026-08-02', 'AGENTE REGISTRADO', 'REHOBOTH'),
+      abroad('2026-08-03', 'AGENTE REGISTRADO', 'REHOBOTH'),
+    ]
+    const ai: MerchantInfo[] = [
+      { key: 'TIENDA DE MASCOTAS PATITAS', name: 'Patitas', category: 'pets', online: false, country: 'US', city: 'Rehoboth' },
+      { key: 'AGENTE REGISTRADO', name: 'Agente', category: 'other', online: false, country: 'US', city: 'Rehoboth' },
+    ]
+    expect(buildWrapped(statementSet([CARD_A], local), { merchants: ai }).travel).toBeNull()
+    expect(buildWrapped(statementSet([CARD_A], local)).travel).toBeNull()
+  })
+
+  const mexico = [
+    abroad('2026-10-01', 'TAQUERIA EL FAROLITO', 'CIUDAD DE'),
+    abroad('2026-10-02', 'CAFE DE LA SELVA', 'CUAUHTEMOC'),
+    abroad('2026-10-03', 'MUSEO DEL BARRIO', 'CDMX'),
+  ]
+  const cutStop = abroad('2026-10-02', 'HOTEL DEL VALLE_ ZAC', 'ATLAN _MEX')
+  const hotel = (city: string, country = 'MX'): MerchantInfo[] => [{ key: 'HOTEL DEL VALLE', name: 'Hotel del Valle', category: 'travel', online: false, country, city }]
+  const places = (rows: Transaction[], merchants?: MerchantInfo[]) =>
+    buildWrapped(statementSet([CARD_A], rows), merchants ? { merchants } : {}).travel!.places.map((p) => [p.city, p.country, p.count])
+
+  it('lists a side stop the AI completed only when the gazetteer knows the city', () => {
+    // `CANCUN` cut to `CUN`: the gazetteer recognises it from the statement alone.
+    expect(places([...mexico, abroad('2026-10-02', 'POSADA DEL REY_ CAN', 'CUN _MEX')])).toEqual([
+      ['Ciudad de México', 'MX', 3],
+      ['Cancún', 'MX', 1],
+    ])
+    // A completed name the gazetteer knows is listed.
+    expect(places([...mexico, cutStop], hotel('Cancún'))).toEqual([
+      ['Ciudad de México', 'MX', 3],
+      ['Cancún', 'MX', 1],
+    ])
+  })
+
+  it('folds an unknown completed city into the country’s busiest city', () => {
+    expect(places([...mexico, cutStop], hotel('Zacatlán de las Manzanas'))).toEqual([['Ciudad de México', 'MX', 4]])
+  })
+
+  it('never lets the AI’s country move a purchase', () => {
+    expect(places([...mexico, cutStop], hotel('Buenos Aires', 'AR'))).toEqual([['Ciudad de México', 'MX', 4]])
   })
 })

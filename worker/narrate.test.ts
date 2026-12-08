@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Digest } from '../src/ai/types.ts'
 import { STORY_IDS } from '../src/stories/ids.ts'
-import { buildDigestView, magnitude, shareWords } from './digest-view.ts'
+import { bandWords, buildDigestView, shareWords } from './digest-view.ts'
 import { NARRATE_SCHEMA, parseNarrateOutput } from './narrate.ts'
 import { BadRequest, parseNarrateRequest } from './validate.ts'
 
@@ -10,54 +10,58 @@ const MONTHS = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11'
 const digest: Digest = {
   year: 2026,
   months: 12,
-  totals: { purchases: 1308, merchants: 419, spentCrc: 20_503_000, averageTicketCrc: 17_000, activeDays: 331 },
-  topMerchants: [{ name: 'Automercado', category: 'groceries', count: 64, spentCrc: 1_120_000 }],
-  mostVisited: [{ name: 'Uber', count: 112 }],
-  categories: [{ id: 'groceries', label: 'Súper', count: 150, share: 0.36 }],
+  totals: { purchases: '1000+', merchants: '201-500', activeDayShare: 0.91 },
+  topMerchants: [{ name: 'Automercado', category: 'groceries', visits: '51-100', spendShare: 0.05 }],
+  mostVisited: [{ name: 'Uber', visits: '101-200' }],
+  categories: [{ id: 'groceries', label: 'Súper', purchases: '101-200', spendShare: 0.36 }],
   monthly: MONTHS.map((mm, i) => ({
     month: `2026-${mm}`,
-    spentCrc: 500_000 + i * 10_000,
+    spendShare: [0.07, 0.07, 0.08, 0.08, 0.09, 0.08, 0.08, 0.08, 0.09, 0.09, 0.09, 0.1][i],
     topMerchant: 'Automercado',
     topCategory: 'groceries' as const,
     merchants: ['Automercado', 'Café Rojo'],
     abroad: mm === '05' ? 'Madrid, España' : null,
   })),
-  busiestWeekday: 6,
-  weekendShare: 0.36,
+  peakMonth: '2026-12',
+  quietestMonth: '2026-01',
+  weekdays: { shares: [0.14, 0.11, 0.13, 0.12, 0.15, 0.17, 0.18], busiest: 6, weekendShare: 0.35 },
   paydayMultiplier: 1.1,
-  biggestPurchase: { merchant: 'Iberia', amountCrc: 410_000, month: '2026-05' },
+  biggestPurchase: { merchant: 'Iberia', spendShare: 0.02, month: '2026-05' },
   bigNight: null,
   subscriptions: ['Netflix'],
   travel: [{ city: 'Madrid', country: 'ES' }],
-  sinpe: { sent: 210, received: 95, blankShare: 0.4, memos: ['birras'] },
-  salary: { paydays: 24, raise: true, withheldShare: 0.19 },
+  sinpe: { sent: '201-500', received: '51-100', blankShare: 0.4, memos: ['birras'] },
+  salary: { paydays: '21-50', raise: { month: '2026-07', percent: 6 }, withheldShare: 0.19 },
 }
 
 describe('digest view', () => {
   const view = buildDigestView(digest)
 
-  it('writes weekday, months, shares and counts in words, with no amount', () => {
-    expect(view.text).toContain('Día de la semana con más compras: domingo.')
+  it('writes weekday, months, shares and bands in words, each comparison with its strength', () => {
+    expect(view.text).toContain('Día de la semana con más compras (más que cualquier otro día): domingo, casi una de cada cinco de las compras; ningún día se lleva la mayoría.')
+    expect(view.text).toContain('Día con menos compras (aun así hubo compras ese día): martes.')
+    expect(view.text).toContain('Compras en fin de semana: algo más de un tercio del total; la mayoría son entre semana.')
+    expect(view.text).toContain('Días con alguna compra con tarjeta: casi todos los días (no todos).')
     expect(view.text).toContain('[2026-05] mayo')
+    expect(view.text).toContain('[2026-12] diciembre: el mes de más gasto del año')
     expect(view.text).toContain('VIAJE: compras en persona en «Madrid, España»')
-    expect(view.text).toContain('Compras en fin de semana: algo más de un tercio del total.')
     expect(view.text).toContain('«Uber», visitas: más de cien')
-    expect(view.text).toContain('Lugares fuera de Costa Rica con compras en persona: «Madrid, España»')
-    expect(view.text).toContain('Salario: días de pago: más de veinte; hubo aumento; antes de llegar, se fue a la Caja y al impuesto cerca de una quinta parte del salario bruto (estimado).')
-    for (const figure of ['20503000', '1308', '112', '0.36', '410000', '0.19']) expect(view.text).not.toContain(figure)
+    expect(view.text).toContain('Salario: días de pago: más de veinte; hubo un buen aumento desde julio; antes de llegar, se fue a la Caja y al impuesto cerca de una quinta parte del salario bruto (estimado).')
+    // No band label (`101-200`) and no raw share (`0.18`) reaches the model.
+    expect(view.text).not.toMatch(/\b(?:\d{1,3}-\d{1,4}|1000\+)(?!\d)|0\.\d/)
   })
 
   it('lets copy repeat the salary phrases', () => {
     const narrative = parseNarrateOutput(
-      { ...base, observations: ['Más de veinte días de pago y hubo aumento: la quincena te quiere.', 'Cerca de una quinta parte se fue antes de llegar.'] },
+      { ...base, observations: ['Más de veinte días de pago y hubo un buen aumento: la quincena te quiere.', 'Cerca de una quinta parte se fue antes de llegar.'] },
       digest,
     )!
     expect(narrative.observations).toHaveLength(2)
   })
 
-  it('maps counts and shares to rough phrases', () => {
-    expect([1, 7, 15, 88, 112, 419, 1308, 2500].map(magnitude)).toEqual([
-      'una sola', 'un puñado', 'más de diez', 'más de cincuenta', 'más de cien', 'cientos', 'más de mil', 'miles',
+  it('maps bands and shares to rough phrases', () => {
+    expect((['1', '2-5', '6-20', '51-100', '101-200', '201-500', '1000+'] as const).map(bandWords)).toEqual([
+      'una sola', 'un puñado', 'más de cinco', 'más de cincuenta', 'más de cien', 'más de doscientas', 'más de mil',
     ])
     expect([0.03, 0.2, 0.36, 0.4, 0.47, 0.97].map(shareWords)).toEqual([
       'casi nada', 'uno de cada cinco', 'algo más de un tercio', 'cuatro de cada diez', 'casi la mitad', 'casi todo',
@@ -157,14 +161,30 @@ describe('digest validation', () => {
     expect(parseNarrateRequest({ digest }).digest.monthly[4].abroad).toBe('Madrid, España')
   })
 
-  it('checks the salary block and rejects the retired payroll count', () => {
-    expect(parseNarrateRequest({ digest }).digest.salary).toEqual({ paydays: 24, raise: true, withheldShare: 0.19 })
+  it('checks the salary block as bands, a raise month and percent, and a share', () => {
+    expect(parseNarrateRequest({ digest }).digest.salary).toEqual({ paydays: '21-50', raise: { month: '2026-07', percent: 6 }, withheldShare: 0.19 })
     expect(parseNarrateRequest({ digest: { ...digest, salary: null } }).digest.salary).toBeNull()
-    for (const salary of [{ paydays: 24, raise: 'yes', withheldShare: 0.2 }, { paydays: 24, raise: true, withheldShare: 1.5 }, { paydays: 2.5, raise: false, withheldShare: null }]) {
+    for (const salary of [
+      { paydays: 24, raise: null, withheldShare: 0.2 },
+      { paydays: '21-50', raise: true, withheldShare: 0.2 },
+      { paydays: '21-50', raise: null, withheldShare: 1.5 },
+      { paydays: '21-50', raise: null, withheldShare: 0.2, netCrc: 850000 },
+    ]) {
       expect(() => parseNarrateRequest({ digest: { ...digest, salary } })).toThrow(BadRequest)
     }
-    const { salary: _salary, ...legacy } = digest
-    expect(() => parseNarrateRequest({ digest: { ...legacy, payrollCount: 24 } })).toThrow(BadRequest)
+  })
+
+  it('rejects any amount or exact count, even from an old client', () => {
+    const old = [
+      { ...digest, totals: { ...digest.totals, spentCrc: 20_503_000 } },
+      { ...digest, totals: { purchases: 1308, merchants: '201-500', activeDayShare: 0.91 } },
+      { ...digest, topMerchants: [{ ...digest.topMerchants[0], spentCrc: 1_120_000 }] },
+      { ...digest, monthly: digest.monthly.map((m) => ({ ...m, spentCrc: 500_000 })) },
+      { ...digest, biggestPurchase: { merchant: 'Iberia', amountCrc: 410_000, month: '2026-05' } },
+      { ...digest, busiestWeekday: 6 },
+      { ...digest, categories: [{ ...digest.categories[0], spendShare: 0.3612 }] },
+    ]
+    for (const body of old) expect(() => parseNarrateRequest({ digest: body })).toThrow(BadRequest)
   })
 
   it('asks only for the labels, never for teasers', () => {

@@ -8,7 +8,7 @@ import { buildBankCosts } from './costs'
 import { buildRewards, type CardSpend } from './rewards'
 import { normaliseMemo, writtenMemo } from '../domain/memos'
 import { buildPersona, buildQuiz } from './persona'
-import { guessPlace, looksOnline, titleCase } from './normalize'
+import { guessPlace, knownCity, looksOnline, titleCase } from './normalize'
 import type {
   BigNightInsight,
   CardStat,
@@ -35,6 +35,12 @@ import type {
 interface SpendRow {
   tx: Transaction
   merchant: MerchantInfo
+  /**
+   * The merchant as the statements and our own rules describe it, without the
+   * AI's answer. Travel reads where a purchase happened from this and the row's
+   * `Lugar` only: the AI may complete a city or mark a merchant online, nothing more.
+   */
+  local: MerchantInfo
   /** Colones-equivalent at the rate of the row's own date; negative for refunds. */
   crc: number
 }
@@ -77,15 +83,17 @@ export function buildWrapped(
 
   const fromAi = new Map((options.merchants ?? []).map((info) => [info.key, info]))
   const groups = groupMerchants(set, rate)
-  const infoByTx = new Map<Transaction, MerchantInfo>()
+  const infoByTx = new Map<Transaction, { merchant: MerchantInfo; local: MerchantInfo }>()
   for (const group of groups.values()) {
-    const info = resolveMerchant(group, fromAi.get(group.key))
-    for (const tx of group.rows) infoByTx.set(tx, info)
+    const ai = fromAi.get(group.key)
+    const local = resolveMerchant(group, undefined)
+    const merchant = ai ? resolveMerchant(group, ai) : local
+    for (const tx of group.rows) infoByTx.set(tx, { merchant, local })
   }
   const rows: SpendRow[] = []
   for (const tx of set.transactions) {
     if (!isSpendRow(tx)) continue
-    rows.push({ tx, merchant: infoByTx.get(tx)!, crc: tx.kind === 'refund' ? -toCrc(tx) : toCrc(tx) })
+    rows.push({ tx, ...infoByTx.get(tx)!, crc: tx.kind === 'refund' ? -toCrc(tx) : toCrc(tx) })
   }
   const purchases = rows.filter((row) => row.tx.kind === 'purchase')
 
@@ -559,22 +567,23 @@ function buildSubscriptions(context: Context): SubscriptionsInsight | null {
 }
 
 /**
- * Where an in-person card row happened. A purchase's own `Lugar` decides when
- * it names a country or a known city, so a ride abroad lands abroad even when
- * the merchant usually bills from Costa Rica; otherwise the merchant's info
- * decides. A `Lugar` that is a billing phone or site says nothing about where
- * the cardholder was. Null for online merchants.
+ * Where an in-person card row happened, from the row's own `Lugar`: a
+ * trailing country code, or a city stub found in the gazetteer (looked up in
+ * the country our rules or the merchant's usual `Lugar` give, else anywhere).
+ * The AI's answer never picks the country; it may complete a city the `Lugar`
+ * cut short in that same country when the gazetteer knows that city (an
+ * unknown name stays out and the purchase joins the country's busiest city),
+ * and its `online` flag removes the row like ours does. Null when the row is
+ * online, a tax, or its `Lugar` is a billing phone or site or names no country.
  */
-function wherePurchased(row: SpendRow): { country: string | null; city: string | null } | null {
-  const { merchant, tx } = row
-  if (merchant.online) return null
-  if (tx.kind !== 'tax' && tx.place && !looksOnline([tx.description], tx.place)) {
-    const where = guessPlace(tx.place, merchant.country)
-    if (where.country) {
-      return { country: where.country, city: where.city ?? (where.country === merchant.country ? merchant.city : null) }
-    }
-  }
-  return { country: merchant.country, city: merchant.city }
+function wherePurchased(row: SpendRow): { country: string; city: string | null } | null {
+  const { merchant, local, tx } = row
+  if (merchant.online || local.online || tx.kind === 'tax' || !tx.place) return null
+  if (looksOnline([tx.description], tx.place)) return null
+  const where = guessPlace(tx.place, local.country)
+  if (!where.country) return null
+  const completed = merchant.country === where.country ? knownCity(merchant.city, where.country) : null
+  return { country: where.country, city: where.city ?? completed }
 }
 
 interface PlaceAbroad {
@@ -583,17 +592,25 @@ interface PlaceAbroad {
   country: string
 }
 
+/** Days without a purchase abroad that still belong to the same trip (a day of rest, a day paid in cash). */
+const TRIP_MAX_GAP_DAYS = 4
+/** A trip shows purchases on at least this many distinct days… */
+const TRIP_MIN_DAYS = 2
+/** …and at least this many purchases: a pair of card-not-present charges is not a visit. */
+const TRIP_MIN_PURCHASES = 3
+
 const travelByRows = new WeakMap<readonly SpendRow[], Map<SpendRow, PlaceAbroad>>()
 
 /**
- * The place abroad of every row that belongs to a trip. A place counts as
- * travel when the card was there in person:
- * - at least two purchases, at two merchants or on two days: one foreign
- *   charge is usually an online merchant read as in-person;
- * - on at least half of its days the same card bought nothing in person in
- *   Costa Rica: a billing address abroad shows up on days spent at home.
- * Rows that name the country but no city join that country's busiest city,
- * so a country is listed by its cities or alone, never both.
+ * The place abroad of every row that belongs to a trip. In-person purchases
+ * abroad are grouped per country into trips: runs of purchase days at most
+ * `TRIP_MAX_GAP_DAYS` apart. A trip needs `TRIP_MIN_DAYS` distinct days and
+ * `TRIP_MIN_PURCHASES` purchases, and on at least half of its days the same
+ * card bought nothing in person in Costa Rica (a billing address abroad shows
+ * up on days spent at home). Every place visited inside a trip is listed,
+ * a one-day side stop included; a place outside every trip is not. Rows that
+ * name the country but no city join that country's busiest city, so a
+ * country is listed by its cities or alone, never both.
  */
 function travelRows(context: Context): Map<SpendRow, PlaceAbroad> {
   const known = travelByRows.get(context.rows)
@@ -603,38 +620,62 @@ function travelRows(context: Context): Map<SpendRow, PlaceAbroad> {
   const abroad = new Map<SpendRow, PlaceAbroad>()
   for (const row of context.rows) {
     const where = wherePurchased(row)
-    if (!where?.country) continue
+    if (!where) continue
     if (where.country !== 'CR') abroad.set(row, { id: `${where.country}|${where.city ?? ''}`, city: where.city, country: where.country })
     else if (row.tx.kind === 'purchase') atHome.add(`${row.tx.card ?? ''}|${row.tx.date}`)
   }
 
-  const purchasesIn = (id: string) => [...abroad].filter(([row, place]) => place.id === id && row.tx.kind === 'purchase').map(([row]) => row)
+  const purchaseCount = new Map<string, number>()
+  for (const [row, place] of abroad) if (row.tx.kind === 'purchase') bump(purchaseCount, place.id, 1)
   const busiest = new Map<string, PlaceAbroad>()
   for (const place of abroad.values()) {
     if (place.city === null) continue
     const best = busiest.get(place.country)
-    if (!best || (best.id !== place.id && purchasesIn(place.id).length > purchasesIn(best.id).length)) busiest.set(place.country, place)
+    if (!best || (purchaseCount.get(place.id) ?? 0) > (purchaseCount.get(best.id) ?? 0)) busiest.set(place.country, place)
   }
   for (const [row, place] of abroad) {
     if (place.city === null && busiest.has(place.country)) abroad.set(row, busiest.get(place.country)!)
   }
 
   const result = new Map<SpendRow, PlaceAbroad>()
-  const verdicts = new Map<string, boolean>()
-  for (const [row, place] of abroad) {
-    let counts = verdicts.get(place.id)
-    if (counts === undefined) {
-      const purchases = purchasesIn(place.id)
-      const days = new Set(purchases.map((other) => `${other.tx.card ?? ''}|${other.tx.date}`))
-      const merchants = new Set(purchases.map((other) => other.merchant.key))
-      const away = [...days].filter((day) => !atHome.has(day)).length
-      counts = purchases.length >= 2 && (merchants.size >= 2 || new Set(purchases.map((other) => other.tx.date)).size >= 2) && away * 2 >= days.size
-      verdicts.set(place.id, counts)
-    }
-    if (counts) result.set(row, place)
+  for (const trip of foreignTrips(abroad, atHome)) {
+    for (const row of trip) result.set(row, abroad.get(row)!)
   }
+  // A refund at a place a trip visited belongs to it too.
+  const visited = new Set([...result.values()].map((place) => place.id))
+  for (const [row, place] of abroad) if (row.tx.kind === 'refund' && visited.has(place.id)) result.set(row, place)
   travelByRows.set(context.rows, result)
   return result
+}
+
+/** The purchases of every qualifying trip, as defined on `travelRows`. */
+function foreignTrips(abroad: Map<SpendRow, PlaceAbroad>, atHome: Set<string>): SpendRow[][] {
+  const byCountry = new Map<string, SpendRow[]>()
+  for (const [row, place] of abroad) {
+    if (row.tx.kind !== 'purchase') continue
+    const list = byCountry.get(place.country)
+    if (list) list.push(row)
+    else byCountry.set(place.country, [row])
+  }
+  const trips: SpendRow[][] = []
+  for (const purchases of byCountry.values()) {
+    purchases.sort((a, b) => cmp(a.tx.date, b.tx.date))
+    let trip: SpendRow[] = []
+    const close = () => {
+      const days = new Set(trip.map((row) => `${row.tx.card ?? ''}|${row.tx.date}`))
+      const dates = new Set(trip.map((row) => row.tx.date))
+      const away = [...days].filter((day) => !atHome.has(day)).length
+      if (dates.size >= TRIP_MIN_DAYS && trip.length >= TRIP_MIN_PURCHASES && away * 2 >= days.size) trips.push(trip)
+      trip = []
+    }
+    for (const row of purchases) {
+      const last = trip.at(-1)
+      if (last && dayNumber(row.tx.date) - dayNumber(last.tx.date) > TRIP_MAX_GAP_DAYS) close()
+      trip.push(row)
+    }
+    close()
+  }
+  return trips
 }
 
 function buildTravel(context: Context): TravelInsight | null {

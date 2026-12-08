@@ -160,6 +160,7 @@ const GAZETTEER: Record<string, [name: string, ...printed: string[]][]> = {
   MX: [
     ['Ciudad de México', 'CIUDAD DE MEXICO', 'CIUDAD DE', 'MEXICO', 'MEXICO DF', 'MEXICO D.F.', 'MEXICO CITY', 'CDMX', 'CD DE MEXICO', 'CD MEXICO', 'CUAUHTEMOC', 'CUAUHT', 'MIGUEL HIDALGO', 'BENITO JUAREZ', 'ALVARO OBREGON', 'COYOACAN'],
     ['Cancún', 'CANCUN'],
+    ['Cancún', 'CANCUN'],
     ['Guadalajara', 'GUADALAJARA'],
     ['Monterrey', 'MONTERREY'],
     ['Playa del Carmen', 'PLAYA DEL CARMEN'],
@@ -264,6 +265,20 @@ export function canonicalCity(city: string | null, country: string | null): stri
   if (!city) return null
   const stub = stripAccents(city).toUpperCase().replace(/\s+/g, ' ').trim()
   return findCity(stub, country)?.city ?? (GENERIC_STUB.test(stub) ? null : city)
+}
+
+/**
+ * A city another source (the AI) named, as the gazetteer spells it, only when
+ * the gazetteer knows that exact name in `country`; null otherwise. Travel
+ * lists no city it cannot vouch for.
+ */
+export function knownCity(city: string | null, country: string): string | null {
+  if (!city) return null
+  const name = stripAccents(city).toUpperCase().replace(/\s+/g, ' ').trim()
+  for (const [spanish, ...printed] of GAZETTEER[country] ?? []) {
+    if (printed.includes(name) || stripAccents(spanish).toUpperCase() === name) return spanish
+  }
+  return null
 }
 
 /**
