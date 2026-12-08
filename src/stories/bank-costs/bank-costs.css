@@ -1,0 +1,27 @@
+.costs-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3cqi;
+}
+
+/* The label gives way to the amount: it wraps, the sticker never does. */
+.costs-label {
+  flex: 1;
+  min-inline-size: 0;
+  font-weight: var(--weight-strong);
+}
+
+.costs-amount {
+  flex: none;
+}
+
+.costs-rule {
+  block-size: var(--stroke-rule);
+  background: var(--color-fg);
+  transform-origin: left center;
+}
+
+.costs-rule:dir(rtl) {
+  transform-origin: right center;
+}

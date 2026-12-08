@@ -1,0 +1,140 @@
+/* Board 1: the line, the name's window, the amount with its tag, then the runners-up. */
+.people-senders-board {
+  grid-template-rows: auto calc(var(--slot, 15) * 1cqb) auto minmax(0, 1fr);
+  align-content: stretch;
+  gap: 1.2cqb;
+}
+
+.people-line {
+  font-size: var(--story-text-body);
+  font-weight: var(--weight-strong);
+}
+
+/* A blind window: the strip of names is taller than it and travels through. */
+.people-window {
+  overflow: clip;
+}
+
+.people-strip,
+.people-cell {
+  block-size: 100%;
+}
+
+.people-cell {
+  display: grid;
+  align-content: center;
+}
+
+.people-figure {
+  display: flex;
+  align-items: baseline;
+  gap: 2.4cqi;
+}
+
+/* Figures on the boards: Anybody 800 at 75% width, never wrapped. */
+.people-amount,
+.people-count,
+.people-total {
+  flex: none;
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-stretch: var(--wdth-narrow);
+  font-size: var(--story-text-title);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-display);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.people-transfers {
+  min-inline-size: 0;
+}
+
+/* The hairline takes no room of its own; each runner-up row is 3.5cqb. */
+.people-runners {
+  display: grid;
+  align-content: start;
+  grid-template-rows: 0;
+  grid-auto-rows: 3.5cqb;
+  overflow: clip;
+}
+
+.people-rule {
+  block-size: 0;
+  border-block-start: var(--stroke-hair) solid color-mix(in oklch, currentColor 30%, transparent);
+  transform-origin: left center;
+}
+
+.people-rule:dir(rtl) {
+  transform-origin: right center;
+}
+
+.people-runner {
+  display: flex;
+  align-items: center;
+  gap: 2cqi;
+  font-size: var(--story-text-note);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.people-rank,
+.people-runner-amount {
+  flex: none;
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+
+/* Someone's name, of any length: one line, cut with an ellipsis. */
+.people-runner-name {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  font-weight: var(--weight-strong);
+  text-overflow: ellipsis;
+}
+
+.people-defs {
+  position: absolute;
+  inline-size: 0;
+  block-size: 0;
+}
+
+/* Board 2 rests tilted, like a note left on the windshield. */
+.people-collection {
+  rotate: -1.5deg;
+}
+
+.people-collection-board {
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  align-content: stretch;
+  gap: 1cqb;
+  padding: 3cqi 4cqi;
+}
+
+/* Up to two rows of what people wrote that day; a long one is cut. */
+.people-memos {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  gap: 1.2cqi;
+  overflow: clip;
+}
+
+.people-memo {
+  max-inline-size: calc(var(--memo-length) * 1ch + 1.4em);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.people-foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 3cqi;
+}
+
+/* Reduced motion keeps the teaser as a line; here the composition starts at y 14, so the line ends above it. */
+.people .kit-teaser-line {
+  inset-block: auto calc(100cqb - 13.4cqb);
+}

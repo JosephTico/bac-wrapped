@@ -1,0 +1,189 @@
+/* The ticket: head, body and foot divided by two rows of perforations at 22% and 84% of its height. */
+.summary-ticket {
+  display: grid;
+  grid-template-rows: 22fr 62fr 16fr;
+  block-size: 100%;
+  border-radius: var(--story-radius-board);
+  background: var(--vinyl-cream);
+  color: var(--vinyl-ink);
+}
+
+.summary-ticket > * {
+  min-block-size: 0;
+  padding-inline: 4cqi;
+}
+
+/* Round holes that show the board behind: a dotted rule in the ground colour. */
+.summary-body,
+.summary-foot {
+  border-block-start: 1.4cqi dotted var(--color-bg);
+}
+
+.summary-route {
+  display: grid;
+  align-content: center;
+}
+
+/* Whatever sections the data has spread over the body. */
+.summary-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  padding-block: 2cqi;
+}
+
+.summary-columns,
+.summary-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2.4cqi 4cqi;
+}
+
+/* A heading may take two lines; the entries under both still start on the same line. */
+.summary-columns {
+  align-items: end;
+}
+
+.summary-heading {
+  margin-block-end: 1.2cqi;
+  font-family: var(--font-mono);
+  font-size: var(--story-text-note);
+  font-weight: 500;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.summary-entry {
+  display: flex;
+  gap: 1.6cqi;
+  font-size: var(--story-text-note);
+  font-weight: var(--weight-strong);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.summary-rank {
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+
+/* A merchant or category name of any length: one line, cut with an ellipsis. */
+.summary-name {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.summary-figure {
+  font-weight: var(--weight-display);
+}
+
+.summary-unit {
+  margin-block-start: 1cqi;
+  font-size: var(--story-text-note);
+  line-height: 1.2;
+}
+
+.summary-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: space-between;
+  gap: 0.6cqi 2cqi;
+  font-size: var(--story-text-note);
+  font-weight: var(--weight-strong);
+  line-height: 1.2;
+}
+
+.summary-host {
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+
+/* ── Buttons, in place of the share bar ──────────────────────────── */
+
+.summary-actions {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 0.6cqb;
+}
+
+.summary-row {
+  display: flex;
+  gap: 2cqi;
+  inline-size: 100%;
+}
+
+.summary-button,
+.summary-link {
+  min-block-size: var(--tap-target);
+  border: 0;
+  border-radius: var(--radius-pill);
+  font: inherit;
+  font-size: var(--story-text-body);
+  font-weight: var(--weight-strong);
+  cursor: pointer;
+}
+
+.summary-button {
+  padding-inline: var(--space-lg);
+  white-space: nowrap;
+}
+
+.summary-button[data-kind='primary'] {
+  flex: 1;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+/* A tint of the ink cut against the board, as the player's download button. */
+.summary-button[data-kind='quiet'] {
+  background: color-mix(in oklch, var(--color-fg) 16%, var(--color-bg));
+  color: var(--color-fg);
+}
+
+.summary-link {
+  padding-inline: var(--space-md);
+  background: transparent;
+  color: var(--color-fg);
+  font-size: var(--story-text-note);
+  text-decoration: underline;
+  text-decoration-thickness: var(--stroke-rule);
+  text-underline-offset: 0.3em;
+}
+
+:is(.summary-button, .summary-link):focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .summary-button[data-kind='primary']:hover {
+    background: var(--color-accent-hover);
+  }
+
+  .summary-button[data-kind='quiet']:hover {
+    background: color-mix(in oklch, var(--color-fg) 24%, var(--color-bg));
+  }
+
+  .summary-link:hover {
+    background: var(--color-wash);
+  }
+}
+
+.summary-button[data-kind='primary']:active {
+  background: var(--color-accent-press);
+}
+
+:is(.summary-button, .summary-link):active {
+  scale: var(--scale-medium);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.summary-button, .summary-link) {
+    transition: scale var(--duration-micro) var(--ease-out);
+  }
+}

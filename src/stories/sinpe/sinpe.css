@@ -1,0 +1,76 @@
+/* A counter board: the word across the top, the figure's cells under it. */
+.sinpe-counter-board {
+  align-content: space-between;
+  padding: 3cqi;
+}
+
+/* Each cell is exactly one digit tall, so the roll never shows a second one. */
+.sinpe-counter-board .kit-counter {
+  block-size: calc(1em * var(--fit-scale, 1));
+}
+
+/* What came in is mint, as the memos that came in. */
+.sinpe-received {
+  --placard-bg: var(--vinyl-mint);
+  --placard-fg: var(--vinyl-ink);
+}
+
+/* Memos stack from the foot of the area; the timeline lifts the earlier ones. */
+.sinpe-memo {
+  position: absolute;
+  inset-block-end: 0;
+  inline-size: max-content;
+  max-inline-size: 74cqi;
+}
+
+.sinpe-memo[data-direction='out'] {
+  inset-inline-end: 0;
+  --memo-board: var(--vinyl-cream);
+}
+
+.sinpe-memo[data-direction='in'] {
+  inset-inline-start: 0;
+  --memo-board: var(--vinyl-mint);
+}
+
+.sinpe-board {
+  position: relative;
+  display: grid;
+  gap: 0.8cqb;
+  padding: 3cqi 4cqi;
+  border-radius: var(--story-radius-board);
+  /* An earlier memo steps back 20% toward the ground. */
+  background: color-mix(in oklch, var(--memo-board), var(--color-bg) calc(var(--memo-dim, 0) * 20%));
+  color: var(--vinyl-ink);
+}
+
+/* What the person typed: any length, any characters, two lines at most. */
+.sinpe-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  font-size: var(--story-text-lead);
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-snug);
+  overflow-wrap: anywhere;
+}
+
+.sinpe-amount {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 3cqi;
+  translate: 0 -60%;
+}
+
+/* Favourite, cash, blank: 4cqb apart when each fits one line, and never on top of each other when one wraps. */
+.sinpe-lines {
+  display: grid;
+  gap: 1.7cqb;
+}
+
+/* Reduced motion keeps the teaser as a line; here the composition starts at y 14, so the line ends above it. */
+.sinpe .kit-teaser-line {
+  inset-block: auto calc(100cqb - 13.4cqb);
+}

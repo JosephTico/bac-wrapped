@@ -1,0 +1,117 @@
+/* A zero-height line at y 48: every board is centred on it or hangs above it. */
+.obs-stack {
+  position: relative;
+}
+
+.obs-board {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  padding: 5cqi;
+  border-radius: var(--story-radius-board);
+  background: var(--board-bg);
+  color: var(--board-fg);
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-stretch: var(--wdth-normal);
+  font-size: var(--story-text-title);
+  letter-spacing: var(--tracking-display);
+  line-height: var(--leading-snug);
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+  translate: 0 -50%;
+  rotate: var(--tilt);
+  clip-path: inset(-6cqb -6cqi 0 -6cqi round var(--story-radius-board));
+}
+
+.obs-board[data-board='cream'] {
+  --board-bg: var(--vinyl-cream);
+  --board-fg: var(--vinyl-plum);
+}
+
+.obs-board[data-board='fluor'] {
+  --board-bg: var(--vinyl-fluor);
+  --board-fg: var(--vinyl-plum);
+}
+
+.obs-board[data-board='plum'] {
+  --board-bg: var(--vinyl-plum);
+  --board-fg: var(--vinyl-fluor);
+}
+
+/* Not landed yet: waiting above the stack. The forecast waits in place, a size up. */
+.obs-board[data-state='ahead'] {
+  visibility: hidden;
+  opacity: 0;
+  translate: 0 calc(-50% - 8cqb);
+}
+
+.obs-board[data-forecast][data-state='ahead'] {
+  translate: 0 -50%;
+  scale: 1.1;
+}
+
+/* Passed: level, a quarter toward the ground, showing 4cqb of its top edge above the next one. */
+.obs-board:is([data-state='behind'], [data-state='gone']) {
+  translate: 0 calc(var(--front-half, 0px) * -1 - var(--depth) * 4cqb);
+  rotate: 0deg;
+  background: color-mix(in oklch, var(--board-bg) 75%, var(--color-bg));
+  clip-path: inset(0 0 calc(100% - 4cqb - var(--story-radius-board)) 0 round var(--story-radius-board));
+}
+
+.obs-board:is([data-state='behind'], [data-state='gone']) > * {
+  opacity: 0;
+}
+
+.obs-board[data-state='gone'] {
+  visibility: hidden;
+  opacity: 0;
+}
+
+/* Next year's sticker hangs on the forecast's top corner. */
+.obs-year {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 4cqi;
+  translate: 0 -55%;
+  rotate: var(--story-tilt);
+  background: var(--vinyl-plum);
+  color: var(--vinyl-fluor);
+}
+
+.obs-board[data-board='plum'] .obs-year {
+  background: var(--vinyl-fluor);
+  color: var(--vinyl-ink);
+}
+
+.obs-board:not([data-state='front']) .obs-year {
+  scale: 0.25;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .obs-board {
+    transition:
+      translate var(--duration-medium) var(--ease-snap),
+      rotate var(--duration-medium) var(--ease-snap),
+      scale var(--duration-medium) var(--ease-snap),
+      clip-path var(--duration-medium) var(--ease-snap),
+      background-color var(--duration-medium) linear,
+      opacity var(--duration-quick) linear,
+      visibility var(--duration-medium) linear;
+  }
+
+  .obs-board > p {
+    transition: opacity var(--duration-quick) linear;
+  }
+
+  /* The sticker pops 0.3 s after its board lands, and leaves at once. */
+  .obs-board[data-state='front'] .obs-year {
+    transition:
+      scale var(--duration-very-slow) var(--ease-bounce) 0.3s,
+      opacity var(--duration-micro) linear 0.3s;
+  }
+}
+
+.obs-counter {
+  text-align: center;
+}

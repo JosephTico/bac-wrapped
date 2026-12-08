@@ -1,0 +1,78 @@
+/* The slip: one board whose top edge is torn lower at each cut; its text sits over it. */
+.ded-slip-board {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+}
+
+.ded-slip-text {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  gap: 1.6cqb;
+  padding: 4cqi;
+  color: var(--color-on-surface);
+}
+
+/* After the cuts the text is centred on what is left of the slip. */
+.ded-after {
+  inset-block-start: calc(var(--cut) * 100%);
+}
+
+.ded-net,
+.ded-cut-amount {
+  font-weight: var(--weight-display);
+}
+
+/* The cut: a dashed line across the slip, drawn from the start edge. */
+.ded-rule {
+  position: absolute;
+  visibility: hidden;
+  inset-block-start: 0;
+  inset-inline: 0;
+  border-block-start: var(--stroke-rule) dashed var(--color-on-surface);
+  transform-origin: left center;
+}
+
+.ded-rule:dir(rtl) {
+  transform-origin: right center;
+}
+
+/* A cut board is sized by the timeline while it travels, so it does not fill its holder by itself. */
+.ded-cut-board {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: 100%;
+  align-content: center;
+  gap: 1.2cqb;
+  padding: 3cqi;
+  overflow: clip;
+}
+
+.ded-cut-note {
+  text-wrap: balance;
+}
+
+.ded-figure {
+  display: grid;
+  align-content: end;
+}
+
+.ded-line {
+  font-weight: var(--weight-strong);
+}
+
+.ded-closing-board {
+  padding: 1.5cqi 4cqi;
+  font-size: var(--story-text-note);
+  font-weight: var(--weight-strong);
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+/* Reduced motion keeps the teaser as a line; here the composition starts at y 14, so the line ends above it. */
+.ded .kit-teaser-line {
+  inset-block: auto calc(100cqb - 13.4cqb);
+}

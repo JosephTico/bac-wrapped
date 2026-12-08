@@ -1,0 +1,61 @@
+/* The figure's cells fill the placard; the words beside it share its height. */
+.salary-placard .kit-placard {
+  padding: 2cqi;
+}
+
+/* Each cell is exactly one digit tall, so the roll never shows a second one. */
+.salary-placard .kit-counter {
+  block-size: calc(1em * var(--fit-scale, 1));
+}
+
+.salary-words {
+  display: grid;
+  align-content: center;
+}
+
+/* A sticker and what it is, on one line; the phrase gives way, the sticker never does. */
+.salary-row {
+  display: flex;
+  align-items: center;
+  gap: 2.4cqi;
+}
+
+.salary-row .kit-sticker {
+  flex: none;
+}
+
+.salary-phrase {
+  flex: 1;
+  min-inline-size: 0;
+  font-size: var(--story-text-body);
+  font-weight: var(--weight-strong);
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+/* Bars: the label inside at the start, the multiplier inside the end of the payday bar. */
+.salary-bar-board {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2cqi;
+  padding: 0 1.2cqi 0 3cqi;
+}
+
+.salary-bar-label {
+  min-inline-size: 0;
+  overflow: hidden;
+  font-size: var(--story-text-note);
+  font-weight: var(--weight-strong);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.salary-times {
+  flex: none;
+}
+
+/* Reduced motion keeps the teaser as a line; here the composition starts at y 14, so the line ends above it. */
+.salary .kit-teaser-line {
+  inset-block: auto calc(100cqb - 13.4cqb);
+}

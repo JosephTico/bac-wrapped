@@ -1,0 +1,64 @@
+import { formatColones, formatCount, formatMonthName, formatPercent } from '../../format'
+import type { WrappedData } from '../../insights/types'
+import { caps, persona, splitLines } from '../persona/copy'
+
+export const HEADINGS = { merchants: 'Donde más gastaste', categories: 'En qué se te fue' } as const
+export const BUTTONS = { share: 'Compartir', again: 'Ver de nuevo', startOver: 'Empezar con otros PDF' } as const
+export const FOOT = 'BAC Wrapped · no oficial'
+
+export function route(data: WrappedData): string {
+  return `RUTA ${data.year}`
+}
+
+/** The persona title in caps: one line, or two when it is long. */
+export function titleLines(data: WrappedData): string[] {
+  const title = caps(persona(data).title)
+  return splitLines(title, title.length > 14 ? 2 : 1)
+}
+
+export function merchants(data: WrappedData): string[] {
+  return (data.merchants?.bySpend ?? []).slice(0, 3).map((merchant) => merchant.name)
+}
+
+export function categories(data: WrappedData): { label: string; share: string }[] {
+  return (data.categories ?? []).slice(0, 3).map((category) => ({ label: category.label, share: formatPercent(category.share) }))
+}
+
+export interface Stat {
+  id: 'spent' | 'purchases' | 'peak' | 'countries' | 'sinpe' | 'paydays'
+  /** The figure as it rests. */
+  figure: string
+  unit: string
+  /** Set on a figure that counts up: where it ends and how it is written on the way. */
+  count?: { to: number; format(value: number): string }
+  /** The figure is an amount: the poster masks it with `Ocultar montos`. */
+  money?: boolean
+}
+
+/** Up to four stats; one whose section is missing is left out. The fourth is the first of countries, SINPE sent and paydays that has data. */
+export function stats(data: WrappedData): Stat[] {
+  const { totals, months, travel, sinpe, salary } = data
+  const list: Stat[] = []
+  const counted = (id: Stat['id'], value: number, unit: string): Stat => ({ id, figure: formatCount(value), unit, count: { to: value, format: formatCount } })
+  if (totals.purchases > 0) {
+    list.push({ id: 'spent', figure: formatColones(totals.spent.totalCrc), unit: 'con tarjeta', count: { to: totals.spent.totalCrc, format: formatColones }, money: true })
+    list.push(counted('purchases', totals.purchases, 'compras'))
+  }
+  if (months) list.push({ id: 'peak', figure: formatMonthName(months.peak), unit: 'mes pico' })
+  if (travel) list.push(counted('countries', travel.countries, travel.countries === 1 ? 'país' : 'países'))
+  else if (sinpe) list.push(counted('sinpe', sinpe.sent.count, 'SINPE enviados'))
+  else if (salary) list.push(counted('paydays', salary.paydays, 'días de pago'))
+  return list
+}
+
+export function describe(data: WrappedData): string {
+  const { totals, months } = data
+  const parts = [`Tu ${data.year} en resumen: ${persona(data).title}.`]
+  if (totals.purchases > 0) parts.push(`Gastaste ${formatColones(totals.spent.totalCrc)} con tarjeta en ${formatCount(totals.purchases)} compras.`)
+  const names = merchants(data)
+  if (names.length > 0) parts.push(`Comercios: ${names.join(', ')}.`)
+  const labels = categories(data).map((category) => category.label)
+  if (labels.length > 0) parts.push(`Categorías: ${labels.join(', ')}.`)
+  if (months) parts.push(`Mes pico: ${formatMonthName(months.peak)}.`)
+  return parts.join(' ')
+}

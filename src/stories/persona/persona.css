@@ -1,0 +1,41 @@
+/* The board is a window: the strip of names is taller than it and travels through. */
+.persona-placard {
+  display: block;
+  padding: 0;
+  overflow: clip;
+}
+
+.persona-sun {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+}
+
+.persona-strip {
+  position: relative;
+  block-size: 100%;
+}
+
+/* One name per cell, each as tall as the window. */
+.persona-cell {
+  display: grid;
+  align-content: center;
+  block-size: 100%;
+  padding: 4cqi;
+}
+
+/* The real title is read on the sun board it lands on. */
+.persona-cell[data-title] {
+  color: var(--vinyl-ink);
+}
+
+.persona-defs {
+  position: absolute;
+  inline-size: 0;
+  block-size: 0;
+}
+
+/* Reduced motion keeps the teaser as a line; here the composition starts at y 14, so the line ends above it. */
+.persona .kit-teaser-line {
+  inset-block: auto calc(100cqb - 13.4cqb);
+}
