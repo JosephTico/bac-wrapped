@@ -38,9 +38,17 @@ export type TransactionKind =
   | 'refund'
   /** Payment received on a card (section A), or `PAGO <card mask>` leaving a bank account. */
   | 'card-payment'
-  /** Interest charged on a card or earned on an account. */
+  /**
+   * `PAGO RED PUNTOS …` in card section A: loyalty points redeemed as a credit
+   * on the card. Money the person did not pay; counts toward `Total de pagos recibidos`.
+   */
+  | 'points-redemption'
+  /** Interest charged on a card or earned on an account. Card rows carry `interestConcept`. */
   | 'interest'
-  /** Commissions, collection charges and other bank charges that are not tax. */
+  /**
+   * Commissions, collection charges and other bank charges, including the IVA
+   * a bank account is charged on a commission. Rows carry `feeConcept`.
+   */
   | 'fee'
   /** IVA and other taxes billed next to a purchase (section D). */
   | 'tax'
@@ -87,6 +95,38 @@ export interface Transaction {
    * (`ANA /MORA`). Additional cards carry another person's name.
    */
   cardholder?: string
+  /**
+   * Card interest rows only (section C): which interest line printed it.
+   * These rows are dated on their statement's cut date, so `date` orders them
+   * by statement within an account.
+   */
+  interestConcept?: InterestConcept
+  /** `fee` rows only: what the charge is for, read from its description. */
+  feeConcept?: FeeConcept
+}
+
+/**
+ * Card section C lines:
+ * - `provisional`: `… corrientes del periodo actual`; the next statement reverses it when paid on time.
+ * - `provisional-reversal`: `Reversión de intereses corrientes del periodo anterior`.
+ * - `charged`: `… corrientes`, `… corrientes de periodos anteriores`, `… no bonificables`, `… otras líneas de financiamiento`.
+ * - `late`: `… moratorios`. `overdue`: `… vencidos`.
+ * - `reversal`: `Reversión de intereses por reversión de contracargos u otros`.
+ */
+export type InterestConcept = 'provisional' | 'provisional-reversal' | 'charged' | 'late' | 'overdue' | 'reversal' | 'other'
+
+/** `min-balance`: below the daily minimum balance. `annual-fee`: annual or membership fee. `atm`: cash machine and other-network commissions. */
+export type FeeConcept = 'min-balance' | 'annual-fee' | 'atm' | 'other'
+
+/** The loyalty block one card section prints beside its rates table (`Puntos:`, `Deducción por atraso:`, `Asignados:`). */
+export interface LoyaltyPeriod {
+  accountId: string
+  /** Plan as printed after `Puntos:`, e.g. `CASH BACK PREMIUM`, `MILLAS PLUS CRED. INFINITE`. */
+  plan: string
+  /** `Asignados`: units earned in this statement's period, in the plan's own unit (points, miles or colones of cash back). */
+  assigned: number
+  /** `Deducción por atraso`: units withheld in this period for paying late. */
+  lateDeduction: number
 }
 
 /** One person whose name is printed on a card, across the loaded statements. */
@@ -127,6 +167,12 @@ export interface ParsedStatement {
   accounts: Account[]
   transactions: Transaction[]
   controls: ControlTotal[]
+  /**
+   * Card statements: one entry per card section that prints a loyalty block.
+   * Sum per `accountId` over `StatementSet.statements` for the year; redemptions
+   * are the `points-redemption` rows.
+   */
+  loyalty?: LoyaltyPeriod[]
 }
 
 export type StatementErrorCode =

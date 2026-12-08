@@ -347,12 +347,51 @@ export interface DeductionsInsight {
 }
 
 export interface BankCostsInsight {
-  /** Card interest charged, net of reversals. */
+  /**
+   * Card interest that stayed charged. Each statement bills the period's
+   * interest provisionally and the next statement reverses it when the card
+   * was paid on time, so, per card and statements in order: every interest
+   * concept that is neither provisional nor such a reversal, plus, for each
+   * pair of consecutive statements, the part of the first one's provisional
+   * interest the second did not reverse (never below zero). The last
+   * statement's provisional interest, the first statement's reversal and the
+   * provisional interest of a statement whose successor is missing are left
+   * out: their fate lies outside the loaded statements.
+   */
   interest: DualMoney
   /** Commissions and other bank charges. */
   fees: DualMoney
+  /** `fees` by concept, largest first. */
+  feeLines: { concept: 'min-balance' | 'annual-fee' | 'atm' | 'other'; count: number; total: DualMoney }[]
   /** Interest earned on bank accounts. */
   interestEarned: DualMoney
+}
+
+/** One loyalty plan of one card. */
+export interface RewardsPlan {
+  accountId: string
+  /** Masked label, e.g. `MASTERCARD ···8054`. */
+  label: string
+  brand?: CardBrand
+  /** Plan name for display: `Cash Back Premium`, `Millas Plus`, `Membership Rewards`. */
+  plan: string
+  /** From the plan's name. */
+  kind: 'cashback' | 'miles' | 'points'
+  /** Units the statements assigned over the year (`Asignados`). */
+  assigned: number
+  /** Units taken away for paying late (`Deducción por atraso`). */
+  lateDeduction: number
+  /** What the assigned units are worth in colones, when the plan's unit has a published money value. */
+  valueCrc: number | null
+  /** `valueCrc` over the card's purchases in the year, 0–1. Null without a value or without purchases. */
+  rate: number | null
+}
+
+export interface RewardsInsight {
+  /** Plans that assigned at least one unit, most assigned first. */
+  plans: RewardsPlan[]
+  /** Points turned into money on a card (`PAGO RED PUNTOS`). Null when it never happened. */
+  redeemed: { count: number; total: DualMoney } | null
 }
 
 export interface CardStat {
@@ -446,6 +485,9 @@ export interface WrappedData {
 
   /** Null when interest, fees and earned interest are all zero. */
   bankCosts: BankCostsInsight | null
+
+  /** Null without any plan that assigned units. */
+  rewards: RewardsInsight | null
 
   /** Built locally from the numbers. `narrative.persona` replaces it when present. */
   persona: Persona

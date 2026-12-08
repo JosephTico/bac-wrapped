@@ -5,7 +5,7 @@ import { describe, expect, test } from 'vitest'
 import type { ParsedStatement, Transaction } from '../domain/types'
 import { parseBankLines } from './bank'
 import { parseCardLines } from './card'
-import { bankNewGeneration, bankOldGeneration, bankOtherBanks, cardHolders, cardNewGeneration, cardOldGeneration } from './fixtures'
+import { bankCharges, bankNewGeneration, bankOldGeneration, bankOtherBanks, cardCharges, cardHolders, cardNewGeneration, cardOldGeneration } from './fixtures'
 import { excludeCardholders, listCardholders, mergeStatements, parseStatement } from './index'
 
 const pick = (transaction: Transaction) => {
@@ -38,10 +38,10 @@ describe('credit card statements', () => {
       { accountId: 'cc:1111', date: '2026-11-14', description: 'TIENDA FICTICIA', place: 'BOGOTA', currency: 'USD', amount: 5.1, direction: 'in', kind: 'refund', reference: '111599000001', card: '2222', cardholder: 'ANA /' },
       { accountId: 'cc:1111', date: '2026-11-19', description: 'SUPER DE PRUEBA_ ALA', place: 'JUELA_ CRI', currency: 'CRC', amount: 1234000, direction: 'out', kind: 'purchase', reference: '112099000001', card: '3333', cardholder: 'LUIS /' },
       { accountId: 'cc:1111', date: '2026-11-20', description: 'SERVICIO SIN LUGAR 0001', place: undefined, currency: 'USD', amount: 0.99, direction: 'out', kind: 'purchase', reference: '112099000002', card: '3333', cardholder: 'LUIS /' },
-      { accountId: 'cc:1111', date: '2026-12-06', description: 'Monto por intereses corrientes del periodo actual', currency: 'USD', amount: 1.5, direction: 'out', kind: 'interest' },
-      { accountId: 'cc:1111', date: '2026-12-06', description: 'Reversión de intereses corrientes del periodo anterior', currency: 'CRC', amount: 250.5, direction: 'in', kind: 'interest' },
+      { accountId: 'cc:1111', date: '2026-12-06', description: 'Monto por intereses corrientes del periodo actual', currency: 'USD', amount: 1.5, direction: 'out', kind: 'interest', interestConcept: 'provisional' },
+      { accountId: 'cc:1111', date: '2026-12-06', description: 'Reversión de intereses corrientes del periodo anterior', currency: 'CRC', amount: 250.5, direction: 'in', kind: 'interest', interestConcept: 'provisional-reversal' },
       { accountId: 'cc:1111', date: '2026-11-18', description: 'IVA -TIENDA FICTICIA BOG', place: 'OTA', currency: 'USD', amount: 3.26, direction: 'out', kind: 'tax', reference: '1121101000001', card: '2222', cardholder: 'ANA /' },
-      { accountId: 'cc:1111', date: '2026-11-19', description: 'CARGO POR REPOSICION', place: undefined, currency: 'CRC', amount: 2000, direction: 'out', kind: 'fee', reference: '1122101000001', card: '2222', cardholder: 'ANA /' },
+      { accountId: 'cc:1111', date: '2026-11-19', description: 'CARGO POR REPOSICION', place: undefined, currency: 'CRC', amount: 2000, direction: 'out', kind: 'fee', reference: '1122101000001', card: '2222', cardholder: 'ANA /', feeConcept: 'other' },
     ])
   })
 
@@ -137,6 +137,67 @@ describe('bank account statements', () => {
       'pan',
       'Cena amigos',
     ])
+  })
+})
+
+describe('card charges and loyalty', () => {
+  const statement = parseCardLines(cardCharges, 'febrero.pdf')
+
+  test('reads the loyalty block of every card section', () => {
+    expect(statement.loyalty).toEqual([
+      { accountId: 'cc:1111', plan: 'MILLAS DEMO PLUS', assigned: 1234.56, lateDeduction: 0 },
+      { accountId: 'cc:8888', plan: 'PUNTOS DEMO', assigned: 0.5, lateDeduction: 12 },
+    ])
+  })
+
+  test('points redemptions are their own kind and still reconcile against the payments total', () => {
+    const payments = statement.transactions.filter((row) => row.kind === 'card-payment' || row.kind === 'points-redemption')
+    expect(payments.map((row) => [row.kind, row.direction, row.currency, row.amount])).toEqual([
+      ['card-payment', 'in', 'CRC', 20300],
+      ['points-redemption', 'in', 'CRC', 5000],
+      ['points-redemption', 'in', 'CRC', 700],
+    ])
+    expectReconciled(statement)
+  })
+
+  test('tags every interest line with its concept, dated on the cut date', () => {
+    const interest = statement.transactions.filter((row) => row.kind === 'interest')
+    expect(interest.map((row) => [row.interestConcept, row.direction, row.amount, row.date])).toEqual([
+      ['charged', 'out', 100, '2027-02-06'],
+      ['provisional', 'out', 200, '2027-02-06'],
+      ['provisional-reversal', 'in', 300, '2027-02-06'],
+      ['charged', 'out', 40, '2027-02-06'],
+      ['reversal', 'in', 50, '2027-02-06'],
+      ['charged', 'out', 60, '2027-02-06'],
+      ['late', 'out', 70, '2027-02-06'],
+      ['overdue', 'out', 80, '2027-02-06'],
+      ['charged', 'out', 90, '2027-02-06'],
+    ])
+  })
+
+  test('card fees carry a concept; IVA stays tax', () => {
+    const charges = statement.transactions.filter((row) => row.kind === 'fee' || row.kind === 'tax')
+    expect(charges.map((row) => [row.description, row.kind, row.feeConcept])).toEqual([
+      ['CARGO POR ANUALIDAD', 'fee', 'annual-fee'],
+      ['IVA -CARGO POR ANUALIDAD', 'tax', undefined],
+      ['GESTION DE COBRO', 'fee', 'other'],
+    ])
+  })
+
+  test('bank charges named as in the fee schedule are fees with a concept; third-party debits are not', () => {
+    const bank = parseBankLines(bankCharges, 'cargos.pdf')
+    expect(bank.transactions.map((row) => [row.description, row.kind, row.feeConcept])).toEqual([
+      ['COMISION POR SALDO MINIMO', 'fee', 'min-balance'],
+      ['IVA COMISION SALDO MINIMO', 'fee', 'min-balance'],
+      ['CARGO ANUALIDAD TARJETA DEBITO', 'fee', 'annual-fee'],
+      ['Membresía cuenta', 'fee', 'annual-fee'],
+      ['COMISION RETIRO OTRAS REDES', 'fee', 'atm'],
+      ['CARGO POR REIMPRESION ESTADO DE CUENTA', 'fee', 'other'],
+      ['CARGO AUTOMATICO GIMNASIO DEMO', 'other', undefined],
+      ['CARGO SERVICIO ELECTRICO', 'other', undefined],
+      ['RET. S/TARJETA ATM *0300000002', 'cash-withdrawal', undefined],
+    ])
+    expectReconciled(bank)
   })
 })
 

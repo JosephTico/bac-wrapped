@@ -37,7 +37,7 @@ const CATEGORY_PERSONAS: Partial<Record<CategoryId, { threshold: number; title: 
   },
   transport: {
     threshold: 0.12,
-    title: 'Siempre en ruta',
+    title: 'Siempre en movimiento',
     reason: (c) => `Pagaste ${plural(c.count, 'traslado', 'traslados')}, el ${formatPercent(c.share)} de tu gasto.`,
   },
   travel: {

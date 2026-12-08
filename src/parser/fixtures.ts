@@ -53,6 +53,8 @@ interface CardBlock {
   cut: string
   plan: string
   build: (s: Sheet) => void
+  /** `Puntos:` plan, `Deducción por atraso`, `Asignados`, printed beside the rates table. */
+  loyalty?: [plan: string, deduction: string, assigned: string]
 }
 
 function cardStatement(summary: [mask: string, brand: string, plan: string][], blocks: CardBlock[]): TextLine[] {
@@ -77,6 +79,12 @@ function cardStatement(summary: [mask: string, brand: string, plan: string][], b
     block.build(s)
     s.add([40, 'Saldos al corte por rubro'])
     s.add([40, '(Suma de B + E)'], [200, '(Suma de C + D + F)'])
+    if (block.loyalty) {
+      const [plan, deduction, assigned] = block.loyalty
+      s.add([249, '% Colones'], [321, '% Dólares'], [390, `Puntos: ${plan}`])
+      s.add([40, 'Tasa Nominal Anual'], [240, '30.0000000%'], [310, '25.0000000%'], [390, `Deducción por atraso: ${deduction}`])
+      s.add([40, 'Tasa Interés Total Anualizada'], [240, '30.0000000%'], [310, '25.0000000%'], [390, `Asignados: ${assigned}`])
+    }
   }
   return s.lines
 }
@@ -370,4 +378,101 @@ export const cardHolders: TextLine[] = cardStatement(
       },
     },
   ],
+)
+
+/**
+ * One account with a loyalty block, two points redemptions among the
+ * payments, every section C interest line, an annual fee in D and a
+ * collection charge in F; a second account prints a loyalty block with a
+ * late-payment deduction.
+ */
+export const cardCharges: TextLine[] = cardStatement(
+  [
+    ['************2222', 'VISA', 'MILLAS DEMO'],
+    ['***********7777', 'AMERICAN EXPRESS', 'PUNTOS DEMO'],
+  ],
+  [
+    {
+      brand: 'VISA',
+      account: '************1111',
+      cut: '6-FEB-27',
+      plan: 'MILLAS DEMO PLUS',
+      loyalty: ['MILLAS DEMO PLUS', '0.00', '1,234.56'],
+      build(s) {
+        s.add([40, 'Saldo Anterior 7-ENE-27'], { right: 361, text: '0.00' })
+        s.add([43, 'A) Detalle de pago del periodo'])
+        paymentHeader(s)
+        s.add([164, '************2222'])
+        s.add([40, '9000000000003'], [110, '19-ENE-27'], [164, 'PAGO RECIBIDO...001'], { right: PAY.crc, text: '20,000.00-' }, { right: PAY.crcInterest, text: '300.00-' })
+        s.add([40, '9000000000004'], [110, '19-ENE-27'], [164, 'PAGO RED PUNTOS COLO00001'], { right: PAY.crc, text: '5,000.00-' })
+        s.add([40, '9000000000005'], [110, '19-ENE-27'], [164, 'PAGO RED PUNTOS COLO00002'], { right: PAY.crcInterest, text: '700.00-' })
+        s.add([40, 'Total de pagos recibidos'], { right: PAY.crc, text: '25,000.00-' }, { right: PAY.crcInterest, text: '1,000.00-' }, { right: PAY.usd, text: '0.00' }, { right: PAY.usdInterest, text: '0.00' })
+        s.add([43, 'B) Detalle de compras del periodo'])
+        empty(s)
+        s.add([43, 'C) Detalle de intereses'])
+        s.add([220, 'Concepto/Descripción'], { right: 485.7, text: 'Monto en' }, { right: 555.7, text: 'Monto en' })
+        const interest: [string, string][] = [
+          ['Monto por intereses corrientes', '100.00'],
+          ['Monto por intereses corrientes del periodo actual', '200.00'],
+          ['Reversión de intereses corrientes del periodo anterior', '300.00-'],
+          ['Monto por intereses no bonificables', '40.00'],
+          ['Reversión de intereses por reversión de contracargos u otros', '50.00-'],
+          ['Monto por intereses corrientes de periodos anteriores', '60.00'],
+          ['Monto por intereses moratorios', '70.00'],
+          ['Monto por intereses vencidos', '80.00'],
+          ['Monto por intereses otras líneas de financiamiento', '90.00'],
+        ]
+        for (const [concept, amount] of interest) s.add([40, concept], { right: CRC, text: amount }, { right: USD, text: '0.00' })
+        s.add([40, 'Total por concepto de intereses'], { right: CRC, text: '290.00' }, { right: USD, text: '0.00' })
+        s.add([43, 'D) Detalle de otros cargos'])
+        movementHeader(s)
+        s.add([164, '************2222'], [317, 'ANA /'])
+        s.add([40, '1201101000001'], [110, '20-ENE-27'], [164, 'CARGO POR ANUALIDAD'], [398.8, 'USD'], { right: USD, text: '50.00' })
+        s.add([40, '1201101000002'], [110, '20-ENE-27'], [164, 'IVA -CARGO POR ANUALIDAD'], [398.8, 'USD'], { right: USD, text: '6.50' })
+        s.add([43, 'F) Cargos por gestión evidenciable de cobro'])
+        s.add([40, 'Fecha'], [200, 'Concepto/Descripción'], [337, 'Lugar'], [392, 'Moneda'], { right: 485.7, text: 'Monto en' }, { right: 555.7, text: 'Monto en' })
+        s.add([110, '25-ENE-27'], [164, 'GESTION DE COBRO'], [398.8, 'USD'], { right: USD, text: '3.00' })
+      },
+    },
+    {
+      brand: 'AMERICAN EXPRESS',
+      account: '************8888',
+      cut: '6-FEB-27',
+      plan: 'PUNTOS DEMO',
+      loyalty: ['PUNTOS DEMO', '12.00', '.50'],
+      build(s) {
+        s.add([40, 'Saldo Anterior 7-ENE-27'], { right: 361, text: '0.00' })
+        s.add([43, 'A) Detalle de pago del periodo'])
+        empty(s)
+      },
+    },
+  ],
+)
+
+/**
+ * Bank charges named as in BAC's account fee schedule, next to debits that
+ * must stay what they are: an automatic payment to a third party and an ATM
+ * withdrawal.
+ */
+export const bankCharges: TextLine[] = bankStatement(
+  '28/FEB/27',
+  [
+    {
+      iban: 'CR07 0102 0000 9111 2223 30',
+      currency: 'COLONES',
+      summary: ['9', '75,690.00', '0', '.00'],
+      rows: [
+        ['600000001', 'FEB/01', 'COMISION POR SALDO MINIMO', 'debit', '2,500.00'],
+        ['600000002', 'FEB/02', 'IVA COMISION SALDO MINIMO', 'debit', '325.00'],
+        ['600000003', 'FEB/03', 'CARGO ANUALIDAD TARJETA DEBITO', 'debit', '3,100.00'],
+        ['600000004', 'FEB/04', 'Membresía cuenta', 'debit', '1,000.00'],
+        ['600000005', 'FEB/05', 'COMISION RETIRO OTRAS REDES', 'debit', '2,065.00'],
+        ['600000006', 'FEB/06', 'CARGO POR REIMPRESION ESTADO DE CUENTA', 'debit', '1,500.00'],
+        ['600000007', 'FEB/07', 'CARGO AUTOMATICO GIMNASIO DEMO', 'debit', '25,000.00'],
+        ['600000008', 'FEB/08', 'CARGO SERVICIO ELECTRICO', 'debit', '20,200.00'],
+        ['600000009', 'FEB/09', 'RET. S/TARJETA ATM *0300000002', 'debit', '20,000.00'],
+      ],
+    },
+  ],
+  false,
 )

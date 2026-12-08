@@ -4,11 +4,12 @@ import { CATEGORY_LABELS } from './labels'
 import { groupMerchants, isSpendRow, resolveMerchant } from './merchants'
 import { Converter, DEFAULT_CRC_PER_USD, addTo, emptySum, mergeInto, round2, toDual, type MoneySum } from './money'
 import { buildDeductions, buildPeople, buildSalary, classifyIncome, type PaydayEffect } from './bank'
+import { buildBankCosts } from './costs'
+import { buildRewards } from './rewards'
 import { normaliseMemo, writtenMemo } from '../domain/memos'
 import { buildPersona, buildQuiz } from './persona'
 import { guessPlace, looksOnline, titleCase } from './normalize'
 import type {
-  BankCostsInsight,
   BigNightInsight,
   CardStat,
   CategoryId,
@@ -133,13 +134,21 @@ export function buildWrapped(
     people: buildPeople(bankRows, set, toCrc),
     salary: buildSalary(income, toCrc, (dates) => paydayEffect(context, dates)),
     deductions: buildDeductions(income, toCrc, year),
-    bankCosts: buildBankCosts(set.transactions, isCard, toCrc),
+    bankCosts: buildBankCosts(set, year, isCard, toCrc),
+    rewards: buildRewards(set, year, spendByAccount(rows), toCrc),
     persona: { title: '', reason: '' },
     narrative: null,
   }
   data.quiz = buildQuiz(data)
   data.persona = buildPersona(data)
   return data
+}
+
+/** Net card spend per account in colones-equivalent: purchases minus refunds plus taxes. */
+function spendByAccount(rows: SpendRow[]): Map<string, number> {
+  const spend = new Map<string, number>()
+  for (const row of rows) bump(spend, row.tx.accountId, row.crc)
+  return spend
 }
 
 /** The date with the most card purchases; the earliest one on a tie. */
@@ -741,26 +750,4 @@ function buildSinpe(bankRows: Transaction[], toCrc: (tx: Transaction) => number,
     blankShare: blank / rows.length,
     cashWithdrawals: bankRows.filter((tx) => tx.kind === 'cash-withdrawal' && tx.direction === 'out').length,
   }
-}
-
-function buildBankCosts(
-  transactions: Transaction[],
-  isCard: (tx: Transaction) => boolean,
-  toCrc: (tx: Transaction) => number,
-): BankCostsInsight | null {
-  const interest = emptySum()
-  const fees = emptySum()
-  const earned = emptySum()
-  const add = (sum: MoneySum, tx: Transaction, sign: number) => addTo(sum, tx.currency, sign * tx.amount, sign * toCrc(tx))
-  for (const tx of transactions) {
-    if (tx.kind === 'fee') {
-      add(fees, tx, tx.direction === 'out' ? 1 : -1)
-    } else if (tx.kind === 'interest') {
-      if (isCard(tx)) add(interest, tx, tx.direction === 'out' ? 1 : -1)
-      else add(earned, tx, tx.direction === 'in' ? 1 : -1)
-    }
-  }
-  const costs = { interest: toDual(interest), fees: toDual(fees), interestEarned: toDual(earned) }
-  if (!costs.interest.totalCrc && !costs.fees.totalCrc && !costs.interestEarned.totalCrc) return null
-  return costs
 }

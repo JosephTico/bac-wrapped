@@ -1,4 +1,5 @@
 import { writtenMemo } from '../domain/memos'
+import { feeConcept, isBankCharge } from './fees'
 import type { Account, ControlTotal, Currency, ParsedStatement, Transaction, TransactionKind } from '../domain/types'
 import type { TextLine } from './extract'
 import { clean, columnEdges, fromCents, isAmount, isoDate, monthNumber, nearestColumn, toCents, valueAfter } from './text'
@@ -143,7 +144,7 @@ function freeText(raw: string): string | undefined {
   return writtenMemo(clean(raw.replace(/_/g, ' ')))
 }
 
-type Described = Pick<Transaction, 'kind' | 'detail' | 'counterpartyAccount'>
+type Described = Pick<Transaction, 'kind' | 'detail' | 'counterpartyAccount' | 'feeConcept'>
 
 /** Payroll words, matched upper-case without accents anywhere in a credit's concept. */
 const PAYROLL = /QUINCENA|SALARIO|PLANILLA|NOMINA|AGUINALDO/
@@ -151,7 +152,11 @@ const PAYROLL = /QUINCENA|SALARIO|PLANILLA|NOMINA|AGUINALDO/
 /** Maps a bank concept to its kind, free text and counterparty account. */
 function describe(description: string, direction: Transaction['direction']): Described {
   const rule = RULES.find(([pattern]) => pattern.test(description))
-  const described = rule ? describePrefixed(description, rule) : { kind: 'other' as const, detail: freeText(description) }
+  const described: Described = rule
+    ? describePrefixed(description, rule)
+    : isBankCharge(description)
+      ? { kind: 'fee', feeConcept: feeConcept(description) }
+      : { kind: 'other', detail: freeText(description) }
   // SINPE Móvil memos are typed by people ("salario", "quincena") and stay SINPE Móvil.
   if (direction === 'out' || described.kind === 'sinpe-movil') return described
   const plain = description.normalize('NFD').replace(/\p{M}/gu, '').toUpperCase()
@@ -183,7 +188,6 @@ const RULES: Rule[] = [
   [/^SINPE-PIN\s*/, 'transfer', true],
   [/^CD SINPE\s*/, 'transfer', true],
   [/^PAGO:? (?=\d{4,6}\*+\d{4,5}$)/i, 'card-payment', false],
-  [/^COMISION\b/, 'fee', false],
   [/^INTERESES\b/, 'interest', false],
   [/^RET\. S\/TARJETA\b/, 'cash-withdrawal', false],
 ]

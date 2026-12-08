@@ -1,4 +1,15 @@
-import type { Account, CardBrand, ControlTotal, Currency, ParsedStatement, Transaction, TransactionKind } from '../domain/types'
+import type {
+  Account,
+  CardBrand,
+  ControlTotal,
+  Currency,
+  InterestConcept,
+  LoyaltyPeriod,
+  ParsedStatement,
+  Transaction,
+  TransactionKind,
+} from '../domain/types'
+import { feeConcept } from './fees'
 import type { TextItem, TextLine } from './extract'
 import {
   clean,
@@ -45,6 +56,8 @@ interface Section {
   /** Last four of the card mask heading the current row group. */
   card?: string
   rows: Transaction[]
+  /** The `Puntos:` / `Deducción por atraso:` / `Asignados:` block beside the rates table. */
+  loyalty: { plan?: string; assigned?: number; lateDeduction?: number }
   /** Sums in cents per control and currency, filled as rows are read. */
   read: Record<'purchases' | 'payments', Record<Currency, number>>
   printed: Partial<Record<'purchases' | 'payments', Record<Currency, number>>>
@@ -76,6 +89,7 @@ export function parseCardLines(lines: TextLine[], fileName: string): ParsedState
       section = {
         account: { id: '', kind: 'credit-card', label: '', brand },
         cardMasks: [],
+        loyalty: {},
         rows: [],
         read: { purchases: { CRC: 0, USD: 0 }, payments: { CRC: 0, USD: 0 } },
         printed: {},
@@ -116,6 +130,13 @@ export function parseCardLines(lines: TextLine[], fileName: string): ParsedState
       letter = undefined
       continue
     }
+    const plan = /\bPuntos:\s*(.+)$/.exec(line.text)
+    const deduction = /\bDeducción por atraso:\s*(\S+)/.exec(line.text)
+    const assigned = /\bAsignados:\s*(\S+)/.exec(line.text)
+    if (plan) section.loyalty.plan = clean(plan[1])
+    if (deduction && isAmount(deduction[1])) section.loyalty.lateDeduction = fromCents(toCents(deduction[1]))
+    if (assigned && isAmount(assigned[1])) section.loyalty.assigned = fromCents(toCents(assigned[1]))
+    if (plan || deduction || assigned) continue
     const heading = SECTION.exec(line.text)
     if (heading) {
       // A section repeats its heading after a page break; its open group carries on.
@@ -167,11 +188,14 @@ export function parseCardLines(lines: TextLine[], fileName: string): ParsedState
   const accounts: Account[] = []
   const transactions: Transaction[] = []
   const controls: ControlTotal[] = []
+  const loyalty: LoyaltyPeriod[] = []
   for (const block of sections) {
     const { account } = block
     const principal = principalCard(block, summary)
     account.label = `${account.brand ?? 'TARJETA'} ···${principal ?? account.id.slice(3)}`
     if (principal) account.principalCard = principal
+    const { plan = block.plan, assigned, lateDeduction } = block.loyalty
+    if (plan && assigned !== undefined) loyalty.push({ accountId: account.id, plan, assigned, lateDeduction: lateDeduction ?? 0 })
     if (!accounts.some((known) => known.id === account.id)) accounts.push(account)
     for (const row of block.rows) {
       row.accountId = account.id
@@ -204,6 +228,7 @@ export function parseCardLines(lines: TextLine[], fileName: string): ParsedState
     accounts,
     transactions,
     controls,
+    loyalty,
   }
 }
 
@@ -272,7 +297,7 @@ function readPayment(line: TextLine, section: Section, columns: number[], id: ()
       currency,
       amount: fromCents(Math.abs(cents)),
       direction: cents > 0 ? 'in' : 'out',
-      kind: 'card-payment',
+      kind: description.startsWith('PAGO RED PUNTOS') ? 'points-redemption' : 'card-payment',
       reference,
       card: section.card,
     })
@@ -296,6 +321,7 @@ function readInterest(line: TextLine, section: Section, columns: number[], id: (
       amount: fromCents(Math.abs(cents)),
       direction: cents > 0 ? 'out' : 'in',
       kind: 'interest',
+      interestConcept: interestConcept(description),
     })
   }
 }
@@ -315,6 +341,7 @@ function readMovement(line: TextLine, section: Section, letter: string, columns:
     const cents = toCents(item.text)
     const currency = columnCurrency(nearestColumn(item, columns), columns.length)
     if (letter === 'B') section.read.purchases[currency] += cents
+    const kind = movementKind(letter, description, cents)
     section.rows.push({
       id: id(),
       accountId: '',
@@ -324,9 +351,10 @@ function readMovement(line: TextLine, section: Section, letter: string, columns:
       currency,
       amount: fromCents(Math.abs(cents)),
       direction: cents < 0 ? 'in' : 'out',
-      kind: movementKind(letter, description, cents),
+      kind,
       reference: at > 0 ? line.items[0].text : undefined,
       card: section.card,
+      ...(kind === 'fee' ? { feeConcept: feeConcept(description) } : {}),
     })
   }
 }
@@ -344,4 +372,18 @@ function movementKind(letter: string, description: string, cents: number): Trans
     default:
       return 'other'
   }
+}
+
+/** First match wins: the period-specific lines come before the general ones. */
+const INTEREST_CONCEPTS: [RegExp, InterestConcept][] = [
+  [/^Reversión de intereses corrientes del periodo anterior/i, 'provisional-reversal'],
+  [/^Reversión de intereses/i, 'reversal'],
+  [/corrientes del periodo actual/i, 'provisional'],
+  [/moratorios/i, 'late'],
+  [/vencidos/i, 'overdue'],
+  [/^Monto por intereses (?:corrientes|no bonificables|otras líneas)/i, 'charged'],
+]
+
+function interestConcept(description: string): InterestConcept {
+  return INTEREST_CONCEPTS.find(([pattern]) => pattern.test(description))?.[1] ?? 'other'
 }

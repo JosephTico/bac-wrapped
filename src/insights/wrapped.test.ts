@@ -229,6 +229,8 @@ describe('buildWrapped on a full data set', () => {
     expect(data.bankCosts).toEqual({
       interest: { crc: 3000, usd: 0, totalCrc: 3000 },
       fees: { crc: 1000, usd: 0, totalCrc: 1000 },
+      // A fee without a concept from the parser counts as other.
+      feeLines: [{ concept: 'other', count: 1, total: { crc: 1000, usd: 0, totalCrc: 1000 } }],
       interestEarned: { crc: 50, usd: 0, totalCrc: 50 },
     })
   })
