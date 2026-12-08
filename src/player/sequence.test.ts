@@ -2,16 +2,18 @@ import { describe, expect, it } from 'vitest'
 import { sampleWrapped } from '../sample/wrapped'
 import type { StoryDefinition } from '../stories/types'
 import {
-  advance,
+  indexAt,
+  isAligned,
   isVisitHeld,
-  jump,
   mountedIndices,
-  move,
+  offsetOf,
+  panelsInView,
   playableStories,
   resolveThemes,
-  rollOf,
+  stepTarget,
   storyDuration,
   tapMove,
+  visit,
   type Position,
 } from './sequence'
 
@@ -76,123 +78,94 @@ describe('resolveThemes', () => {
   })
 })
 
-describe('move', () => {
-  it('advances, bumps the epoch and remembers where it came from', () => {
-    expect(move({ index: 0, epoch: 0, from: null }, 'next', 3)).toEqual({ index: 1, epoch: 1, from: 0 })
+describe('stepTarget', () => {
+  it('goes one story forward or back', () => {
+    expect(stepTarget(1, 'next', 3)).toBe(2)
+    expect(stepTarget(1, 'previous', 3)).toBe(0)
   })
 
-  it('stays on the last story', () => {
-    const last = { index: 2, epoch: 4, from: 1 }
-    expect(move(last, 'next', 3)).toBe(last)
+  it('goes nowhere past the last story', () => {
+    expect(stepTarget(2, 'next', 3)).toBeNull()
   })
 
-  it('goes back one story', () => {
-    expect(move({ index: 2, epoch: 4, from: 1 }, 'previous', 3)).toEqual({ index: 1, epoch: 5, from: 2 })
-  })
-
-  it('restarts the first story on previous, without a roll', () => {
-    expect(move({ index: 0, epoch: 7, from: 1 }, 'previous', 3)).toEqual({ index: 0, epoch: 8, from: null })
+  it('returns the first story for previous on it, which restarts it', () => {
+    expect(stepTarget(0, 'previous', 3)).toBe(0)
   })
 })
 
-describe('advance', () => {
-  const start = { index: 1, epoch: 3, from: 0 }
+describe('the feed', () => {
+  const width = 390
 
-  it('leaves the position alone while the story consumes the step', () => {
-    expect(advance(start, 'next', 3, () => true)).toBe(start)
+  it('plays the story more than half in view', () => {
+    expect(indexAt(0, width, 5)).toBe(0)
+    expect(indexAt(width * 0.49, width, 5)).toBe(0)
+    expect(indexAt(width * 0.51, width, 5)).toBe(1)
+    expect(indexAt(width * 2.6, width, 5)).toBe(3)
   })
 
-  it('moves once the story has no step left, and without a handler', () => {
-    expect(advance(start, 'next', 3, () => false)).toEqual({ index: 2, epoch: 4, from: 1 })
-    expect(advance(start, 'next', 3, null)).toEqual({ index: 2, epoch: 4, from: 1 })
+  it('stays inside the stories when the scroller overshoots in its rubber band', () => {
+    expect(indexAt(-80, width, 5)).toBe(0)
+    expect(indexAt(width * 4 + 80, width, 5)).toBe(4)
   })
 
-  it('walks a story with two internal steps before leaving it, in both directions', () => {
-    let shown = 0
-    const step = (direction: 'next' | 'previous') => {
-      const next = shown + (direction === 'next' ? 1 : -1)
-      if (next < 0 || next > 2) return false
-      shown = next
-      return true
-    }
-    let position: Position = start
-    position = advance(position, 'next', 3, step)
-    position = advance(position, 'next', 3, step)
-    expect([position.index, shown]).toEqual([1, 2])
-    position = advance(position, 'previous', 3, step)
-    expect([position.index, shown]).toEqual([1, 1])
-    position = advance(position, 'next', 3, step)
-    position = advance(position, 'next', 3, step)
-    expect([position.index, shown]).toEqual([2, 2])
+  it('has landed only when one panel fills the scrollport, rounding noise allowed', () => {
+    expect(isAligned(width * 3, width)).toBe(true)
+    expect(isAligned(width * 3 - 0.4, width)).toBe(true)
+    expect(isAligned(width * 3 - 12, width)).toBe(false)
+  })
+
+  it('sees one panel at rest and two mid-turn', () => {
+    expect(panelsInView(width * 2, width, 5)).toEqual([2])
+    expect(panelsInView(width * 2 - 0.3, width, 5)).toEqual([2])
+    expect(panelsInView(width * 2.3, width, 5)).toEqual([2, 3])
+    expect(panelsInView(-30, width, 5)).toEqual([0])
+  })
+
+  it('scrolls to the start edge of a story', () => {
+    expect(offsetOf(0, width)).toBe(0)
+    expect(offsetOf(4, width)).toBe(width * 4)
+    expect(indexAt(offsetOf(4, width), width, 5)).toBe(4)
+  })
+
+  it('copes with a scroller that has no width yet', () => {
+    expect(indexAt(120, 0, 5)).toBe(0)
+    expect(isAligned(120, 0)).toBe(true)
+    expect(panelsInView(120, 0, 5)).toEqual([0])
   })
 })
 
 describe('isVisitHeld', () => {
-  const visit = { index: 1, epoch: 3, from: 0 }
+  const here: Position = { index: 1, epoch: 3 }
   // What the player stores when a control inside the story is activated.
-  const hold = visit.epoch
+  const hold = here.epoch
 
   it('holds the visit in which a story control was activated', () => {
-    expect(isVisitHeld(hold, visit)).toBe(true)
-    expect(isVisitHeld(null, visit)).toBe(false)
+    expect(isVisitHeld(hold, here)).toBe(true)
+    expect(isVisitHeld(null, here)).toBe(false)
   })
 
-  it('keeps holding while the story consumes next and previous as its own steps', () => {
-    expect(isVisitHeld(hold, advance(visit, 'next', 3, () => true))).toBe(true)
+  it('releases on a move to another story', () => {
+    expect(isVisitHeld(hold, visit(here, 2))).toBe(false)
+    expect(isVisitHeld(hold, visit(here, 0))).toBe(false)
   })
 
-  it('releases on any move to another story', () => {
-    expect(isVisitHeld(hold, advance(visit, 'next', 3, null))).toBe(false)
-    expect(isVisitHeld(hold, move(visit, 'previous', 3))).toBe(false)
-    expect(isVisitHeld(hold, jump(visit, 2))).toBe(false)
-  })
-
-  it('runs again on a new visit to the same story', () => {
-    const left = move(visit, 'next', 3)
-    const back = move(left, 'previous', 3)
-    expect(back.index).toBe(visit.index)
+  it('runs again on a new visit to the same story, and on a restart', () => {
+    const back = visit(visit(here, 2), 1)
+    expect(back.index).toBe(here.index)
     expect(isVisitHeld(hold, back)).toBe(false)
-    expect(isVisitHeld(hold, jump(visit, visit.index))).toBe(false)
-  })
-
-  it('stays held on the last story, where next has nowhere to go', () => {
-    const last = { index: 2, epoch: 9, from: 1 }
-    expect(isVisitHeld(last.epoch, move(last, 'next', 3))).toBe(true)
-  })
-})
-
-describe('rollOf', () => {
-  it('rolls both panels upward going forward and downward going back', () => {
-    const forward = { index: 2, epoch: 1, from: 1 }
-    expect([rollOf(2, forward), rollOf(1, forward), rollOf(3, forward)]).toEqual(['in-up', 'out-up', undefined])
-    const back = { index: 1, epoch: 2, from: 2 }
-    expect([rollOf(1, back), rollOf(2, back)]).toEqual(['in-down', 'out-down'])
-  })
-
-  it('does not roll on a restart', () => {
-    expect(rollOf(0, { index: 0, epoch: 3, from: null })).toBeUndefined()
-  })
-
-  it('rolls downward on a jump back to the start', () => {
-    const position = jump({ index: 5, epoch: 9, from: 4 }, 0)
-    expect(position).toEqual({ index: 0, epoch: 10, from: 5 })
-    expect([rollOf(0, position), rollOf(5, position)]).toEqual(['in-down', 'out-down'])
+    expect(isVisitHeld(hold, visit(here, here.index))).toBe(false)
   })
 })
 
 describe('mountedIndices', () => {
   it('keeps the current story and its neighbours', () => {
-    expect(mountedIndices({ index: 3, from: 2 }, 10)).toEqual([2, 3, 4])
+    expect(mountedIndices(3, 10)).toEqual([2, 3, 4])
   })
 
   it('clips at both ends', () => {
-    expect(mountedIndices({ index: 0, from: null }, 10)).toEqual([0, 1])
-    expect(mountedIndices({ index: 9, from: 8 }, 10)).toEqual([8, 9])
-    expect(mountedIndices({ index: 0, from: null }, 1)).toEqual([0])
-  })
-
-  it('keeps the story rolling away after a jump', () => {
-    expect(mountedIndices({ index: 0, from: 7 }, 10)).toEqual([0, 1, 7])
+    expect(mountedIndices(0, 10)).toEqual([0, 1])
+    expect(mountedIndices(9, 10)).toEqual([8, 9])
+    expect(mountedIndices(0, 1)).toEqual([0])
   })
 })
 

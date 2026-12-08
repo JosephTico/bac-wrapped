@@ -119,7 +119,7 @@ It is not Spotify Wrapped's dark ground with prismatic blurred arcs, not YouTube
 - Headlines set in Anybody with each line's width axis fitted to the board, 50 to 150.
 - Livery stripes keep a fixed footprint at the edges and are always in motion; no band passes behind text or behind the player's chrome.
 - Every headline figure is built up before it lands: question, run, hold, impact, echo.
-- Stories change like a destination blind: the whole panel rolls upward.
+- Stories sit side by side and change like the faces of a box turning: swiped with the finger, or turned by a tap, an arrow or the clock.
 - The route line with its stops is the player's progress and nothing else.
 - Flat. One contact shadow exists, under a card while it turns.
 
@@ -269,7 +269,7 @@ The list is one cream placard; each PDF is a line on it, split by hairlines in t
 One cream placard per option, side by side: two across on a phone, more where there is room. The option's name is set in Anybody beside a drawn mark (an ink ring, filled when chosen); the chosen placard is cut from the accent, fluor with ink text. Text is kept to one short line; what leaves the device and what stays are stickers under a labelled icon (`Se envía`: filled ink stickers; `No se envía`: outlined ones), not sentences. Under forced colours the native controls come back and every placard takes a border. No toggle. The cardholder choice uses the same placards with checkboxes: one per cardholder, all chosen at first, the name as the label and one line of detail under it.
 
 ### Motion grammar
-- **Roll:** stories change by the whole panel travelling upward, `--duration-roll` with `--ease-roll`, incoming panel attached below.
+- **Turn:** stories change by turning like two faces of a box hinged on their shared edge, the face turning away darkened a little. The native horizontal scroll drives it, so it follows the finger and a programmatic smooth scroll plays the same turn; at rest no story carries a transform. The top band stays still; the share bar turns with its story. Under reduced motion the change is instant with a 150 ms fade.
 - **Drop:** placards and fitted lines arrive from above with one small overshoot (`--ease-detent`).
 - **Stretch:** a fitted line animates its width axis from 50% to its fitted value as it lands.
 - **Count:** figures count with `--ease-count`; reaction words land with `--ease-snap`.

@@ -35,3 +35,17 @@ export function describePage(route: Route): void {
   document.title = ROUTES[route].title
   document.querySelector('meta[name="description"]')?.setAttribute('content', ROUTES[route].description)
 }
+
+/**
+ * The player's history entry: the same URL, marked in `history.state`. Back,
+ * the button or the edge swipe, then closes the player instead of leaving
+ * the site and losing the Wrapped, which lives in memory only.
+ */
+export function isPlayerEntry(state: unknown): boolean {
+  return typeof state === 'object' && state !== null && 'player' in state && state.player === true
+}
+
+/** Adds the player's entry, once. */
+export function pushPlayerEntry(): void {
+  if (!isPlayerEntry(history.state)) history.pushState({ player: true }, '')
+}

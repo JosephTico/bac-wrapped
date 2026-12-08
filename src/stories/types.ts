@@ -105,7 +105,7 @@ export interface StoryDefinition {
 export interface StoryActions {
   /** Opens the share sheet for this story. */
   share(): void
-  /** Rolls to another story (`summary`'s `Ver de nuevo` goes to `cover`). */
+  /** Turns to another story (`summary`'s `Ver de nuevo` goes to `cover`). */
   goTo(id: StoryId): void
   /** Back to the upload page with the file list cleared. */
   startOver(): void
@@ -178,7 +178,7 @@ export interface StoryRuntime {
  * and the `settled` callback; the player owns playback:
  * - becomes current: plays from the start, or jumps to the end under reduced motion;
  * - held, paused, sharing or tab hidden: pauses; released: resumes;
- * - no longer current: freezes where it is while it rolls away; coming back replays it.
+ * - no longer current: freezes where it is while it turns away; coming back replays it.
  *
  * Most stories call `useStoryTimeline` from the kit instead of this.
  */
@@ -258,7 +258,7 @@ export function useStory(
 
 function sync(timeline: gsap.core.Timeline, state: StorySlotState, restart: boolean): void {
   if (!state.active) {
-    // Keep the frame it reached: the panel is rolling away, or waiting its turn at 0.
+    // Keep the frame it reached: the panel is turning away, or waiting its turn at 0.
     timeline.pause()
   } else if (state.reducedMotion) {
     timeline.progress(1).pause()

@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { Livery } from './app/Livery'
 import type { PipelineOptions } from './app/pipeline'
-import { describePage, readRoute, ROUTE_EVENT } from './app/route'
+import { describePage, isPlayerEntry, pushPlayerEntry, readRoute, ROUTE_EVENT } from './app/route'
 import { changeScreen } from './app/transition'
 import { usePipeline } from './app/usePipeline'
 import { Working } from './app/Working'
@@ -69,6 +69,7 @@ export default function App() {
   async function play(data: WrappedData, sample: boolean, entry: Entry = {}) {
     const { Player } = await loadPlayer()
     await changeScreen('board', () => setScreen({ name: 'playing', Player, data, sample, ...entry }))
+    pushPlayerEntry()
   }
 
   async function start(options: PipelineOptions, entry?: Entry) {
@@ -116,6 +117,12 @@ export default function App() {
     void changeScreen('back', () => setScreen({ name: 'upload' }))
   }
 
+  /** Closes the player through its history entry, so Back never finds a stale one; `popstate` then shows the upload page. */
+  function closePlayer() {
+    if (isPlayerEntry(history.state)) history.back()
+    else showUpload()
+  }
+
   // Development deep links, for working on one story at a time. The static guard keeps them out of production.
   const openLink = useEffectEvent(() => {
     if (import.meta.env.DEV && link) {
@@ -140,6 +147,10 @@ export default function App() {
   // The URL decides between the home page and the policy: after a link inside the app, and after the browser's back or forward.
   const showRoute = useEffectEvent(async () => {
     const route = readRoute(location.pathname)
+    // Back from the player, the button or the edge swipe: the player closes and the Wrapped stays in memory.
+    if (screen.name === 'playing' && !isPlayerEntry(history.state)) return showUpload()
+    // Forward into an entry whose player is gone, or a reload on one: it is the home page now.
+    if (screen.name !== 'playing' && isPlayerEntry(history.state)) history.replaceState(null, '')
     if (route === 'privacy') {
       if (screen.name === 'privacy') return
       const { PrivacyPage } = await loadPrivacy()
@@ -179,11 +190,11 @@ export default function App() {
         sample={sample}
         initialStory={story}
         initialPaused={paused}
-        onClose={showUpload}
+        onClose={closePlayer}
         onStartOver={() => {
           files.clear()
           setWrapped(null)
-          showUpload()
+          closePlayer()
         }}
       />
     )

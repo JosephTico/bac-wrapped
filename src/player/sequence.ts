@@ -39,36 +39,61 @@ export function resolveThemes(themes: readonly string[]): string[] {
 
 export interface Position {
   index: number
-  /** Bumped on every move, restarts included; drives `StorySlotState.epoch`. */
+  /** Bumped on every visit, restarts included; drives `StorySlotState.epoch`. */
   epoch: number
-  /** The story being rolled away from, or null when nothing rolls (first story, restart). */
-  from: number | null
 }
 
 export type Move = StepDirection
 
-/**
- * `next` on the last story stays put; `previous` on the first restarts it.
- */
-export function move(position: Position, direction: Move, count: number): Position {
-  if (direction === 'next') {
-    return position.index < count - 1 ? { index: position.index + 1, epoch: position.epoch + 1, from: position.index } : position
-  }
-  const index = Math.max(0, position.index - 1)
-  return { index, epoch: position.epoch + 1, from: index === position.index ? null : position.index }
-}
-
-/** A jump to any story; rolls up when it lies ahead and down when it lies behind. */
-export function jump(position: Position, index: number): Position {
-  return { index, epoch: position.epoch + 1, from: index === position.index ? null : position.index }
+/** A new visit: to another story, or the same one again from its start. */
+export function visit(position: Position, index: number): Position {
+  return { index, epoch: position.epoch + 1 }
 }
 
 /**
- * A next/previous from the user. The current story sees it first through
- * `step` (its `onStep`); when it consumes it the position does not change.
+ * The story a next/previous goes to. `next` on the last story goes nowhere
+ * (null); `previous` on the first returns the first, which restarts it.
  */
-export function advance(position: Position, direction: Move, count: number, step?: ((direction: Move) => boolean) | null): Position {
-  return step?.(direction) ? position : move(position, direction, count)
+export function stepTarget(index: number, direction: Move, count: number): number | null {
+  if (direction === 'next') return index < count - 1 ? index + 1 : null
+  return Math.max(0, index - 1)
+}
+
+/*
+ * The feed: one full-frame panel per story, side by side in a horizontal
+ * scroller. `offset` is the scroller's `scrollLeft` and `width` one panel's
+ * width, in px.
+ */
+
+/** Rounding noise in `scrollLeft`, as a fraction of a panel, that still counts as aligned. */
+const ALIGNED = 0.002
+
+const clampIndex = (index: number, count: number) => Math.min(Math.max(index, 0), count - 1)
+
+/** The story more than half in view: the one that plays. */
+export function indexAt(offset: number, width: number, count: number): number {
+  return width > 0 ? clampIndex(Math.round(offset / width), count) : 0
+}
+
+/** True when one panel fills the scrollport exactly: the scroller has landed on a story. */
+export function isAligned(offset: number, width: number): boolean {
+  if (width <= 0) return true
+  const at = offset / width
+  return Math.abs(at - Math.round(at)) < ALIGNED
+}
+
+/** Every panel with some part in view: one when aligned, two mid-turn. */
+export function panelsInView(offset: number, width: number, count: number): number[] {
+  if (width <= 0) return [0]
+  const at = offset / width
+  const first = clampIndex(Math.floor(at + ALIGNED), count)
+  const last = clampIndex(Math.ceil(at - ALIGNED), count)
+  return first === last ? [first] : [first, last]
+}
+
+/** The `scrollLeft` that lands on a story. */
+export function offsetOf(index: number, width: number): number {
+  return index * width
 }
 
 /**
@@ -83,22 +108,9 @@ export function isVisitHeld(hold: VisitHold, position: Position): boolean {
   return hold === position.epoch
 }
 
-/** How a story's panel moves in the roll between two positions, if at all. */
-export type Roll = 'in-up' | 'out-up' | 'in-down' | 'out-down'
-
-export function rollOf(index: number, position: Position): Roll | undefined {
-  if (position.from === null) return undefined
-  const side = position.index > position.from ? 'up' : 'down'
-  if (index === position.index) return `in-${side}`
-  if (index === position.from) return `out-${side}`
-  return undefined
-}
-
-/** Indices kept mounted: the current story, its neighbours and the one rolling away. */
-export function mountedIndices(position: Pick<Position, 'index' | 'from'>, count: number): number[] {
-  const wanted = new Set([position.index - 1, position.index, position.index + 1])
-  if (position.from !== null) wanted.add(position.from)
-  return [...wanted].filter((i) => i >= 0 && i < count).sort((a, b) => a - b)
+/** Stories whose content is mounted: the one playing and its neighbours. The rest paint their ground only. */
+export function mountedIndices(index: number, count: number): number[] {
+  return [index - 1, index, index + 1].filter((i) => i >= 0 && i < count)
 }
 
 /** The tap zones: y 11–86% of the frame; the inline-start 30% goes back, the rest forward. */

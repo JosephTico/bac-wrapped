@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readRoute, ROUTES } from './route'
+import { isPlayerEntry, readRoute, ROUTES } from './route'
 
 describe('readRoute', () => {
   it('reads the privacy page with or without a trailing slash, in any case', () => {
@@ -18,5 +18,15 @@ describe('readRoute', () => {
 
   it('round-trips every page through its own path', () => {
     for (const route of ['home', 'privacy'] as const) expect(readRoute(ROUTES[route].path)).toBe(route)
+  })
+})
+
+describe('isPlayerEntry', () => {
+  it('recognises only the entry the player pushed', () => {
+    expect(isPlayerEntry({ player: true })).toBe(true)
+    // What the browser holds for the page itself, or for an entry another script pushed.
+    expect(isPlayerEntry(null)).toBe(false)
+    expect(isPlayerEntry({ player: 'yes' })).toBe(false)
+    expect(isPlayerEntry({})).toBe(false)
   })
 })

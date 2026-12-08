@@ -8,6 +8,12 @@
   overflow: clip;
 }
 
+/* The page under the player never scrolls, and no overscroll reaches it: no pull to reload, no history swipe. */
+html:has(.player) {
+  overflow: clip;
+  overscroll-behavior: none;
+}
+
 /* Phones: the frame is the screen. */
 .player-stage {
   container-type: size;
@@ -18,29 +24,22 @@
   overflow: clip;
   background: var(--color-bg);
   color: var(--color-fg);
-  /* The player does not scroll, and a pull must not reload the page: the Wrapped lives in memory. Pinch zoom stays the browser's. */
-  touch-action: pinch-zoom;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
 }
 
-/* Wider screens: a centred 9:16 frame, previous and next beside it in the surround. */
+/* Wider screens: a centred 9:16 frame. */
 @media (min-width: 40rem) {
   /*
    * The surround is not the story: a flat surface darker than any board, so
    * the frame reads as an object and bands cut by its edge read as cut on purpose.
-   * The frame cedes a 44px button and its spacing on each side.
    */
   .player {
-    --frame-inline: min(100vw - 2 * (var(--tap-target) + 2 * var(--space-lg)), (100dvh - 2 * var(--space-lg)) * 9 / 16);
-
-    grid-template-columns: 1fr auto 1fr;
     background: color-mix(in oklch, var(--vinyl-ink), black 50%);
   }
 
   .player-stage {
-    grid-area: 1 / 2;
+    /* Whole pixels: `scrollLeft` lands on whole pixels, and a fractional panel would show a hairline of the next one. */
+    --frame-inline: round(down, min(100vw - 2 * var(--space-lg), (100dvh - 2 * var(--space-lg)) * 9 / 16), 1px);
+
     inline-size: var(--frame-inline);
     block-size: calc(var(--frame-inline) * 16 / 9);
     border-radius: var(--radius-lg);
@@ -51,18 +50,54 @@
   grid-area: 1 / 1;
 }
 
-/* ── Story panels and the roll between them ─────────────────────── */
+/* ── The feed: stories side by side in one native scroller ───────── */
 
+/*
+ * One swipe moves one story and the nearest one clicks into place; the
+ * platform supplies the momentum and the rubber band. Vertical drags do
+ * nothing; pinch zoom stays the browser's. The cube turns inside the frame:
+ * the scroller clips it at the frame's edges and corners.
+ */
+.player-feed {
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  border-radius: inherit;
+  touch-action: pan-x pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.player-feed::-webkit-scrollbar {
+  display: none;
+}
+
+.player-feed:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: -3px;
+}
+
+.player-panel {
+  flex: none;
+  display: grid;
+  inline-size: 100%;
+  block-size: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+/* Every panel paints its own board, mounted or not: a fast swipe never shows a hole. */
 .player-slot {
   container-type: size;
+  position: relative;
   display: grid;
   background: var(--color-bg);
   color: var(--color-fg);
   overflow: clip;
-}
-
-.player-slot:not([data-active]) {
-  visibility: hidden;
 }
 
 .player-story {
@@ -78,70 +113,103 @@
   color: var(--color-selection-fg);
 }
 
-/* The blind: the panel leaving and the one arriving travel together. */
-@keyframes player-roll-in-up {
-  from {
-    translate: 0 100%;
+/* ── The cube: two stories turn like faces of a box, hinged on their shared edge ── */
+
+/*
+ * Driven by the scroll position only, so the finger turns it and a
+ * programmatic smooth scroll plays the same turn. Applied only while the
+ * feed moves (`data-turning`): at rest a story has no transform at all.
+ * `--d` is where a panel sits: 1 one story ahead, 0 in place, -1 one behind.
+ * The incoming face hinges on its start edge, the outgoing one on its end edge.
+ */
+@keyframes player-cube {
+  0% {
+    transform-origin: left center;
+    transform: perspective(var(--cube-depth)) rotateY(90deg);
+  }
+  50% {
+    transform-origin: left center;
+    transform: perspective(var(--cube-depth)) rotateY(0deg);
+  }
+  50.01% {
+    transform-origin: right center;
+    transform: perspective(var(--cube-depth)) rotateY(0deg);
+  }
+  100% {
+    transform-origin: right center;
+    transform: perspective(var(--cube-depth)) rotateY(-90deg);
   }
 }
 
-@keyframes player-roll-out-up {
-  from {
-    visibility: visible;
+/* The face turning away darkens a little. */
+@keyframes player-cube-shade {
+  0%,
+  100% {
+    opacity: var(--cube-shade);
   }
-  to {
-    translate: 0 -100%;
-    visibility: visible;
-  }
-}
-
-@keyframes player-roll-in-down {
-  from {
-    translate: 0 -100%;
+  50% {
+    opacity: 0;
   }
 }
 
-@keyframes player-roll-out-down {
-  from {
-    visibility: visible;
+.player-feed {
+  --cube-depth: 220cqi;
+  --cube-shade: 0.4;
+
+  /* What shows round the box as it turns, and in the rubber band past the first and last story. */
+  background: color-mix(in oklch, var(--vinyl-ink), black 50%);
+}
+
+/* Only mounted panels turn: the ones that can be in view. The rest stay flat and off any 3D layer. */
+.player:not([data-reduced-motion]) .player-feed[data-turning] {
+  [data-mounted] > .player-slot::after {
+    content: '';
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    background: var(--vinyl-ink);
+    opacity: 0;
+    pointer-events: none;
   }
-  to {
-    translate: 0 100%;
-    visibility: visible;
+
+  /* Scroll-driven animations: each panel's view timeline over `cover` runs 0% one story ahead to 100% one behind. */
+  &[data-cube='timeline'] [data-mounted] > .player-slot {
+    animation: player-cube linear both;
+    animation-timeline: view(inline);
+    animation-range: cover;
+  }
+
+  &[data-cube='timeline'] [data-mounted] > .player-slot::after {
+    animation: player-cube-shade linear both;
+    animation-timeline: view(inline);
+    animation-range: cover;
+  }
+
+  /* Without them: the feed writes `--turn` (its scroll position in stories) once per frame. */
+  &[data-cube='turn'] [data-mounted] > .player-slot {
+    --d: clamp(-1, calc(var(--i) - var(--turn, 0)), 1);
+
+    transform-origin: clamp(0%, 50% - var(--d) * 100000%, 100%) center;
+    transform: perspective(var(--cube-depth)) rotateY(calc(var(--d) * 90deg));
+  }
+
+  &[data-cube='turn'] [data-mounted] > .player-slot::after {
+    opacity: calc(max(var(--d), -1 * var(--d)) * var(--cube-shade));
   }
 }
 
+/* Reduced motion: the move is instant and the story fades in for 150 ms. */
 @keyframes player-fade-in {
   from {
     opacity: 0;
   }
 }
 
-.player-stage:not([data-reduced-motion]) {
-  .player-slot[data-roll='in-up'] {
-    animation: player-roll-in-up var(--duration-roll) var(--ease-roll);
-  }
-
-  /* No fill: once it has left, the panel goes back to hidden at rest. */
-  .player-slot[data-roll='out-up'] {
-    animation: player-roll-out-up var(--duration-roll) var(--ease-roll);
-  }
-
-  .player-slot[data-roll='in-down'] {
-    animation: player-roll-in-down var(--duration-roll) var(--ease-roll);
-  }
-
-  .player-slot[data-roll='out-down'] {
-    animation: player-roll-out-down var(--duration-roll) var(--ease-roll);
-  }
-}
-
-/* Reduced motion: no roll, a 150 ms fade to the settled composition. */
-.player-stage[data-reduced-motion] .player-slot[data-active] {
+.player[data-reduced-motion] .player-slot[data-active] {
   animation: player-fade-in var(--duration-quick) linear both;
 }
 
-/* ── Chrome: one layer above the story, drawn in the story's ink only ── */
+/* ── Chrome: one layer over the feed, still while the panels turn, drawn in the active story's ink ── */
 
 .player-chrome {
   position: relative;
@@ -155,11 +223,11 @@
   pointer-events: auto;
 }
 
-/* The ink changes as the new panel's top edge reaches the chrome, late in the roll. */
-.player-stage:not([data-reduced-motion]) :is(.player-chrome, .player-sticker) {
+/* The ink changes when the next story starts, as the turn passes halfway. */
+.player:not([data-reduced-motion]) :is(.player-chrome, .player-sticker) {
   transition:
-    color var(--duration-quick) linear calc(var(--duration-roll) * 0.55),
-    background-color var(--duration-quick) linear calc(var(--duration-roll) * 0.55);
+    color var(--duration-quick) linear,
+    background-color var(--duration-quick) linear;
 }
 
 .player-route {
@@ -198,7 +266,7 @@
 }
 
 /* An interactive story waiting for the user: the current leg pulses. */
-.player-stage:not([data-reduced-motion]) .player-leg[data-waiting] {
+.player:not([data-reduced-motion]) .player-leg[data-waiting] {
   animation: player-leg-wait 1.2s var(--ease-in-out) infinite alternate;
 }
 
@@ -244,9 +312,10 @@
   }
 }
 
-.player-close {
+/* Close, and previous and next beside it: 44px targets centred on the wordmark band, the close icon ending at the gutter. */
+.player-close,
+.player-nav {
   position: absolute;
-  /* A 44px target centred on the wordmark band, its icon ending at the gutter. */
   inset-block-start: calc(7cqb - var(--tap-target) / 2);
   inset-inline-end: calc(6cqi - (var(--tap-target) - 1.5rem) / 2);
   display: grid;
@@ -261,44 +330,12 @@
   cursor: pointer;
 }
 
-:is(.player-close, .player-download, .player-nav) svg {
-  inline-size: 1.5rem;
-  block-size: 1.5rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-/*
- * Previous and next. Where the frame is the screen they sit in the top
- * chrome band, which the livery never enters and stories keep clear, to the
- * inline-start of the close button. The frame is the viewport there, so
- * 1vw and 1dvh are the stage's 1cqi and 1cqb: the same band as the close button.
- */
-.player-nav {
-  position: absolute;
-  z-index: 1;
-  inset-block-start: calc(7dvh - var(--tap-target) / 2);
-  display: grid;
-  place-items: center;
-  inline-size: var(--tap-target);
-  block-size: var(--tap-target);
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: transparent;
-  color: var(--color-fg);
-  cursor: pointer;
-}
-
 .player-nav-next {
-  inset-inline-end: calc(6vw - (var(--tap-target) - 1.5rem) / 2 + var(--tap-target));
+  inset-inline-end: calc(6cqi - (var(--tap-target) - 1.5rem) / 2 + var(--tap-target));
 }
 
 .player-nav-previous {
-  inset-inline-end: calc(6vw - (var(--tap-target) - 1.5rem) / 2 + 2 * var(--tap-target));
+  inset-inline-end: calc(6cqi - (var(--tap-target) - 1.5rem) / 2 + 2 * var(--tap-target));
 }
 
 .player-nav:dir(rtl) svg {
@@ -310,24 +347,14 @@
   cursor: default;
 }
 
-/* Beside the frame: a pill in the story's board colour on the dark surround. */
-@media (min-width: 40rem) {
-  .player-nav {
-    position: static;
-    grid-row: 1;
-    margin-inline: var(--space-lg);
-    background: var(--color-bg);
-  }
-
-  .player-nav-previous {
-    grid-column: 1;
-    justify-self: end;
-  }
-
-  .player-nav-next {
-    grid-column: 3;
-    justify-self: start;
-  }
+:is(.player-close, .player-download, .player-nav) svg {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .player-keys {
@@ -370,7 +397,7 @@
   }
 }
 
-/* ── Share bar: arrives when the story settles ───────────────────── */
+/* ── Share bar: part of its story, arrives when the story settles and turns with it ── */
 
 .player-share {
   position: absolute;
@@ -449,22 +476,9 @@
   outline-offset: 3px;
 }
 
-/* The story ink can be as dark as the surround; cream reads on it whatever the board. */
-@media (min-width: 40rem) {
-  .player-nav:focus-visible {
-    outline-color: var(--vinyl-cream);
-  }
-}
-
 @media (hover: hover) and (pointer: fine) {
   :is(.player-close, .player-nav:not(:disabled)):hover {
     background: color-mix(in oklch, currentColor 12%, transparent);
-  }
-
-  @media (min-width: 40rem) {
-    .player-nav:not(:disabled):hover {
-      background: color-mix(in oklab, var(--color-fg) 14%, var(--color-bg));
-    }
   }
 
   .player-share-button:hover {
@@ -485,16 +499,8 @@
   scale: var(--scale-large);
 }
 
-/* Outside the stage, the nav follows the chrome: its ink changes late in the roll. */
-.player:not([data-reduced-motion]) .player-nav {
-  transition:
-    scale var(--duration-micro) var(--ease-out),
-    color var(--duration-quick) linear calc(var(--duration-roll) * 0.55),
-    background-color var(--duration-quick) linear calc(var(--duration-roll) * 0.55);
-}
-
-.player-stage:not([data-reduced-motion]) {
-  :is(.player-close, .player-download, .player-key, .player-share-button) {
+.player:not([data-reduced-motion]) {
+  :is(.player-close, .player-download, .player-key, .player-share-button, .player-nav) {
     transition: scale var(--duration-micro) var(--ease-out);
   }
 
