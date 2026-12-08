@@ -1,13 +1,49 @@
 /**
- * Costa Rican Spanish formatters. Everything goes through `Intl` with the
- * `es-CR` locale, so grouping and decimal marks are whatever es-CR prints
- * (`₡1 250 000`, `$1 234,56`, with non-breaking spaces).
+ * Costa Rican Spanish formatters on `Intl`. Engines disagree on the
+ * separators es-CR uses (WebKit prints `1.191`, Chromium `1 191`, some with
+ * U+202F), so numbers are rebuilt from `formatToParts`: thousands grouped with
+ * a no-break space (U+00A0, which the bundled fonts carry), a comma for
+ * decimals. `₡1 250 000`, `$1 234,56`, `23%`, `₡2,9 M`.
  */
 
 import type { Currency } from '../domain/types'
 import type { Money, Weekday } from '../insights/types'
 
 const LOCALE = 'es-CR'
+
+const NBSP = '\u00a0'
+
+/**
+ * Joins `formatToParts` output with fixed separators, whatever the engine
+ * printed: groups and spacing become U+00A0, the decimal mark a comma, the
+ * minus an ASCII hyphen, and a percent sign sits right after the number.
+ */
+export function joinNumberParts(parts: readonly Intl.NumberFormatPart[]): string {
+  let text = ''
+  for (const part of parts) {
+    switch (part.type) {
+      case 'group':
+        text += NBSP
+        break
+      case 'decimal':
+        text += ','
+        break
+      case 'minusSign':
+        text += '-'
+        break
+      case 'percentSign':
+        // Stories set percentages in tight stickers: no space, whatever the engine put there.
+        text = text.replace(/\s+$/u, '') + '%'
+        break
+      case 'literal':
+        text += part.value.replace(/\s/gu, NBSP)
+        break
+      default:
+        text += part.value
+    }
+  }
+  return text
+}
 
 const colones = new Intl.NumberFormat(LOCALE, {
   style: 'currency',
@@ -21,12 +57,7 @@ const dollars = new Intl.NumberFormat(LOCALE, {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 })
-const compactColones = new Intl.NumberFormat(LOCALE, {
-  style: 'currency',
-  currency: 'CRC',
-  notation: 'compact',
-  maximumFractionDigits: 1,
-})
+const oneDecimal = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 1 })
 const percent = new Intl.NumberFormat(LOCALE, { style: 'percent', maximumFractionDigits: 0 })
 const count = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 0 })
 // Dates are calendar dates without a time of day; UTC keeps them from shifting.
@@ -36,7 +67,7 @@ const weekdayName = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', timeZone:
 
 /** `₡1 250 000` (no decimals) or `$1 234,56`. */
 export function formatMoney(amount: number, currency: Currency): string {
-  return currency === 'CRC' ? colones.format(amount) : dollars.format(amount)
+  return joinNumberParts((currency === 'CRC' ? colones : dollars).formatToParts(amount))
 }
 
 export function formatMoneyValue(money: Money): string {
@@ -45,12 +76,23 @@ export function formatMoneyValue(money: Money): string {
 
 /** `₡1 250 000`. */
 export function formatColones(amount: number): string {
-  return colones.format(amount)
+  return joinNumberParts(colones.formatToParts(amount))
 }
 
-/** `₡1,3 M`, `₡25 K`. */
+/**
+ * `₡2,9 M` from one million (one decimal, a `,0` dropped), `₡870 mil` from
+ * one thousand, the plain amount below. Computed here so no engine's compact
+ * notation leaks in.
+ */
 export function formatCompactColones(amount: number): string {
-  return compactColones.format(amount)
+  const sign = amount < 0 ? '-' : ''
+  const size = Math.abs(amount)
+  const thousands = Math.round(size / 1_000)
+  if (thousands >= 1_000) {
+    return `${sign}₡${joinNumberParts(oneDecimal.formatToParts(Math.round(size / 100_000) / 10))}${NBSP}M`
+  }
+  if (size >= 1_000) return `${sign}₡${joinNumberParts(count.formatToParts(thousands))}${NBSP}mil`
+  return `${sign}₡${joinNumberParts(count.formatToParts(size))}`
 }
 
 function utcDate(iso: string): Date {
@@ -74,12 +116,12 @@ export function formatWeekday(weekday: Weekday): string {
   return weekdayName.format(new Date(Date.UTC(2001, 0, 1 + weekday)))
 }
 
-/** Fraction 0–1 → `23 %` as es-CR prints it. */
+/** Fraction 0–1 → `23 %`. */
 export function formatPercent(fraction: number): string {
-  return percent.format(fraction)
+  return joinNumberParts(percent.formatToParts(fraction))
 }
 
 /** `12 345`. */
 export function formatCount(value: number): string {
-  return count.format(value)
+  return joinNumberParts(count.formatToParts(value))
 }

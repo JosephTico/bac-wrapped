@@ -197,6 +197,7 @@ describe('buildWrapped on a full data set', () => {
     const quiz = data.quiz!
     expect(quiz.options).toHaveLength(3)
     expect(quiz.options[quiz.correctIndex].label).toBe('Súper')
+    expect(quiz.options[quiz.correctIndex].detail).toBe('₡50\u00a0mil · 38%')
     const others = quiz.options.filter((_, i) => i !== quiz.correctIndex).map((o) => o.label)
     for (const label of others) expect(['Restaurantes', 'Streaming y apps', 'Bares y fiesta', 'Transporte']).toContain(label)
     expect(new Set(others).size).toBe(2)
