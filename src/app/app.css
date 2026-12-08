@@ -1,0 +1,157 @@
+/* Screens around the player: landing, working, ready. Structure only; the design tokens own the look. */
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg, 1.5rem);
+  inline-size: min(100%, var(--measure, 62ch));
+  min-block-size: 100svh;
+  margin-inline: auto;
+  padding-block: calc(var(--space-2xl, 3rem) + env(safe-area-inset-top, 0px))
+    calc(var(--space-2xl, 3rem) + env(safe-area-inset-bottom, 0px));
+  padding-inline: max(var(--space-lg, 1.5rem), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+}
+
+.screen-title {
+  margin: 0;
+  font-family: var(--font-display, system-ui, sans-serif);
+  font-weight: var(--weight-display, 800);
+  font-size: var(--text-3xl, 2.5rem);
+  line-height: var(--leading-tight, 1);
+}
+
+.screen-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm, 0.75rem);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--tap-target, 44px);
+  min-inline-size: var(--tap-target, 44px);
+  padding-inline: var(--space-lg, 1.5rem);
+  border: var(--stroke-rule, 2px) solid transparent;
+  border-radius: var(--radius-pill, 999px);
+  font: inherit;
+  font-weight: var(--weight-strong, 700);
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.button-primary {
+  background: var(--color-accent, CanvasText);
+  color: var(--color-on-accent, Canvas);
+}
+
+.button-secondary {
+  border-color: currentColor;
+}
+
+.button-quiet {
+  padding-inline: var(--space-sm, 0.75rem);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+:is(.button, input[type='checkbox']):focus-visible,
+.button:has(input:focus-visible) {
+  outline: var(--stroke-rule, 2px) solid var(--color-focus, currentColor);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .button:not(:disabled):hover {
+    background-image: linear-gradient(color-mix(in oklch, currentColor 10%, transparent) 0 0);
+  }
+}
+
+.button:not(:disabled):active {
+  scale: var(--scale-medium, 0.97);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .button {
+    transition: scale var(--duration-quick, 150ms) var(--ease-out, ease-out);
+  }
+}
+
+.working-progress {
+  inline-size: 100%;
+  accent-color: var(--color-accent, auto);
+}
+
+.working-files {
+  display: grid;
+  gap: var(--space-xs, 0.5rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.working-file {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2xs, 0.25rem) var(--space-md, 1rem);
+  font-size: var(--text-sm, 0.875rem);
+}
+
+.working-file-name {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  overflow-wrap: anywhere;
+}
+
+.working-file[data-state='failed'] .working-file-state {
+  color: var(--color-danger, inherit);
+}
+
+.ready-range {
+  margin: 0;
+  font-size: var(--text-lg, 1.25rem);
+}
+
+.ready-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: var(--space-md, 1rem);
+  margin: 0;
+}
+
+.ready-stat {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.ready-stat dd {
+  margin: 0;
+  font-family: var(--font-display, system-ui, sans-serif);
+  font-weight: var(--weight-display, 800);
+  font-size: var(--text-2xl, 2rem);
+  font-variant-numeric: tabular-nums;
+}
+
+.ready-note {
+  margin: 0;
+  display: grid;
+  gap: var(--space-xs, 0.5rem);
+}
+
+.ready-note-title {
+  margin: 0;
+  font-size: var(--text-base, 1rem);
+}
+
+.player-loading {
+  position: fixed;
+  inset: 0;
+  background: var(--player-backdrop, oklch(0.16 0 none));
+}

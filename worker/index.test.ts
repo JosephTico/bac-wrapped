@@ -1,0 +1,265 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { Digest, MerchantQuery } from '../src/ai/types.ts'
+import type { Narrative } from "../src/insights/types.ts"
+import worker from './index.ts'
+import { merchantCacheKey } from './enrich.ts'
+import { OPENROUTER_URL } from './openrouter.ts'
+
+const ORIGIN = 'https://wrapped.example'
+
+function makeEnv(overrides: Partial<Env> = {}) {
+  const store = new Map<string, string>()
+  const kv = {
+    get: vi.fn(async (key: string) => {
+      const value = store.get(key)
+      return value === undefined ? null : JSON.parse(value)
+    }),
+    put: vi.fn(async (key: string, value: string) => {
+      store.set(key, value)
+    }),
+  }
+  const allow = { limit: vi.fn(async () => ({ success: true })) }
+  const env = {
+    MERCHANTS: kv,
+    ENRICH_LIMITER: allow,
+    NARRATE_LIMITER: allow,
+    ASSETS: { fetch: vi.fn(async () => new Response('asset')) },
+    AI_MODELS: {
+      enrich: [
+        { model: 'primary/enrich', effort: 'none' },
+        { model: 'fallback/enrich', effort: 'minimal' },
+      ],
+      narrate: [{ model: 'primary/narrate', effort: 'none' }],
+    },
+    ALLOWED_ORIGINS: '',
+    OPENROUTER_API_KEY: 'test-key',
+    ...overrides,
+  } as unknown as Env
+  return { env, store, kv }
+}
+
+function makeCtx() {
+  const pending: Promise<unknown>[] = []
+  const ctx = { waitUntil: (p: Promise<unknown>) => pending.push(p), passThroughOnException() {} } as unknown as ExecutionContext
+  return { ctx, settle: () => Promise.all(pending) }
+}
+
+function post(path: string, body: unknown, headers: Record<string, string> = {}) {
+  return new Request(`${ORIGIN}${path}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin: ORIGIN, 'cf-connecting-ip': '203.0.113.9', ...headers },
+    body: typeof body === 'string' ? body : JSON.stringify(body),
+  })
+}
+
+function completion(content: unknown) {
+  return new Response(
+    JSON.stringify({
+      model: 'primary/enrich',
+      provider: 'Test',
+      choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(content) } }],
+      usage: { prompt_tokens: 10, completion_tokens: 5, cost: 0.0001 },
+    }),
+    { status: 200, headers: { 'content-type': 'application/json' } },
+  )
+}
+
+const uber: MerchantQuery = { key: 'uber', descriptors: ['DLC*UBER RIDES_ SAN'], place: 'JOSE_ CRI', currencies: ['CRC'] }
+const netflix: MerchantQuery = { key: 'netflix', descriptors: ['NETFLIX.COM'], place: '800-123-4567', currencies: ['USD'] }
+const uberInfo = { key: 'uber', name: 'Uber', category: 'transport', online: false, country: 'CR', city: 'San José' }
+const netflixInfo = { key: 'netflix', name: 'Netflix', category: 'streaming', online: true, country: null, city: null }
+
+const digest: Digest = {
+  year: 2026,
+  months: 2,
+  totals: { purchases: 40, merchants: 12, spentCrc: 500000, averageTicketCrc: 12500, activeDays: 30 },
+  topMerchants: [{ name: 'Automercado', category: 'groceries', count: 8, spentCrc: 120000 }],
+  mostVisited: [{ name: 'Uber', count: 15 }],
+  categories: [{ id: 'groceries', label: 'Súper', count: 8, share: 0.24 }],
+  monthly: [
+    { month: '2026-01', spentCrc: 200000, topMerchant: 'Automercado', topCategory: 'groceries' },
+    { month: '2026-02', spentCrc: 300000, topMerchant: 'Uber', topCategory: 'transport' },
+  ],
+  busiestWeekday: 4,
+  weekendShare: 0.3,
+  paydayMultiplier: null,
+  biggestPurchase: null,
+  bigNight: null,
+  subscriptions: ['Netflix'],
+  travel: [],
+  sinpe: null,
+  payrollCount: null,
+}
+
+const narrative = {
+  persona: { title: 'Team súper', reason: 'Automercado fue tu segunda casa.' },
+  teasers: { cover: '¿Listo para ver tu año?', movements: 'Adiviná cuántas compras hiciste.' },
+  eras: [
+    { month: '2026-01', name: 'La era del súper' },
+    { month: '2026-07', name: 'Un mes que no existe' },
+  ],
+  observations: ['Uber ya te conoce por nombre.'],
+  forecast: 'El otro año, más súper.',
+}
+
+// Test requests carry no `cf` object; the handler reads none of it.
+const handle = (request: Request, env: Env, ctx: ExecutionContext) => worker.fetch(request as Parameters<typeof worker.fetch>[0], env, ctx)
+
+afterEach(() => vi.unstubAllGlobals())
+
+describe('routing and guards', () => {
+  it('serves non-API paths from the assets binding', async () => {
+    const { env } = makeEnv()
+    const response = await handle(new Request(`${ORIGIN}/stories`), env, makeCtx().ctx)
+    expect(await response.text()).toBe('asset')
+  })
+
+  it('rejects cross-origin and origin-less callers', async () => {
+    const { env } = makeEnv()
+    const foreign = await handle(post('/api/enrich', { merchants: [uber] }, { origin: 'https://evil.example' }), env, makeCtx().ctx)
+    expect(foreign.status).toBe(403)
+    const bare = new Request(`${ORIGIN}/api/enrich`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
+    expect((await handle(bare, env, makeCtx().ctx)).status).toBe(403)
+  })
+
+  it('accepts an extra origin from ALLOWED_ORIGINS', async () => {
+    const { env } = makeEnv({ ALLOWED_ORIGINS: 'http://localhost:5173' })
+    vi.stubGlobal('fetch', vi.fn(async () => completion({ merchants: [uberInfo] })))
+    const response = await handle(post('/api/enrich', { merchants: [uber] }, { origin: 'http://localhost:5173' }), env, makeCtx().ctx)
+    expect(response.status).toBe(200)
+  })
+
+  it('answers 429 rate-limited when the limiter refuses', async () => {
+    const { env } = makeEnv({ ENRICH_LIMITER: { limit: async () => ({ success: false }) } as unknown as RateLimit })
+    const response = await handle(post('/api/enrich', { merchants: [uber] }), env, makeCtx().ctx)
+    expect(response.status).toBe(429)
+    expect(await response.json()).toEqual({ error: 'rate-limited' })
+  })
+})
+
+describe('body validation', () => {
+  const cases: [string, unknown][] = [
+    ['no merchants', { merchants: [] }],
+    ['too many merchants', { merchants: Array.from({ length: 61 }, (_, i) => ({ ...uber, key: `k${i}` })) }],
+    ['descriptor too long', { merchants: [{ ...uber, descriptors: ['X'.repeat(81)] }] }],
+    ['too many descriptors', { merchants: [{ ...uber, descriptors: ['A', 'B', 'C', 'D'] }] }],
+    ['repeated key', { merchants: [uber, uber] }],
+    ['bad currency', { merchants: [{ ...uber, currencies: ['EUR'] }] }],
+    ['not JSON', '{"merchants": ['],
+  ]
+  it.each(cases)('rejects %s with 400 bad-request', async (_, body) => {
+    const { env } = makeEnv()
+    const upstream = vi.fn()
+    vi.stubGlobal('fetch', upstream)
+    const response = await handle(post('/api/enrich', body), env, makeCtx().ctx)
+    expect(response.status).toBe(400)
+    expect(await response.json()).toEqual({ error: 'bad-request' })
+    expect(upstream).not.toHaveBeenCalled()
+  })
+
+  it('rejects a body over the size cap before parsing it', async () => {
+    const { env } = makeEnv()
+    const huge = JSON.stringify({ merchants: [uber], pad: 'x'.repeat(60_000) })
+    const response = await handle(post('/api/enrich', huge), env, makeCtx().ctx)
+    expect(response.status).toBe(400)
+  })
+
+  it('rejects a digest with an unknown tone or an oversized memo list', async () => {
+    const { env } = makeEnv()
+    const tone = await handle(post('/api/narrate', { digest, tone: 'sarcastic' }), env, makeCtx().ctx)
+    expect(tone.status).toBe(400)
+    const memos = { ...digest, sinpe: { sent: 1, received: 1, blankShare: 0, memos: Array.from({ length: 41 }, () => 'birras') } }
+    const long = await handle(post('/api/narrate', { digest: memos, tone: 'roast' }), env, makeCtx().ctx)
+    expect(long.status).toBe(400)
+  })
+})
+
+describe('OpenRouter request', () => {
+  it('sends strict structured output, private providers, low reasoning and a token cap', async () => {
+    const { env } = makeEnv()
+    const upstream = vi.fn(async (_url: string, _init: RequestInit) => completion({ merchants: [uberInfo] }))
+    vi.stubGlobal('fetch', upstream)
+    await handle(post('/api/enrich', { merchants: [uber] }), env, makeCtx().ctx)
+
+    const [url, init] = upstream.mock.calls[0]
+    expect(url).toBe(OPENROUTER_URL)
+    expect(new Headers(init.headers).get('authorization')).toBe('Bearer test-key')
+    const body = JSON.parse(init.body as string)
+    expect(body.model).toBe('primary/enrich')
+    expect(body.response_format.type).toBe('json_schema')
+    expect(body.response_format.json_schema.strict).toBe(true)
+    expect(body.provider).toEqual({ data_collection: 'deny', zdr: true, require_parameters: true })
+    expect(body.reasoning.effort).toBe('none')
+    expect(body.max_tokens).toBeGreaterThan(0)
+    expect(body.messages[1].content).toContain('DLC*UBER RIDES_ SAN')
+  })
+
+  it('falls back to the second model when the first fails, then 502s when both fail', async () => {
+    const { env } = makeEnv()
+    const upstream = vi
+      .fn()
+      .mockResolvedValueOnce(new Response('{"error":{"message":"down"}}', { status: 503 }))
+      .mockResolvedValueOnce(completion({ merchants: [uberInfo] }))
+    vi.stubGlobal('fetch', upstream)
+    const ok = await handle(post('/api/enrich', { merchants: [uber] }), env, makeCtx().ctx)
+    expect(ok.status).toBe(200)
+    expect(JSON.parse(upstream.mock.calls[1][1].body).model).toBe('fallback/enrich')
+    expect(JSON.parse(upstream.mock.calls[1][1].body).reasoning.effort).toBe('minimal')
+
+    vi.stubGlobal('fetch', vi.fn(async () => completion({ nothing: true })))
+    const failed = await handle(post('/api/enrich', { merchants: [uber] }), makeEnv().env, makeCtx().ctx)
+    expect(failed.status).toBe(502)
+    expect(await failed.json()).toEqual({ error: 'upstream' })
+  })
+
+  it('answers 503 unavailable when the key is missing', async () => {
+    const { env } = makeEnv({ OPENROUTER_API_KEY: '' })
+    const response = await handle(post('/api/enrich', { merchants: [uber] }), env, makeCtx().ctx)
+    expect(response.status).toBe(503)
+    expect(await response.json()).toEqual({ error: 'unavailable' })
+  })
+})
+
+describe('merchant cache', () => {
+  it('asks the model only for misses, stores them, and serves them free next time', async () => {
+    const { env, store } = makeEnv()
+    const { key: _key, ...cachedUber } = uberInfo
+    store.set(await merchantCacheKey({ ...uber, descriptors: ['  dlc*uber   rides_ san '] }), JSON.stringify(cachedUber))
+
+    const upstream = vi.fn(async (_url: string, _init: RequestInit) => completion({ merchants: [netflixInfo] }))
+    vi.stubGlobal('fetch', upstream)
+    const { ctx, settle } = makeCtx()
+    const first = await handle(post('/api/enrich', { merchants: [uber, netflix] }), env, ctx)
+    await settle()
+    expect(await first.json()).toEqual({ merchants: [uberInfo, netflixInfo] })
+    const sent = JSON.parse(JSON.parse(upstream.mock.calls[0][1].body as string).messages[1].content)
+    expect(sent.map((m: MerchantQuery) => m.key)).toEqual(['netflix'])
+
+    upstream.mockClear()
+    const renamed = { ...netflix, key: 'nflx' }
+    const second = await handle(post('/api/enrich', { merchants: [renamed] }), env, makeCtx().ctx)
+    expect(await second.json()).toEqual({ merchants: [{ ...netflixInfo, key: 'nflx' }] })
+    expect(upstream).not.toHaveBeenCalled()
+  })
+
+  it('drops entries for keys that were not asked and clears places for online merchants', async () => {
+    const { env } = makeEnv()
+    const sloppy = [{ ...netflixInfo, country: 'US', city: 'Los Gatos' }, { ...uberInfo, key: 'injected' }]
+    vi.stubGlobal('fetch', vi.fn(async () => completion({ merchants: sloppy })))
+    const response = await handle(post('/api/enrich', { merchants: [netflix] }), env, makeCtx().ctx)
+    expect(await response.json()).toEqual({ merchants: [netflixInfo] })
+  })
+})
+
+describe('narrate', () => {
+  it('returns a narrative keyed by the digest months only', async () => {
+    const { env } = makeEnv()
+    vi.stubGlobal('fetch', vi.fn(async () => completion(narrative)))
+    const response = await handle(post('/api/narrate', { digest, tone: 'hype' }), env, makeCtx().ctx)
+    expect(response.status).toBe(200)
+    const body = (await response.json()) as { narrative: Narrative }
+    expect(body.narrative.eras).toEqual({ '2026-01': 'La era del súper' })
+    expect(body.narrative.teasers.cover).toBe('¿Listo para ver tu año?')
+    expect(body.narrative.persona.title).toBe('Team súper')
+  })
+})

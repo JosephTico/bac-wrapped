@@ -1,0 +1,196 @@
+.player {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--player-backdrop, oklch(0.16 0 none));
+}
+
+/* Phones: the stage is the screen. Chrome pads itself clear of the notch. */
+.player-stage {
+  --player-inset-top: env(safe-area-inset-top, 0px);
+  --player-inset-bottom: env(safe-area-inset-bottom, 0px);
+  --player-inset-inline: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+
+  position: relative;
+  display: grid;
+  inline-size: 100%;
+  block-size: 100dvh;
+  overflow: clip;
+  background: var(--color-bg, Canvas);
+  color: var(--color-fg, CanvasText);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Wider screens: a centred 9:16 frame. */
+@media (min-width: 40rem) {
+  .player-stage {
+    --player-inset-top: 0px;
+    --player-inset-bottom: 0px;
+    --player-inset-inline: 0px;
+
+    inline-size: min(100vw - 2 * var(--space-lg, 1.5rem), (100dvh - 2 * var(--space-lg, 1.5rem)) * 9 / 16);
+    block-size: auto;
+    aspect-ratio: 9 / 16;
+    border-radius: var(--radius-lg, 1.5rem);
+  }
+}
+
+.player-stage > * {
+  grid-area: 1 / 1;
+}
+
+.player-slot {
+  container-type: size;
+  display: grid;
+  background: var(--color-bg, Canvas);
+  color: var(--color-fg, CanvasText);
+  overflow: clip;
+}
+
+.player-slot:not([data-active]) {
+  visibility: hidden;
+}
+
+.player-story {
+  display: grid;
+  padding-block: var(--player-inset-top) var(--player-inset-bottom);
+  padding-inline: var(--player-inset-inline);
+}
+
+.player-story > * {
+  min-block-size: 0;
+}
+
+.player-chrome {
+  align-self: start;
+  display: grid;
+  gap: var(--space-xs, 0.5rem);
+  padding-block-start: calc(var(--space-sm, 0.75rem) + var(--player-inset-top));
+  padding-inline: calc(var(--space-sm, 0.75rem) + var(--player-inset-inline));
+  pointer-events: none;
+}
+
+.player-chrome > * {
+  pointer-events: auto;
+}
+
+.player-progress {
+  display: flex;
+  gap: var(--space-2xs, 0.25rem);
+  pointer-events: none;
+}
+
+.player-segment {
+  flex: 1;
+  block-size: var(--stroke-route, 3px);
+  border-radius: var(--radius-pill, 999px);
+  background: color-mix(in oklch, var(--color-route, currentColor) 30%, transparent);
+  overflow: clip;
+}
+
+.player-fill {
+  display: block;
+  block-size: 100%;
+  background: var(--color-route, currentColor);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.player-fill:dir(rtl) {
+  transform-origin: right center;
+}
+
+.player-actions {
+  display: flex;
+  justify-content: end;
+  gap: var(--space-2xs, 0.25rem);
+  justify-self: end;
+}
+
+.player-icon-button,
+.player-share-button {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: var(--tap-target, 44px);
+  min-block-size: var(--tap-target, 44px);
+  border: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.player-icon-button {
+  padding: 0;
+  border-radius: var(--radius-pill, 999px);
+  background: transparent;
+}
+
+.player-icon-button svg {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.player-share {
+  align-self: end;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-xs, 0.5rem);
+  padding-block-end: calc(var(--space-md, 1rem) + var(--player-inset-bottom));
+  padding-inline: calc(var(--space-md, 1rem) + var(--player-inset-inline));
+  pointer-events: none;
+}
+
+.player-share > * {
+  pointer-events: auto;
+}
+
+.player-share-button {
+  padding-inline: var(--space-lg, 1.5rem);
+  border-radius: var(--radius-pill, 999px);
+  background: var(--color-surface, CanvasText);
+  color: var(--color-on-surface, Canvas);
+  font-weight: var(--weight-strong, 700);
+}
+
+.player-share-button:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.player-share-error {
+  flex-basis: 100%;
+  margin: 0;
+  text-align: center;
+}
+
+:is(.player-icon-button, .player-share-button):focus-visible {
+  outline: var(--stroke-rule, 2px) solid var(--color-focus, currentColor);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .player-icon-button:hover {
+    background: color-mix(in oklch, currentColor 12%, transparent);
+  }
+}
+
+:is(.player-icon-button, .player-share-button):active:not(:disabled) {
+  scale: var(--scale-large, 0.96);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.player-icon-button, .player-share-button) {
+    transition: scale var(--duration-quick, 150ms) var(--ease-out, ease-out);
+  }
+}

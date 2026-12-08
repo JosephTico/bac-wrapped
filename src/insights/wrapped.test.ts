@@ -1,0 +1,318 @@
+import { describe, expect, it } from 'vitest'
+import type { MerchantInfo } from './types'
+import { buildWrapped } from './wrapped'
+import { BANK_CRC, BANK_USD, CARD_A, CARD_B, bankRow, purchase, refund, sinpe, statementSet, tax, tx } from './testing'
+
+const AI: MerchantInfo[] = [
+  { key: 'LA PARRILLA FELIZ', name: 'La Parrilla Feliz', category: 'restaurants', online: false, country: 'CR', city: 'San José' },
+  { key: 'BAR LUNA', name: 'Bar Luna', category: 'bars', online: false, country: 'CR', city: 'San José' },
+]
+
+/** Three months on two cards and a colones account. Hand-computed figures in the tests below. */
+function fullYear() {
+  const card = [
+    purchase('2026-01-05', 'DLC*UBER RIDES_ SAN', 5000),
+    purchase('2026-01-10', 'NETFLIX.COM', 10, { currency: 'USD', place: 'LOS GATOS' }),
+    tax('2026-01-10', 'IVA -NETFLIX.COM LOS GATO', 1.3, { currency: 'USD', place: 'S' }),
+    purchase('2026-02-10', 'NETFLIX.COM', 10, { currency: 'USD', place: 'LOS GATOS' }),
+    purchase('2026-03-10', 'NETFLIX.COM', 10.5, { currency: 'USD', place: 'LOS GATOS' }),
+    purchase('2026-01-15', 'SPOTIFY P1A2B3C4D5 684488', 6, { currency: 'USD', place: 'STOCKHOLM' }),
+    purchase('2026-02-15', 'SPOTIFY P9F8E7D6C5 684488', 6, { currency: 'USD', place: 'STOCKHOLM' }),
+    purchase('2026-03-15', 'SPOTIFY P5A5A5A5A5 684488', 6, { currency: 'USD', place: 'STOCKHOLM' }),
+    purchase('2026-02-14', 'LA PARRILLA FELIZ_ SAN', 30000),
+    purchase('2026-02-14', 'BAR LUNA_ SAN', 20000),
+    refund('2026-03-01', 'DLC*UBER RIDES_ SAN', 2000),
+    purchase('2026-03-20', 'MXM CENTRO OCN00PV_ SAN', 40000, { accountId: CARD_B.id }),
+    purchase('2026-03-21', 'MXM ROHRMOSER OCN00PV_SAN', 10000, { accountId: CARD_B.id }),
+    purchase('2026-02-20', 'CAFE DEL PARQUE', 8, { currency: 'USD', place: 'MEDELLIN' }),
+    tx({ date: '2026-03-06', amount: 3000, kind: 'interest', description: 'INTERESES CORRIENTES' }),
+  ]
+  const bank = [
+    bankRow('2026-01-15', 500000, { kind: 'payroll', direction: 'in', description: 'I Quincena' }),
+    sinpe('2026-01-16', 5000, 'out', 'Pizza viernes'),
+    sinpe('2026-01-20', 5000, 'out', 'Transferencia SINPE'),
+    sinpe('2026-02-01', 12000, 'out'),
+    sinpe('2026-02-02', 20000, 'in', 'Entradas concierto'),
+    sinpe('2026-03-02', 1000, 'out', 'ANA MORA'),
+    bankRow('2026-01-17', 100000, { kind: 'transfer', description: 'TEF A : 900000002', counterpartyAccount: '900000002' }),
+    bankRow('2026-01-18', 30000, { kind: 'transfer', description: 'TEF A : 123456789', counterpartyAccount: '123456789' }),
+    bankRow('2026-02-05', 60000, { kind: 'card-payment', description: 'PAGO 4111********1111' }),
+    bankRow('2026-02-06', 20000, { kind: 'cash-withdrawal', description: 'RET. S/TARJETA' }),
+    bankRow('2026-02-28', 1000, { kind: 'fee', description: 'COMISION' }),
+    bankRow('2026-03-31', 50, { kind: 'interest', direction: 'in', description: 'INTERESES' }),
+  ]
+  return statementSet([CARD_A, CARD_B, BANK_CRC, BANK_USD], [...card, ...bank])
+}
+
+describe('buildWrapped on a full data set', () => {
+  const data = buildWrapped(fullYear(), { merchants: AI })
+
+  it('computes coverage, year and first name', () => {
+    expect(data.year).toBe(2026)
+    expect(data.firstName).toBe('Ana')
+    expect(data.crcPerUsd).toBe(500)
+    expect(data.coverage).toEqual({ from: '2026-01-05', to: '2026-03-31', months: 3, statements: 4, cards: 2, bankAccounts: 2 })
+  })
+
+  it('counts spend as purchases minus refunds plus taxes', () => {
+    expect(data.totals.movements).toBe(27)
+    expect(data.totals.activeDays).toBe(24)
+    expect(data.totals.purchases).toBe(12)
+    expect(data.totals.merchants).toBe(7)
+    expect(data.totals.spent).toEqual({ crc: 103000, usd: 57.8, totalCrc: 131900 })
+    expect(data.totals.spentPerDayCrc).toBe(1533.72)
+    expect(data.totals.averageTicketCrc).toBe(11104.17)
+  })
+
+  it('ranks merchants by spend and by visits', () => {
+    expect(data.merchants!.bySpend.map((m) => [m.name, m.total.totalCrc])).toEqual([
+      ['Más x Menos', 50000],
+      ['La Parrilla Feliz', 30000],
+      ['Bar Luna', 20000],
+      ['Netflix', 15900],
+      ['Spotify', 9000],
+      ['Cafe del Parque', 4000],
+      ['Uber', 3000],
+    ])
+    expect(data.merchants!.byVisits.map((m) => m.name)).toEqual(['Netflix', 'Spotify', 'Más x Menos', 'La Parrilla Feliz', 'Bar Luna'])
+    const netflix = data.merchants!.bySpend[3]
+    expect(netflix).toMatchObject({
+      key: 'NETFLIX',
+      category: 'streaming',
+      online: true,
+      count: 3,
+      first: '2026-01-10',
+      last: '2026-03-10',
+      biggest: { amount: 10.5, currency: 'USD', date: '2026-03-10' },
+      monthsActive: 3,
+    })
+    expect(netflix.share).toBeCloseTo(15900 / 131900)
+  })
+
+  it('groups categories by spend with their top merchant', () => {
+    expect(data.categories!.map((c) => [c.id, c.count, c.total.totalCrc, c.topMerchant])).toEqual([
+      ['groceries', 2, 50000, 'Más x Menos'],
+      ['restaurants', 1, 30000, 'La Parrilla Feliz'],
+      ['streaming', 6, 24900, 'Netflix'],
+      ['bars', 1, 20000, 'Bar Luna'],
+      ['other', 1, 4000, 'Cafe del Parque'],
+      ['transport', 1, 3000, 'Uber'],
+    ])
+    expect(data.categories![0].label).toBe('Súper')
+    expect(data.categories![0].share).toBeCloseTo(50000 / 131900)
+  })
+
+  it('lists every month with its top merchant and category', () => {
+    expect(data.months!.list.map((m) => [m.month, m.count, m.spent.totalCrc, m.topMerchant, m.topCategory])).toEqual([
+      ['2026-01', 3, 13650, 'Netflix', 'streaming'],
+      ['2026-02', 5, 62000, 'La Parrilla Feliz', 'restaurants'],
+      ['2026-03', 4, 56250, 'Más x Menos', 'groceries'],
+    ])
+    expect(data.months!.peak).toBe('2026-02')
+    expect(data.months!.quietest).toBe('2026-01')
+  })
+
+  it('counts weekdays, weekend share and the payday effect', () => {
+    expect(data.weekdays!.list.map((d) => d.count)).toEqual([1, 2, 0, 1, 2, 4, 2])
+    expect(data.weekdays!.busiest).toBe(5)
+    expect(data.weekdays!.weekendShare).toBe(0.5)
+    // Paydays Jan 15–17 average 1 000; the other 83 days average 128 900 / 83.
+    expect(data.weekdays!.paydayMultiplier).toBe(0.64)
+  })
+
+  it('finds the extremes and streaks', () => {
+    expect(data.extremes!.biggest).toEqual({
+      merchant: 'Más x Menos',
+      category: 'groceries',
+      date: '2026-03-20',
+      money: { amount: 40000, currency: 'CRC' },
+    })
+    expect(data.extremes!.smallest).toMatchObject({ merchant: 'Spotify', money: { amount: 6, currency: 'USD' } })
+    expect(data.extremes!.busiestDay).toEqual({ date: '2026-02-14', count: 2, spentCrc: 50000 })
+    expect(data.extremes!.spendingStreak).toEqual({ days: 2, from: '2026-02-14', to: '2026-02-15' })
+    expect(data.extremes!.quietStreak).toEqual({ days: 25, from: '2026-01-16', to: '2026-02-09' })
+  })
+
+  it('finds the big night', () => {
+    expect(data.bigNight).toEqual({ date: '2026-02-14', spentCrc: 50000, places: ['La Parrilla Feliz', 'Bar Luna'] })
+  })
+
+  it('detects subscriptions billed at a steady price', () => {
+    expect(data.subscriptions).toEqual({
+      list: [
+        { merchant: 'Netflix', category: 'streaming', typical: { amount: 10, currency: 'USD' }, months: 3, total: { crc: 0, usd: 31.8, totalCrc: 15900 } },
+        { merchant: 'Spotify', category: 'streaming', typical: { amount: 6, currency: 'USD' }, months: 3, total: { crc: 0, usd: 18, totalCrc: 9000 } },
+      ],
+      total: { crc: 0, usd: 49.8, totalCrc: 24900 },
+      monthlyCrc: 8000,
+    })
+  })
+
+  it('counts in-person purchases abroad as travel', () => {
+    expect(data.travel).toEqual({
+      places: [{ city: 'Lima', country: 'PE', count: 1, total: { crc: 0, usd: 8, totalCrc: 4000 }, first: '2026-02-20' }],
+      countries: 1,
+    })
+  })
+
+  it('splits spend by card', () => {
+    expect(data.cards).toEqual([
+      {
+        accountId: CARD_A.id,
+        label: CARD_A.label,
+        brand: 'VISA',
+        loyaltyPlan: 'CASH BACK',
+        count: 10,
+        total: { crc: 53000, usd: 57.8, totalCrc: 81900 },
+        share: 81900 / 131900,
+        topMerchant: 'La Parrilla Feliz',
+      },
+      {
+        accountId: CARD_B.id,
+        label: CARD_B.label,
+        brand: 'MASTERCARD',
+        count: 2,
+        total: { crc: 50000, usd: 0, totalCrc: 50000 },
+        share: 50000 / 131900,
+        topMerchant: 'Más x Menos',
+      },
+    ])
+  })
+
+  it('asks a quiz whose answer is the top category, the same way every time', () => {
+    const quiz = data.quiz!
+    expect(quiz.options).toHaveLength(3)
+    expect(quiz.options[quiz.correctIndex].label).toBe('Súper')
+    const others = quiz.options.filter((_, i) => i !== quiz.correctIndex).map((o) => o.label)
+    for (const label of others) expect(['Restaurantes', 'Streaming y apps', 'Bares y fiesta', 'Transporte']).toContain(label)
+    expect(new Set(others).size).toBe(2)
+    expect(buildWrapped(fullYear(), { merchants: AI }).quiz).toEqual(quiz)
+  })
+
+  it('summarises SINPE Móvil with memorable memos only', () => {
+    expect(data.sinpe).toEqual({
+      sent: { count: 4, totalCrc: 23000 },
+      received: { count: 1, totalCrc: 20000 },
+      favouriteAmount: { amount: 5000, count: 2 },
+      biggest: { amount: 20000, direction: 'in', date: '2026-02-02', detail: 'Entradas concierto' },
+      memos: [
+        { detail: 'Entradas concierto', amount: 20000, direction: 'in', date: '2026-02-02' },
+        { detail: 'Pizza viernes', amount: 5000, direction: 'out', date: '2026-01-16' },
+      ],
+      blankShare: 0.2,
+    })
+  })
+
+  it('leaves internal transfers and card payments out of cashflow', () => {
+    expect(data.cashflow).toEqual({
+      in: { crc: 520050, usd: 0, totalCrc: 520050 },
+      out: { crc: 74000, usd: 0, totalCrc: 74000 },
+      payroll: { count: 1, total: { crc: 500000, usd: 0, totalCrc: 500000 } },
+      withdrawals: { count: 1, total: { crc: 20000, usd: 0, totalCrc: 20000 } },
+      cardPayments: { count: 1, total: { crc: 60000, usd: 0, totalCrc: 60000 } },
+    })
+  })
+
+  it('sums interest, fees and interest earned', () => {
+    expect(data.bankCosts).toEqual({
+      interest: { crc: 3000, usd: 0, totalCrc: 3000 },
+      fees: { crc: 1000, usd: 0, totalCrc: 1000 },
+      interestEarned: { crc: 50, usd: 0, totalCrc: 50 },
+    })
+  })
+
+  it('picks the persona with the strongest signal and quotes the user’s numbers', () => {
+    expect(data.persona.title).toBe('Modo suscripción')
+    expect(data.persona.reason).toContain('6 cobros')
+    expect(data.narrative).toBeNull()
+  })
+})
+
+describe('buildWrapped edge cases', () => {
+  it('cards only: no bank sections, no card split with one card', () => {
+    const data = buildWrapped(
+      statementSet(
+        [CARD_A],
+        [
+          purchase('2026-05-02', 'DLC*UBER EATS_ SAN', 8000),
+          purchase('2026-05-03', 'DLC*UBER EATS_ SAN', 9000),
+          purchase('2026-06-04', 'AUTO MERCADO ESCAZU', 20000),
+        ],
+      ),
+    )
+    expect(data.sinpe).toBeNull()
+    expect(data.cashflow).toBeNull()
+    expect(data.bankCosts).toBeNull()
+    expect(data.cards).toBeNull()
+    expect(data.weekdays!.paydayMultiplier).toBeNull()
+    expect(data.categories!.map((c) => c.id)).toEqual(['groceries', 'delivery'])
+    expect(data.quiz).toBeNull()
+    expect(data.persona.title).toBe('Team delivery')
+    expect(data.persona.reason).toContain('2 pedidos')
+  })
+
+  it('bank only: every card section is null', () => {
+    const data = buildWrapped(
+      statementSet(
+        [BANK_CRC],
+        [
+          bankRow('2026-04-15', 400000, { kind: 'payroll', direction: 'in', description: 'II Quincena' }),
+          sinpe('2026-04-16', 3000, 'out', 'Almuerzo'),
+          sinpe('2026-04-20', 7000, 'out'),
+        ],
+      ),
+    )
+    for (const section of ['merchants', 'categories', 'months', 'weekdays', 'extremes', 'bigNight', 'subscriptions', 'travel', 'cards', 'quiz'] as const) {
+      expect(data[section]).toBeNull()
+    }
+    expect(data.totals).toMatchObject({ purchases: 0, merchants: 0, spent: { crc: 0, usd: 0, totalCrc: 0 }, averageTicketCrc: 0 })
+    expect(data.sinpe!.sent).toEqual({ count: 2, totalCrc: 10000 })
+    expect(data.cashflow!.payroll!.count).toBe(1)
+    expect(data.persona.title).toBe('SINPE en las venas')
+    expect(data.persona.reason).toContain('Mandaste 2 SINPE Móvil')
+  })
+
+  it('a single statement in one month', () => {
+    const data = buildWrapped(
+      statementSet([CARD_A], [purchase('2026-08-03', 'LIBRERIA LUNA_ SAN', 12000), purchase('2026-08-09', 'LIBRERIA LUNA_ SAN', 3000)], null),
+    )
+    expect(data.coverage).toMatchObject({ from: '2026-08-03', to: '2026-08-09', months: 1, statements: 1, cards: 1, bankAccounts: 0 })
+    expect(data.firstName).toBeNull()
+    expect(data.months!.list).toHaveLength(1)
+    expect(data.months!.peak).toBe('2026-08')
+    expect(data.months!.quietest).toBe('2026-08')
+    expect(data.subscriptions).toBeNull()
+    expect(data.bigNight).toBeNull()
+    expect(data.travel).toBeNull()
+    expect(data.merchants!.bySpend[0]).toMatchObject({ name: 'Libreria Luna', category: 'other', count: 2 })
+    expect(data.totals.spentPerDayCrc).toBe(2142.86)
+    expect(data.persona.title).toBe('Espíritu curioso')
+  })
+
+  it('USD-only spending converts at the given rate', () => {
+    const transactions = [
+      purchase('2026-09-01', 'NETFLIX.COM', 15, { currency: 'USD', place: 'LOS GATOS' }),
+      purchase('2026-09-02', 'TARGET 012345 0910', 40, { currency: 'USD', place: 'NEW YORK' }),
+    ]
+    const atDefault = buildWrapped(statementSet([CARD_A], transactions))
+    expect(atDefault.totals.spent).toEqual({ crc: 0, usd: 55, totalCrc: 27500 })
+    const atRate = buildWrapped(statementSet([CARD_A], transactions), { crcPerUsd: 520 })
+    expect(atRate.crcPerUsd).toBe(520)
+    expect(atRate.totals.spent).toEqual({ crc: 0, usd: 55, totalCrc: 28600 })
+    expect(atRate.totals.averageTicketCrc).toBe(14300)
+    expect(atRate.travel!.places).toEqual([
+      { city: 'Nueva York', country: 'US', count: 1, total: { crc: 0, usd: 40, totalCrc: 20800 }, first: '2026-09-02' },
+    ])
+  })
+
+  it('takes the year with the most transactions', () => {
+    const data = buildWrapped(
+      statementSet(
+        [CARD_A],
+        [purchase('2025-12-20', 'TIENDA UNO_ SAN', 1000), purchase('2026-01-03', 'TIENDA UNO_ SAN', 1000), purchase('2026-01-04', 'TIENDA UNO_ SAN', 1000)],
+      ),
+    )
+    expect(data.year).toBe(2026)
+    expect(data.months!.list.map((m) => m.month)).toEqual(['2025-12', '2026-01'])
+  })
+})

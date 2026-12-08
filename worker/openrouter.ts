@@ -1,0 +1,129 @@
+/**
+ * OpenRouter chat completions with strict JSON-schema output. Runs in the
+ * Worker and, unchanged, in Node for the model research scripts.
+ */
+
+export interface ChatMessage {
+  role: 'system' | 'user'
+  content: string
+}
+
+export type JsonSchema = Record<string, unknown>
+
+export type ReasoningEffort = 'none' | 'minimal' | 'low'
+
+/** One configured model: the id and the lowest reasoning effort it accepts. */
+export interface ModelChoice {
+  model: string
+  effort: ReasoningEffort
+}
+
+export interface CompletionRequest {
+  choice: ModelChoice
+  messages: ChatMessage[]
+  schemaName: string
+  schema: JsonSchema
+  maxTokens: number
+  timeoutMs: number
+}
+
+export interface CompletionResult {
+  /** Parsed JSON content; the caller validates its shape. */
+  output: unknown
+  model: string
+  provider: string | null
+  promptTokens: number
+  completionTokens: number
+  /** US dollars, as OpenRouter reports it. */
+  cost: number | null
+}
+
+export class UpstreamError extends Error {
+  readonly status: number | null
+
+  constructor(message: string, status: number | null = null) {
+    super(message)
+    this.name = 'UpstreamError'
+    this.status = status
+  }
+}
+
+export const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions'
+
+export function completionBody(request: CompletionRequest): Record<string, unknown> {
+  return {
+    model: request.choice.model,
+    messages: request.messages,
+    response_format: {
+      type: 'json_schema',
+      json_schema: { name: request.schemaName, strict: true, schema: request.schema },
+    },
+    // Statement data only goes to endpoints that neither retain nor train on it.
+    provider: { data_collection: 'deny', zdr: true, require_parameters: true },
+    reasoning: { effort: request.choice.effort, exclude: true },
+    max_tokens: request.maxTokens,
+    usage: { include: true },
+  }
+}
+
+export async function complete(apiKey: string, request: CompletionRequest): Promise<CompletionResult> {
+  let response: Response
+  try {
+    response = await fetch(OPENROUTER_URL, {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${apiKey}`,
+        'content-type': 'application/json',
+        'x-title': 'BAC Wrapped',
+      },
+      body: JSON.stringify(completionBody(request)),
+      signal: AbortSignal.timeout(request.timeoutMs),
+    })
+  } catch (error) {
+    throw new UpstreamError(`fetch failed: ${error instanceof Error ? error.name : 'unknown'}`)
+  }
+  const text = await response.text()
+  if (!response.ok) throw new UpstreamError(`HTTP ${response.status}: ${text.slice(0, 300)}`, response.status)
+
+  let payload: CompletionPayload
+  try {
+    payload = JSON.parse(text) as CompletionPayload
+  } catch {
+    throw new UpstreamError('response is not JSON', response.status)
+  }
+  // OpenRouter can answer 200 with an error object when the provider fails mid-request.
+  if (payload.error) throw new UpstreamError(`provider error: ${String(payload.error.message ?? '').slice(0, 300)}`)
+  const choice = payload.choices?.[0]
+  const content = choice?.message?.content
+  if (typeof content !== 'string' || !content.trim()) {
+    throw new UpstreamError(`empty content (finish_reason ${String(choice?.finish_reason)})`)
+  }
+  let output: unknown
+  try {
+    output = JSON.parse(stripFence(content))
+  } catch {
+    throw new UpstreamError(`content is not JSON (finish_reason ${String(choice?.finish_reason)})`)
+  }
+  return {
+    output,
+    model: payload.model ?? request.choice.model,
+    provider: payload.provider ?? null,
+    promptTokens: payload.usage?.prompt_tokens ?? 0,
+    completionTokens: payload.usage?.completion_tokens ?? 0,
+    cost: typeof payload.usage?.cost === 'number' ? payload.usage.cost : null,
+  }
+}
+
+/** A few providers wrap structured output in a Markdown fence despite the schema. */
+function stripFence(content: string): string {
+  const match = /^\s*```(?:json)?\s*([\s\S]*?)\s*```\s*$/.exec(content)
+  return match ? match[1] : content
+}
+
+interface CompletionPayload {
+  model?: string
+  provider?: string
+  error?: { message?: unknown }
+  choices?: { finish_reason?: unknown; message?: { content?: unknown } }[]
+  usage?: { prompt_tokens?: number; completion_tokens?: number; cost?: unknown }
+}

@@ -5,13 +5,15 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "pnpm types:worker && tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "typecheck": "tsc -b",
+    "typecheck": "pnpm types:worker && tsc -b",
     "test": "vitest run",
-    "check": "tsc -b && oxlint && vitest run --passWithNoTests",
-    "deploy": "pnpm build && wrangler deploy"
+    "check": "pnpm typecheck && oxlint && vitest run",
+    "deploy": "pnpm build && wrangler deploy",
+    "dev:worker": "mkdir -p dist && wrangler dev --port 8787 --var ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173",
+    "types:worker": "wrangler types worker/worker-configuration.d.ts --strict-vars false"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",

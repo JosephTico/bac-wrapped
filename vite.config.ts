@@ -50,6 +50,6 @@ export default defineConfig({
   // `/api/*` is served by the Worker; `pnpm dev:worker` runs it on 8787.
   server: { proxy: { '/api': 'http://127.0.0.1:8787' } },
   test: {
-    include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
+    include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'worker/**/*.test.ts'],
   },
 })
