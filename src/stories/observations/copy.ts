@@ -1,4 +1,4 @@
-import { formatCount, formatPercent } from '../../format'
+import { formatCount, plural } from '../../format'
 import type { WrappedData } from '../../insights/types'
 
 export const TEASER = 'Ahora, con cariño, unas verdades.'
@@ -19,13 +19,13 @@ function builtIn(data: WrappedData): string[] {
   const top = categories?.[0]
   const regular = merchants?.byVisits[0]
   const all = [
-    weekdays && weekdays.weekendShare >= 0.4 && `Los fines de semana tu tarjeta no descansa: ${formatPercent(weekdays.weekendShare)} de tus compras.`,
+    weekdays && weekdays.weekendShare >= 0.4 && 'Los fines de semana tu tarjeta no descansa.',
     top && (top.id === 'delivery' || top.id === 'restaurants') && `Cocinar, lo que se dice cocinar, poco. ${top.label} fue tu categoría número uno.`,
-    subscriptions && subscriptions.list.length >= 4 && `Pagás ${formatCount(subscriptions.list.length)} suscripciones. ¿Las usás todas?`,
-    extremes && extremes.quietStreak.days >= 5 && `${formatCount(extremes.quietStreak.days)} días seguidos sin comprar nada. Sí se puede.`,
-    sinpe && sinpe.blankShare >= 0.5 && `Mandás SINPE sin decir ni hola: ${formatPercent(sinpe.blankShare)} sin descripción.`,
+    subscriptions && subscriptions.list.length >= 4 && '¿De verdad usás todas tus suscripciones?',
+    extremes && extremes.quietStreak.days >= 5 && `${plural(extremes.quietStreak.days, 'día seguido', 'días seguidos')} sin comprar nada. Sí se puede.`,
+    sinpe && sinpe.blankShare >= 0.5 && 'Mandás SINPE sin decir ni hola.',
     regular && regular.count >= 24 && `En ${regular.name} ya deberían saludarte por nombre.`,
-    totals.merchants > 0 && `${formatCount(totals.merchants)} comercios distintos. Fiel, lo que se dice fiel, no sos.`,
+    totals.merchants >= 30 && `Compraste en ${formatCount(totals.merchants)} comercios. La fidelidad no es lo tuyo.`,
   ]
   return all.filter((line): line is string => typeof line === 'string').slice(0, 3)
 }
@@ -38,7 +38,7 @@ export function observations(data: WrappedData): string[] {
 export function forecast(data: WrappedData): string {
   if (data.narrative?.forecast) return data.narrative.forecast
   const regular = data.merchants?.byVisits[0]
-  return regular ? `${regular.name} te espera. Otra vez.` : 'Más movimientos, mismas ganas.'
+  return regular ? `${regular.name} te espera. Otra vez.` : 'Más SINPE, mismas ganas.'
 }
 
 /** Every board in the order it lands: the observations, then the forecast. */

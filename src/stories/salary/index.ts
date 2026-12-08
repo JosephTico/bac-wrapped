@@ -1,12 +1,12 @@
 import type { StoryDefinition } from '../types'
-import { describe } from './copy'
+import { describe, duration } from './copy'
 import { poster } from './poster'
 import { Salary } from './Salary'
 
 const salary: StoryDefinition = {
   id: 'salary',
   title: 'Días de pago',
-  duration: 19,
+  duration,
   theme: 'mandarin',
   available: (data) => data.salary !== null,
   describe,

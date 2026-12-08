@@ -1,5 +1,6 @@
-import { formatColones, formatCount, formatLongDate, formatPercent } from '../../format'
+import { formatColones, formatCount, formatLongDate, formatPercent, plural } from '../../format'
 import type { SinpeInsight, WrappedData } from '../../insights/types'
+import { rollDuration } from '../kit'
 
 export const TEASER = 'Tus SINPE hablan. Y dicen cosas.'
 /** What both counters count, set under each figure. */
@@ -36,23 +37,48 @@ export function memoTag(memo: Memo): string {
   return `${formatLongDate(memo.date)} · ${memo.direction === 'out' ? 'enviado' : 'recibido'}`
 }
 
-/** The favourite line as the text before its amount, the amount and the rest, so the poster can mask the amount. */
+/** The most-sent amount as the text before it, the amount and the rest, so the poster can mask the amount. */
 export function favourite(sinpe: SinpeInsight): [before: string, amount: string, after: string] | null {
   const { favouriteAmount } = sinpe
   if (!favouriteAmount) return null
-  return ['Tu monto de cajón: ', formatColones(favouriteAmount.amount), `, ${formatCount(favouriteAmount.count)} veces.`]
+  return ['El monto que más mandaste: ', formatColones(favouriteAmount.amount), `, ${plural(favouriteAmount.count, 'vez', 'veces')}.`]
 }
 
 export function cash(sinpe: SinpeInsight): string {
   const times = sinpe.cashWithdrawals
-  if (times === 0) return 'Ni un retiro de efectivo en todo el año.'
-  if (times === 1) return 'Efectivo sacaste una sola vez en todo el año.'
-  if (times <= 6) return `Efectivo sacaste ${formatCount(times)} veces en todo el año.`
-  return `Y aun así fuiste ${formatCount(times)} veces por efectivo.`
+  if (times === 0) return 'No sacaste efectivo ni una vez.'
+  if (times === 1) return 'Sacaste efectivo una sola vez.'
+  return `Sacaste efectivo ${plural(times, 'vez', 'veces')}.`
 }
 
 export function blank(sinpe: SinpeInsight): string | null {
-  return sinpe.blankShare >= 0.5 ? `${formatPercent(sinpe.blankShare)} los mandaste sin una palabra.` : null
+  return sinpe.blankShare >= 0.5 ? `Mandaste ${formatPercent(sinpe.blankShare)} de tus SINPE sin descripción.` : null
+}
+
+/** The lines under the memos, in order: favourite amount, cash, blank memos. */
+export function closingLines(sinpe: SinpeInsight): string[] {
+  return [favourite(sinpe)?.join(''), cash(sinpe), blank(sinpe)].filter((line): line is string => typeof line === 'string')
+}
+
+/** Both figures start rolling here; `TE CAYERON` lands a second after `MANDASTE`. */
+export const ROLL_AT = 3.2
+export const MEMO_EVERY = 0.9
+
+/** When each beat falls, from the digits of the first counter and how many memos and lines there are. */
+export function timing(sinpe: SinpeInsight) {
+  const firstLanded = ROLL_AT + rollDuration(String(sinpe.sent.count).length)
+  const landed = firstLanded + 1
+  const memosAt = landed + 1.3
+  const linesAt = memosAt + MEMO_EVERY * Math.min(sinpe.memos.length, STORY_MEMOS) + 0.2
+  return { firstLanded, landed, memosAt, linesAt, settle: linesAt + 0.4 * closingLines(sinpe).length + 0.4 }
+}
+
+/** 19 s with a full set of memos; with fewer, 2.5 s after it settles. */
+export function duration(data: WrappedData): number {
+  const { sinpe } = data
+  if (!sinpe) return 19
+  const rest = timing(sinpe).settle + 2.5
+  return sinpe.memos.length >= STORY_MEMOS ? Math.max(19, rest) : rest
 }
 
 export function describe(data: WrappedData): string {

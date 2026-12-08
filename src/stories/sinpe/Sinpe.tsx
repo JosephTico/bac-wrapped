@@ -1,14 +1,10 @@
 import { formatColones } from '../../format'
 import type { SinpeInsight, WrappedData } from '../../insights/types'
-import { At, Counter, FittedBlock, Line, Placard, rollDuration, Sticker, Story, Tag, teaserText, useStoryTimeline } from '../kit'
+import { At, Counter, FittedBlock, Line, Placard, Sticker, Story, Tag, teaserText, useStoryTimeline } from '../kit'
 import type { StoryProps } from '../types'
-import { blank, BOARDS, cash, counters, END, favourite, memoTag, STORY_MEMOS, TEASER, UNIT } from './copy'
+import { BOARDS, closingLines, counters, END, MEMO_EVERY, memoTag, ROLL_AT, STORY_MEMOS, TEASER, timing, UNIT } from './copy'
 import './sinpe.css'
 
-/** Both figures start rolling here; `TE CAYERON` lands this long after `MANDASTE`. */
-const ROLL_AT = 3.2
-const SECOND_AFTER = 1
-const MEMO_EVERY = 0.9
 /** Memos on screen at once, when they fit the area. */
 const VISIBLE = 4
 
@@ -20,16 +16,11 @@ function SinpeStory({ data, sinpe }: { data: WrappedData; sinpe: SinpeInsight })
   // Least memorable first, so the best ones arrive last and are the ones left on screen.
   const memos = sinpe.memos.slice(0, STORY_MEMOS).reverse()
   const figures = counters(sinpe)
-  const favouriteLine = favourite(sinpe)
-  const lines = [favouriteLine?.join(''), cash(sinpe), blank(sinpe)].filter((line): line is string => typeof line === 'string')
-
+  const lines = closingLines(sinpe)
   // Which side wins is the question: one lands, the other keeps spinning a second longer.
-  const firstLanded = ROLL_AT + rollDuration(String(figures[0].count).length)
-  const landed = firstLanded + SECOND_AFTER
-  const memosAt = landed + 1.3
-  const linesAt = memosAt + MEMO_EVERY * memos.length + 0.2
+  const { firstLanded, landed, memosAt, linesAt, settle } = timing(sinpe)
 
-  const story = useStoryTimeline({ settle: linesAt + 0.4 * lines.length + 0.4, dependencies: [memos.length, lines.length, landed] }, (tl, at) => {
+  const story = useStoryTimeline({ settle, dependencies: [memos.length, lines.length, landed] }, (tl, at) => {
     const { ease, duration } = at.motion
     const boards = at.select('.sinpe-counter')
     at.drop(boards, at.reveal)

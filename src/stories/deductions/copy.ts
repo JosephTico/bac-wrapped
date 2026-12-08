@@ -1,4 +1,4 @@
-import { formatColones, formatCount, formatPercent } from '../../format'
+import { formatColones, formatCount, formatPercent, plural } from '../../format'
 import type { DeductionsInsight, WrappedData } from '../../insights/types'
 
 export const TEASER = 'Hay plata tuya que nunca pasó por tu cuenta.'
@@ -7,7 +7,7 @@ export const SLIP_AFTER = ['LO QUE', 'TE LLEGÓ'] as const
 export const UNSEEN_WORDS = 'QUE NUNCA VISTE'
 /** The only place the estimate is stated. */
 export const ESTIMATE = 'Estimado: un solo trabajo asalariado, sin créditos fiscales ni otros rebajos.'
-const NO_RENTA = 'Hacienda te dejó pasar.'
+const NO_RENTA = 'No te rebajaron renta.'
 
 /** The slip on the storyboard grid, in % of the frame: its full height stands for the gross salary. */
 export const SLIP = { x: 6, to: 58, y: 14, h: 38 } as const
@@ -19,7 +19,7 @@ export const CUT_BOARDS = [
 export const CUT_COLUMN = { x: 62, to: 94 } as const
 
 export function slipTag(deductions: DeductionsInsight): string {
-  return `${formatCount(deductions.months)} meses`
+  return plural(deductions.months, 'mes', 'meses')
 }
 
 export interface Cut {
@@ -51,7 +51,7 @@ export function unseen(deductions: DeductionsInsight): number {
 }
 
 export function line(deductions: DeductionsInsight): string {
-  return `De cada ₡100 que ganaste, ₡${formatCount(Math.round(deductions.share * 100))} se quedaron en el camino.`
+  return `De cada ₡100 que ganaste, ₡${formatCount(Math.round(deductions.share * 100))} no te llegaron.`
 }
 
 export function closing(deductions: DeductionsInsight): string {
@@ -67,5 +67,5 @@ export function closingShare(deductions: DeductionsInsight): string {
 export function describe(data: WrappedData): string {
   const { deductions } = data
   if (!deductions) return ''
-  return `Estimado, suponiendo un solo trabajo asalariado, sin créditos fiscales ni otros rebajos: en ${formatCount(deductions.months)} meses, ${formatColones(deductions.cajaCrc)} de tu salario se fueron a la Caja y ${formatColones(deductions.rentaCrc)} a renta antes de llegarte. Son ${formatColones(unseen(deductions))}, ${formatPercent(deductions.share)} de tu salario bruto. Tu patrono pagó además ${formatColones(deductions.employerCrc)} en cargas sociales.`
+  return `Estimado, suponiendo un solo trabajo asalariado, sin créditos fiscales ni otros rebajos: en ${plural(deductions.months, 'mes', 'meses')}, ${formatColones(deductions.cajaCrc)} de tu salario se fueron a la Caja y ${formatColones(deductions.rentaCrc)} a renta antes de llegarte. Son ${formatColones(unseen(deductions))}, ${formatPercent(deductions.share)} de tu salario bruto. Tu patrono pagó además ${formatColones(deductions.employerCrc)} en cargas sociales.`
 }

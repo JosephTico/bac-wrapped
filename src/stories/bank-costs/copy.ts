@@ -2,7 +2,7 @@ import { formatColones } from '../../format'
 import type { BankCostsInsight, WrappedData } from '../../insights/types'
 
 export const TEASER = 'El banco también cobró su pasaje.'
-const EXTRA = 'Cero intereses de tarjeta. Bien jugado.'
+const EXTRA = 'No pagaste intereses de tarjeta.'
 
 /** Everything stops at x 86: the arc livery owns the end edge from y 12 to y 60. */
 export const END = 86
@@ -47,7 +47,7 @@ export function net(costs: BankCostsInsight): number {
 /** The verdict as the fitted block's lines: two of words, then the amount on its own. */
 export function verdictLines(costs: BankCostsInsight): [first: string, second: string, amount: string] {
   const balance = net(costs)
-  return balance >= 0 ? ['Con el banco', 'saliste ganando', formatColones(balance)] : ['Tener al banco', 'te costó', formatColones(-balance)]
+  return balance >= 0 ? ['Con el banco', 'saliste ganando', formatColones(balance)] : ['El banco', 'te costó', formatColones(-balance)]
 }
 
 export function extra(costs: BankCostsInsight): string | null {

@@ -1,4 +1,4 @@
-import { formatColones, formatCount, formatMonthName, formatPercent } from '../../format'
+import { formatColones, formatCount, formatMonthName, formatPercent, plural, pluralNoun } from '../../format'
 import type { WrappedData } from '../../insights/types'
 import { caps, persona, splitLines } from '../persona/copy'
 
@@ -39,26 +39,26 @@ export interface Stat {
 export function stats(data: WrappedData): Stat[] {
   const { totals, months, travel, sinpe, salary } = data
   const list: Stat[] = []
-  const counted = (id: Stat['id'], value: number, unit: string): Stat => ({ id, figure: formatCount(value), unit, count: { to: value, format: formatCount } })
+  const counted = (id: Stat['id'], value: number, one: string, many: string): Stat => ({ id, figure: formatCount(value), unit: pluralNoun(value, one, many), count: { to: value, format: formatCount } })
   if (totals.purchases > 0) {
     list.push({ id: 'spent', figure: formatColones(totals.spent.totalCrc), unit: 'con tarjeta', count: { to: totals.spent.totalCrc, format: formatColones }, money: true })
-    list.push(counted('purchases', totals.purchases, 'compras'))
+    list.push(counted('purchases', totals.purchases, 'compra', 'compras'))
   }
   if (months) list.push({ id: 'peak', figure: formatMonthName(months.peak), unit: 'mes pico' })
-  if (travel) list.push(counted('countries', travel.countries, travel.countries === 1 ? 'país' : 'países'))
-  else if (sinpe) list.push(counted('sinpe', sinpe.sent.count, 'SINPE enviados'))
-  else if (salary) list.push(counted('paydays', salary.paydays, 'días de pago'))
+  if (travel) list.push(counted('countries', travel.countries, 'país', 'países'))
+  else if (sinpe) list.push(counted('sinpe', sinpe.sent.count, 'SINPE enviado', 'SINPE enviados'))
+  else if (salary) list.push(counted('paydays', salary.paydays, 'día de pago', 'días de pago'))
   return list
 }
 
 export function describe(data: WrappedData): string {
   const { totals, months } = data
   const parts = [`Tu ${data.year} en resumen: ${persona(data).title}.`]
-  if (totals.purchases > 0) parts.push(`Gastaste ${formatColones(totals.spent.totalCrc)} con tarjeta en ${formatCount(totals.purchases)} compras.`)
+  if (totals.purchases > 0) parts.push(`Gastaste ${formatColones(totals.spent.totalCrc)} con tarjeta en ${plural(totals.purchases, 'compra', 'compras')}.`)
   const names = merchants(data)
-  if (names.length > 0) parts.push(`Comercios: ${names.join(', ')}.`)
+  if (names.length > 0) parts.push(`Donde más gastaste: ${names.join(', ')}.`)
   const labels = categories(data).map((category) => category.label)
-  if (labels.length > 0) parts.push(`Categorías: ${labels.join(', ')}.`)
-  if (months) parts.push(`Mes pico: ${formatMonthName(months.peak)}.`)
+  if (labels.length > 0) parts.push(`En qué se te fue: ${labels.join(', ')}.`)
+  if (months) parts.push(`Tu mes pico fue ${formatMonthName(months.peak)}.`)
   return parts.join(' ')
 }

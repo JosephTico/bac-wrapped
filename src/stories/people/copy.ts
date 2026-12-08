@@ -1,12 +1,11 @@
-import { formatColones, formatCount, formatLongDate } from '../../format'
+import { formatColones, formatCount, formatLongDate, plural } from '../../format'
 import type { PeopleInsight, WrappedData } from '../../insights/types'
 import { caps, splitLines } from '../persona/copy'
 
 export const SENDERS_LINE = 'Nadie te mandó más plata que'
 export const COLLECTION_WORDS = 'DÍA DE COBRO'
-/** Memo stickers on the collection board, and where a long one is cut. */
-export const MEMOS = 4
-export const MEMO_LENGTH = 22
+/** Memo chips on the collection card, at most; a chip is never cut. */
+const MEMOS = 4
 
 type Sender = PeopleInsight['senders'][number]
 export type Collection = NonNullable<PeopleInsight['collection']>
@@ -15,23 +14,30 @@ export function teaser(people: PeopleInsight): string {
   return people.senders.length === 0 && people.collection ? 'Hubo un día en que todos te pagaron.' : 'Tu plata tiene nombres.'
 }
 
-/** Where the boards stand, in % of the frame, for the boards this data has. */
+/**
+ * Where the boards stand, in % of the frame, for the boards this data has.
+ * The collection card is as tall as what it holds, up to `max`.
+ */
 export function layout(people: PeopleInsight) {
   const senders = people.senders.length > 0
   const collection = people.collection !== null
-  if (senders && collection) return { senders: { y: 14, h: 40, slot: 15, runners: 3 }, collection: { y: 57, h: 25, to: 82 } }
-  if (senders) return { senders: { y: 18, h: 48, slot: 18, runners: 4 }, collection: null }
-  return { senders: null, collection: { y: 24, h: 38, to: 94 } }
+  if (senders && collection) return { senders: { y: 14, h: 40, runners: 3 }, collection: { y: 57, max: 29, to: 82 } }
+  if (senders) return { senders: { y: 18, h: 48, runners: 4 }, collection: null }
+  return { senders: null, collection: { y: 24, max: 38, to: 94 } }
 }
 
-/** A sender's name as the board sets it: caps, two lines at most. */
-export function nameLines(name: string): string[] {
+/**
+ * A sender's name as the board sets it: caps, two lines at most, a size
+ * down when a line is long (two given names and two surnames).
+ */
+export function nameBlock(name: string): { lines: string[]; size: 'headline' | 'title' } {
   const text = caps(name)
-  return splitLines(text, text.length > 12 ? 2 : 1)
+  const lines = splitLines(text, text.length > 12 ? 2 : 1)
+  return { lines, size: Math.max(...lines.map((line) => line.length)) > 16 ? 'title' : 'headline' }
 }
 
 export function transfers(sender: Sender): string {
-  return sender.count === 1 ? 'en 1 transferencia' : `en ${formatCount(sender.count)} transferencias`
+  return `en ${plural(sender.count, 'transferencia', 'transferencias')}`
 }
 
 /** The senders after the first, with their rank. */
@@ -53,7 +59,37 @@ export function blindNames(people: PeopleInsight): string[] {
   return [...passes, ...others].map((sender) => sender.name)
 }
 
-/** The date, and the claim: why this day is on the board. */
+/** When each beat falls, for the boards this data has. */
+export function timing(people: PeopleInsight) {
+  const senders = people.senders.length > 0
+  const blind = people.senders.length >= 3
+  // Without a blind the name simply lands, and everything after comes 1.4 s earlier.
+  const early = blind ? 0 : 1.4
+  const name = 5.8 - early
+  const amount = 6.4 - early
+  const amountLanded = amount + 1.6
+  const rows = 8.7 - early
+  const board = senders ? 9.8 - early : 2.6
+  const { collection } = people
+  // Steps start 0.4 s apart and tighten to 0.12 s; the run lasts 2 s at most and the last step is held back.
+  const steps = collection ? collection.count : 0
+  const gaps = Array.from({ length: Math.max(0, steps - 1) }, (_, index) => Math.max(0.12, 0.4 * 0.8 ** index))
+  const run = gaps.reduce((sum, gap) => sum + gap, 0)
+  const squeeze = run > 2 ? 2 / run : 1
+  const first = board + 0.6
+  let time = first
+  const stepAt = gaps.map((gap) => (time += gap * squeeze) - gap * squeeze)
+  const landed = (steps > 1 ? time : first) + 0.5
+  return { blind, name, amount, amountLanded, rows, board, stepAt, landed, settle: collection ? landed + 0.7 : rows + 0.7 }
+}
+
+/** A few seconds after the last landing: 17 s at most with both boards, 13 s with senders only, 10 s with the collection only. */
+export function duration(data: WrappedData): number {
+  const { people } = data
+  if (!people) return 17
+  return timing(people).settle + (people.senders.length > 0 && people.collection ? 3.4 : 3.6)
+}
+
 /** The date, alone: a tag carries one fact. */
 export function collectionTag(collection: Collection): string {
   return formatLongDate(collection.date)

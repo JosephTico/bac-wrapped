@@ -1,6 +1,6 @@
-/* Board 1: the line, the name's window, the amount with its tag, then the runners-up. */
+/* Board 1: the line, the name's window, the amount with its tag, then the runners-up. The window takes the room the rest leaves. */
 .people-senders-board {
-  grid-template-rows: auto calc(var(--slot, 15) * 1cqb) auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
   align-content: stretch;
   gap: 1.2cqb;
 }
@@ -25,10 +25,12 @@
   align-content: center;
 }
 
+/* The tag stands beside the amount when both fit the board, and under it when they do not: it is never cut. */
 .people-figure {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 2.4cqi;
+  gap: 0.6cqb 2.4cqi;
 }
 
 /* Figures on the boards: Anybody 800 at 75% width, never wrapped. */
@@ -47,16 +49,14 @@
 }
 
 .people-transfers {
-  min-inline-size: 0;
+  flex: none;
 }
 
 /* The hairline takes no room of its own; each runner-up row is 3.5cqb. */
 .people-runners {
   display: grid;
-  align-content: start;
   grid-template-rows: 0;
   grid-auto-rows: 3.5cqb;
-  overflow: clip;
 }
 
 .people-rule {
@@ -100,36 +100,47 @@
   block-size: 0;
 }
 
-/* Board 2 rests tilted, like a note left on the windshield. */
+/* Board 2 rests tilted, like a note left on the windshield. Its holder is the room it may take; the card is as tall as what it holds. */
 .people-collection {
   rotate: -1.5deg;
 }
 
 .people-collection-board {
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
-  align-content: stretch;
+  display: flex;
+  flex-direction: column;
   gap: 1cqb;
+  block-size: auto;
   padding: 3cqi 4cqi;
 }
 
-/* Up to two rows of what people wrote that day; a long one is cut. */
+/* What people wrote that day. A chip is as wide as its memo, up to the card; a longer memo wraps inside a taller chip. */
 .people-memos {
   display: flex;
   flex-wrap: wrap;
-  align-content: center;
   gap: 1.2cqi;
-  overflow: clip;
 }
 
 .people-memo {
-  max-inline-size: calc(var(--memo-length) * 1ch + 1.4em);
-  overflow: hidden;
-  text-overflow: ellipsis;
+  max-inline-size: 100%;
+  border-radius: 1.3em;
+  white-space: normal;
 }
 
+/* Two lines at most, as every memo in the kit. */
+.people-memo-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+/* The count at the start, the amount at the end; one under the other when the card is too narrow for both. */
 .people-foot {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 3cqi;
+  gap: 0.6cqb 3cqi;
 }

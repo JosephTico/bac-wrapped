@@ -1,12 +1,12 @@
 import type { StoryDefinition } from '../types'
-import { describe } from './copy'
+import { describe, duration } from './copy'
 import { poster } from './poster'
 import { Sinpe } from './Sinpe'
 
 const sinpe: StoryDefinition = {
   id: 'sinpe',
   title: 'SINPE Móvil',
-  duration: 19,
+  duration,
   theme: 'jade',
   available: (data) => data.sinpe !== null,
   describe,

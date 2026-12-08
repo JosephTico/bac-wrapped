@@ -1,12 +1,12 @@
 import type { StoryDefinition } from '../types'
-import { describe } from './copy'
+import { describe, duration } from './copy'
 import { People } from './People'
 import { poster } from './poster'
 
 const people: StoryDefinition = {
   id: 'people',
   title: 'Quién te mandó plata',
-  duration: 17,
+  duration,
   theme: 'cobalt',
   available: (data) => data.people !== null && (data.people.senders.length > 0 || data.people.collection !== null),
   describe,

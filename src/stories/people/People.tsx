@@ -1,37 +1,13 @@
-import type { CSSProperties } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import { formatColones } from '../../format'
 import type { PeopleInsight, WrappedData } from '../../insights/types'
 import { At, FittedBlock, Line, Placard, Sticker, Story, Tag, teaserText, useStoryTimeline } from '../kit'
 import type { StoryProps } from '../types'
-import { blindNames, COLLECTION_BASIS, COLLECTION_WORDS, collectionTag, layout, MEMO_LENGTH, memos, nameLines, runners, SENDERS_LINE, sinpeCount, teaser, transfers } from './copy'
+import { blindNames, COLLECTION_BASIS, COLLECTION_WORDS, collectionTag, layout, memos, nameBlock, runners, SENDERS_LINE, sinpeCount, teaser, timing, transfers } from './copy'
 import './people.css'
 
 /** Seconds per name at the start and at the end of the blind, before scaling to fill the run. */
 const PACE = [0.12, 0.6] as const
-
-/** When each beat falls, for the boards this data has. */
-function schedule(people: PeopleInsight) {
-  const senders = people.senders.length > 0
-  const blind = people.senders.length >= 3
-  // Without a blind the name simply lands, and everything after comes 1.4 s earlier.
-  const early = blind ? 0 : 1.4
-  const name = 5.8 - early
-  const amount = 6.4 - early
-  const amountLanded = amount + 1.6
-  const rows = 8.7 - early
-  const board = senders ? 9.8 - early : 2.6
-  const { collection } = people
-  // Steps start 0.4 s apart and tighten to 0.12 s; the run lasts 2 s at most and the last step is held back.
-  const steps = collection ? collection.count : 0
-  const gaps = Array.from({ length: Math.max(0, steps - 1) }, (_, index) => Math.max(0.12, 0.4 * 0.8 ** index))
-  const run = gaps.reduce((sum, gap) => sum + gap, 0)
-  const squeeze = run > 2 ? 2 / run : 1
-  const first = board + 0.6
-  let time = first
-  const stepAt = gaps.map((gap) => (time += gap * squeeze) - gap * squeeze)
-  const landed = (steps > 1 ? time : first) + 0.5
-  return { blind, name, amount, amountLanded, rows, board, stepAt, landed, settle: collection ? landed + 0.7 : rows + 0.7 }
-}
 
 export function People({ data }: StoryProps) {
   return data.people ? <PeopleStory data={data} people={data.people} /> : null
@@ -39,13 +15,17 @@ export function People({ data }: StoryProps) {
 
 function PeopleStory({ data, people }: { data: WrappedData; people: PeopleInsight }) {
   const place = layout(people)
-  const times = schedule(people)
+  const times = timing(people)
   const [top] = people.senders
   const { collection } = people
   const passing = blindNames(people)
   // The window starts empty; the top sender is the last cell of the strip.
   const cells = top ? ['', ...passing, top.name] : []
-  const stickers = collection ? memos(collection) : []
+  const typed = collection ? memos(collection) : []
+  // Chips are shown whole or not at all: the card drops the last one until it fits its room.
+  const typedKey = typed.join('\n')
+  const [fit, setFit] = useState({ key: typedKey, count: typed.length })
+  const stickers = typed.slice(0, fit.key === typedKey ? fit.count : typed.length)
 
   const story = useStoryTimeline({ settle: times.settle, dependencies: [cells.length, collection?.count, stickers.length] }, (tl, at) => {
     const { ease, duration, stagger } = at.motion
@@ -92,7 +72,7 @@ function PeopleStory({ data, people }: { data: WrappedData; people: PeopleInsigh
         at.punch(amount ?? [], times.amountLanded)
       }
       at.fadeUp('.people-transfers', times.amountLanded + 0.2)
-      tl.fromTo('.people-rule', { scaleX: 0 }, { scaleX: 1, duration: duration.fast, ease: ease.smoothOut }, times.rows - 0.1)
+      if (at.select('.people-rule').length > 0) tl.fromTo('.people-rule', { scaleX: 0 }, { scaleX: 1, duration: duration.fast, ease: ease.smoothOut }, times.rows - 0.1)
       at.drop('.people-runner', times.rows, { stagger: stagger.row })
     }
 
@@ -123,17 +103,33 @@ function PeopleStory({ data, people }: { data: WrappedData; people: PeopleInsigh
     }
   })
 
+  const { scope } = story
+  const shown = stickers.length
+  useLayoutEffect(() => {
+    const holder = scope.current?.querySelector<HTMLElement>('.people-collection')
+    const card = holder?.firstElementChild
+    if (!holder || !(card instanceof HTMLElement)) return
+    const check = () => {
+      if (shown > 0 && card.offsetHeight > holder.clientHeight + 1) setFit({ key: typedKey, count: shown - 1 })
+    }
+    check()
+    const observer = new ResizeObserver(check)
+    observer.observe(card)
+    observer.observe(holder)
+    return () => observer.disconnect()
+  }, [scope, typedKey, shown])
+
   return (
     <Story story={story} livery="sweep" teaser={teaserText(data, 'people', teaser(people))} className="people">
       {top && place.senders && (
         <At y={place.senders.y} h={place.senders.h} className="people-senders">
           <Placard className="people-senders-board">
             <p className="people-line">{SENDERS_LINE}</p>
-            <div className="people-window" style={{ '--slot': place.senders.slot } as CSSProperties}>
+            <div className="people-window">
               <div className="people-strip">
                 {cells.map((name, index) => (
                   <div key={index} className="people-cell">
-                    {name && <FittedBlock lines={nameLines(name)} />}
+                    {name && <FittedBlock {...nameBlock(name)} />}
                   </div>
                 ))}
               </div>
@@ -143,7 +139,7 @@ function PeopleStory({ data, people }: { data: WrappedData; people: PeopleInsigh
               <Tag className="people-transfers">{transfers(top)}</Tag>
             </div>
             <div className="people-runners">
-              <div className="people-rule" />
+              {people.senders.length > 1 && <div className="people-rule" />}
               {runners(people, place.senders.runners).map((runner) => (
                 <p key={runner.rank} className="people-runner">
                   <span className="people-rank">{runner.rank}</span>
@@ -161,20 +157,22 @@ function PeopleStory({ data, people }: { data: WrappedData; people: PeopleInsigh
         </At>
       )}
       {collection && place.collection && (
-        <At y={place.collection.y} h={place.collection.h} to={place.collection.to} className="people-collection">
+        <At y={place.collection.y} h={place.collection.max} to={place.collection.to} className="people-collection">
           <Placard tone="sky" className="people-collection-board">
             <FittedBlock lines={[COLLECTION_WORDS]} className="people-day" />
             <Tag className="people-date">{collectionTag(collection)}</Tag>
             <Line size="note" className="people-date">
               {COLLECTION_BASIS}
             </Line>
-            <div className="people-memos" style={{ '--memo-length': MEMO_LENGTH } as CSSProperties}>
-              {stickers.map((memo, index) => (
-                <Sticker key={index} tone="ink" size="note" className="people-memo">
-                  {memo}
-                </Sticker>
-              ))}
-            </div>
+            {stickers.length > 0 && (
+              <div className="people-memos">
+                {stickers.map((memo, index) => (
+                  <Sticker key={index} tone="ink" size="note" className="people-memo">
+                    <span className="people-memo-text">{memo}</span>
+                  </Sticker>
+                ))}
+              </div>
+            )}
             <div className="people-foot">
               <span className="people-count">{sinpeCount(collection.count)}</span>
               <span className="people-total">{formatColones(collection.totalCrc)}</span>

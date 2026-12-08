@@ -33,24 +33,40 @@
   text-wrap: balance;
 }
 
-/* Bars: the label inside at the start, the multiplier inside the end of the payday bar. */
-.salary-bar-board {
+/* The comparison: a heading that says what is measured, then a label over each bar, both bars from the same edge. */
+.salary-heading,
+.salary-bar-label {
+  font-weight: var(--weight-strong);
+}
+
+/* A bar and, when the bar is too short to hold it, its amount after it. */
+.salary-track {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 2cqi;
-  padding: 0 1.2cqi 0 3cqi;
+  gap: 1.6cqi;
 }
 
-.salary-bar-label {
-  min-inline-size: 0;
-  overflow: hidden;
-  font-size: var(--story-text-note);
-  font-weight: var(--weight-strong);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.salary-times {
+.salary-bar {
   flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  inline-size: calc(var(--length) * 1cqi);
+  block-size: 100%;
+  padding-inline: 2cqi;
+  border-radius: var(--story-radius-board);
+  background: var(--placard-bg);
+  color: var(--placard-fg);
+}
+
+/* What one such day costs: Anybody 800 at 75% width, never wrapped or cut. */
+.salary-amount {
+  flex: none;
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-stretch: var(--wdth-narrow);
+  font-size: var(--story-text-body);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
 }

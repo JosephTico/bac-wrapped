@@ -1,31 +1,17 @@
+import type { CSSProperties } from 'react'
 import type { SalaryInsight, WrappedData } from '../../insights/types'
-import { At, Counter, FittedBlock, Line, Placard, rollDuration, Sticker, Story, Tag, teaserText, useStoryTimeline } from '../kit'
+import { At, Counter, FittedBlock, Line, Placard, Sticker, Story, Tag, teaserText, useStoryTimeline } from '../kit'
 import type { StoryProps } from '../types'
-import { BAR_LABELS, bars, countFormat, END, REST_BAR, rows, tag, TEASER, WORDS } from './copy'
+import { AMOUNT_INSIDE, comparison, countFormat, END, ROLL_AT, ROW_COUNT, rows, SPEND_HEADING, SPEND_LABELS, tag, TEASER, timing, words, type SpendBar } from './copy'
 import './salary.css'
 
-/** The cells start spinning once the question (`DÍAS DE PAGO`) is on screen. */
-const ROLL_AT = 3.3
-/** The first row's amount counts for this long. */
-const ROW_COUNT = 1.2
 /** Rows stand 5cqb apart from y 38. */
 const ROWS_Y = 38
 const ROW_STEP = 5
-
-/** When each beat falls, from the number of digits and rows and whether the payday bar outruns the other. */
-function schedule(digits: number, rowCount: number, payday: { outruns: boolean } | null) {
-  const landed = ROLL_AT + rollDuration(digits)
-  const firstRow = landed + 1.2
-  // The other rows follow the first one's count, half a second apart.
-  const rowAt = (index: number) => (index === 0 ? firstRow : firstRow + ROW_COUNT + 0.4 + (index - 1) * 0.5)
-  const rowsDone = rowCount > 1 ? rowAt(rowCount - 1) : firstRow + ROW_COUNT
-  const barsAt = rowsDone + 0.8
-  const level = barsAt + 1.2
-  // Past level: 1.3 s of run, 0.45 s of crawl and 0.45 s hanging just short.
-  const barLanded = payday?.outruns ? level + 2.2 : level
-  const settle = payday ? barLanded + 1.3 : rowsDone + 0.6
-  return { landed, rowAt, barsAt, level, barLanded, settle }
-}
+/** The comparison: its heading, then a label over each bar, `Un día normal` first as the measure. */
+const SPEND = { heading: 60.5, rest: 64, payday: 71, bar: 2.2, h: 3.5, sentence: 78.5 } as const
+/** With nothing to compare there are no bars and the sentence follows the rows. */
+const SENTENCE_ALONE = 62
 
 export function Salary({ data }: StoryProps) {
   return data.salary ? <SalaryStory data={data} salary={data.salary} /> : null
@@ -33,10 +19,10 @@ export function Salary({ data }: StoryProps) {
 
 function SalaryStory({ data, salary }: { data: WrappedData; salary: SalaryInsight }) {
   const list = rows(salary)
-  const payday = bars(salary)
-  const times = schedule(String(salary.paydays).length, list.length, payday)
+  const payday = comparison(salary)
+  const times = timing(salary)
 
-  const story = useStoryTimeline({ settle: times.settle, dependencies: [list.length, payday?.length] }, (tl, at) => {
+  const story = useStoryTimeline({ settle: times.settle, dependencies: [list.length, payday?.mode, payday?.bars?.payday.length, payday?.bars?.rest.length] }, (tl, at) => {
     const { ease } = at.motion
     // The placard drops with blank cells; the question lands before the answer rolls.
     at.drop('.salary-placard', at.reveal)
@@ -48,20 +34,20 @@ function SalaryStory({ data, salary }: { data: WrappedData; salary: SalaryInsigh
     const stickers = at.select('.salary-row .kit-sticker')
     at.select('.salary-row').forEach((row, index) => {
       const time = times.rowAt(index)
-      const { id, money } = list[index]
+      const { money } = list[index]
       if (index === 0) at.fadeUp(row, time)
       else at.drop(row, time)
-      at.pop(stickers[index], time, id === 'raise' ? { ease: ease.bounce } : undefined)
+      at.pop(stickers[index], time)
       if (index === 0 && money) {
         at.count(stickers[index], time, { to: money.amount, format: countFormat(money), duration: ROW_COUNT, impact: false })
         at.punch(stickers[index] ?? [], time + ROW_COUNT)
       }
-      // The raise steps up, as it did.
-      if (id === 'raise') tl.to(row, { y: -at.cqb(0.6), duration: 0.14, ease: 'power2.out', yoyo: true, repeat: 1 }, time + 0.5)
     })
 
+    at.fadeUp('.salary-sentence', times.sentenceAt)
     const [rest, pay] = at.select('.salary-bar') as HTMLElement[]
-    if (!payday || !rest || !pay) return
+    if (!payday?.bars || !rest || !pay) return
+    const { bars } = payday
     const grow = (bar: HTMLElement, share: number) => {
       bar.style.clipPath = `inset(0 ${(1 - share) * 100}% 0 0 round var(--story-radius-board))`
     }
@@ -71,22 +57,44 @@ function SalaryStory({ data, salary }: { data: WrappedData; salary: SalaryInsigh
       grow(pay, state.pay)
     }
     tl.call(render, [], 0)
+    // The heading and both labels say what is about to be compared; then the normal day sets the measure.
+    at.fadeUp('.salary-heading, .salary-bar-label', times.barsAt, { stagger: 0 })
     at.show([rest, pay], times.barsAt)
-    tl.to(state, { rest: 1, duration: 0.5, ease: 'none', onUpdate: render }, times.barsAt)
-    // The payday bar runs at the same speed until the two are level.
-    const levelShare = Math.min(1, REST_BAR / payday.length)
-    const levelSeconds = 0.5 * Math.min(1, payday.length / REST_BAR)
-    tl.to(state, { pay: levelShare, duration: levelSeconds, ease: 'none', onUpdate: render }, times.level - 0.5)
-    if (payday.outruns && levelShare < 1) {
+    const [restAmount, payAmount] = at.select('.salary-amount')
+    const restSeconds = 0.5 * Math.min(1, bars.rest.length / bars.payday.length)
+    tl.to(state, { rest: 1, duration: restSeconds, ease: 'none', onUpdate: render }, times.barsAt + 0.3)
+    at.fadeUp(restAmount ?? [], times.barsAt + 0.3 + restSeconds)
+    // The payday bar runs at the same speed until the two are level, or until it stops short.
+    const levelShare = Math.min(1, bars.rest.length / bars.payday.length)
+    const levelSeconds = 0.5 * Math.min(1, bars.payday.length / bars.rest.length)
+    tl.to(state, { pay: levelShare, duration: levelSeconds, ease: 'none', onUpdate: render }, times.level - levelSeconds)
+    if (payday.mode === 'more' && levelShare < 1) {
       const past = (share: number) => levelShare + (1 - levelShare) * share
       tl.to(state, { pay: past(0.94), duration: 1.3, ease: ease.count, onUpdate: render }, times.level)
       tl.to(state, { pay: past(0.975), duration: 0.45, ease: 'none', onUpdate: render }, times.level + 1.3)
       tl.to(state, { pay: 1, duration: 0.05, ease: 'none', onUpdate: render }, times.barLanded - 0.05)
       at.impact(pay, times.barLanded)
     }
-    at.pop('.salary-times', times.barLanded + 0.2)
-    at.fadeUp('.salary-sentence', times.barLanded + 0.7)
+    at.fadeUp(payAmount ?? [], times.barLanded + 0.1)
   })
+
+  const bar = (which: 'rest' | 'payday', spend: SpendBar) => {
+    const amount = <span className="salary-amount">{spend.amount}</span>
+    const inside = spend.length >= AMOUNT_INSIDE
+    return (
+      <>
+        <At y={SPEND[which]} to={END} className="salary-bar-label">
+          <Line size="note">{SPEND_LABELS[which]}</Line>
+        </At>
+        <At y={SPEND[which] + SPEND.bar} h={SPEND.h} to={END} className="salary-track">
+          <div className="salary-bar" data-tone={which === 'rest' ? 'cream' : 'cobalt'} style={{ '--length': spend.length } as CSSProperties}>
+            {inside && amount}
+          </div>
+          {!inside && amount}
+        </At>
+      </>
+    )
+  }
 
   return (
     <Story story={story} livery="rail" teaser={teaserText(data, 'salary', TEASER)} className="salary">
@@ -96,7 +104,7 @@ function SalaryStory({ data, salary }: { data: WrappedData; salary: SalaryInsigh
         </Placard>
       </At>
       <At y={14} h={16} x={42} to={END} className="salary-words">
-        <FittedBlock lines={WORDS} />
+        <FittedBlock lines={words(salary)} />
       </At>
       <At y={32} to={END} className="salary-tag">
         <Tag>{tag(salary)}</Tag>
@@ -107,25 +115,19 @@ function SalaryStory({ data, salary }: { data: WrappedData; salary: SalaryInsigh
           <p className="salary-phrase">{row.phrase}</p>
         </At>
       ))}
-      {payday && (
+      {payday?.bars && (
         <>
-          <At y={63} h={5} to={6 + REST_BAR} className="salary-bar">
-            <Placard tone="cream" className="salary-bar-board">
-              <span className="salary-bar-label">{BAR_LABELS.rest}</span>
-            </Placard>
+          <At y={SPEND.heading} to={END} className="salary-heading">
+            <Line size="body">{SPEND_HEADING}</Line>
           </At>
-          <At y={70} h={5} to={6 + payday.length} className="salary-bar">
-            <Placard tone="cobalt" className="salary-bar-board">
-              <span className="salary-bar-label">{BAR_LABELS.payday}</span>
-              <Sticker tone="cream" size="note" className="salary-times">
-                {payday.sticker}
-              </Sticker>
-            </Placard>
-          </At>
-          <At y={78} to={END} className="salary-sentence">
-            <Line size="body">{payday.sentence}</Line>
-          </At>
+          {bar('rest', payday.bars.rest)}
+          {bar('payday', payday.bars.payday)}
         </>
+      )}
+      {payday && (
+        <At y={payday.bars ? SPEND.sentence : SENTENCE_ALONE} to={END} className="salary-sentence">
+          <Line size="body">{payday.sentence}</Line>
+        </At>
       )}
     </Story>
   )
