@@ -5,6 +5,7 @@ colors:
   ink: "oklch(0.24 0.06 266)"
   cream: "oklch(0.98 0.03 96)"
   paper: "oklch(0.965 0.012 96)"
+  bac-red: "oklch(0.579 0.234 23.9)"
   white: "oklch(1 0 none)"
   fluor: "oklch(0.92 0.2 118)"
   tomato: "oklch(0.5 0.2 29)"
@@ -71,16 +72,16 @@ spacing:
   3xl: "clamp(3.5rem, 2.522rem + 4.348vw, 6rem)"
 components:
   button-primary:
-    backgroundColor: "{colors.cobalt}"
-    textColor: "{colors.cream}"
+    backgroundColor: "{colors.fluor}"
+    textColor: "{colors.ink}"
     rounded: "{rounded.pill}"
     padding: "0.875rem 1.5rem"
     height: "3rem"
   button-primary-hover:
-    backgroundColor: "oklch(0.42 0.18 264)"
+    backgroundColor: "oklch(0.791 0.172 118)"
   button-quiet:
-    backgroundColor: "{colors.paper}"
-    textColor: "{colors.ink}"
+    backgroundColor: "oklch(0.491 0.188 22.3)"
+    textColor: "{colors.cream}"
     rounded: "{rounded.pill}"
     padding: "0.875rem 1.5rem"
     height: "3rem"
@@ -95,7 +96,7 @@ components:
     rounded: "{rounded.pill}"
     padding: "0.25rem 0.75rem"
   dropzone:
-    backgroundColor: "{colors.white}"
+    backgroundColor: "{colors.cream}"
     textColor: "{colors.ink}"
     rounded: "{rounded.lg}"
     padding: "2.5rem 1.5rem"
@@ -109,9 +110,9 @@ components:
 
 Every Costa Rican reads a bus before it stops: a stack of bright boards behind the windshield, each one a single colour with the names of the stops cut from vinyl and stretched to fill the board edge to edge. A year of money is told the same way. The year is a route, each story is a stop, and each fact arrives as a placard: one drenched colour, one message, letters fitted to the full width of the board. Around the placards runs the livery, the painted stripes of the bus itself, which never stop moving while a story plays.
 
-The system is daylight, flat and loud. Colour is the surface, not an accent on it. There is no gradient, no blur, no glow and no texture: vinyl on a board is flat, and the life comes from width, weight, scale and movement. The type does what sign cutters do, squeezing a long name narrow and pulling a short word wide so both end at the same edge. The stories are the full expression of this world; the upload flow is the same world at rest, a pale ticket with one accent, built for getting a task done.
+The system is daylight, flat and loud. Colour is the surface, not an accent on it. There is no gradient, no blur, no glow and no texture: vinyl on a board is flat, and the life comes from width, weight, scale and movement. The type does what sign cutters do, squeezing a long name narrow and pulling a short word wide so both end at the same edge. The stories are the full expression of this world; the shell (the upload flow and the working states) is the same world at rest: one red board from edge to edge, cream lettering, a cream placard to drop files on and one fluor action, built for getting a task done.
 
-It is not Spotify Wrapped's dark ground with prismatic blurred arcs, not YouTube Recap's toys, stationery and speech bubbles, and not BAC's red identity. It is not a neobrutalist page either: no black outlines, no hard offset shadows, no boxes inside boxes.
+It is not Spotify Wrapped's dark ground with prismatic blurred arcs, not YouTube Recap's toys, stationery and speech bubbles, and not a BAC product: the shell wears BAC's red by the owner's decision, with none of the bank's logo, wordmark or trade dress, and the footer says so. It is not a neobrutalist page either: no black outlines, no hard offset shadows, no boxes inside boxes.
 
 **Key Characteristics:**
 - One drenched board colour per story, chosen from eight themes.
@@ -131,17 +132,18 @@ Sixteen cuts of vinyl. A theme picks one as the board, one as the ink, one accen
 - **Tinta** (`ink`): a navy so deep it reads as black next to fluor, but never pure black. Text on every light board, and the ground of dark chips.
 
 ### Secondary
-- **Tomate** (`tomato`), **Cobalto** (`cobalt`), **Mandarina** (`mandarin`), **Guayaba** (`guava`), **Jade** (`jade`): the other boards. Each owns whole stories as a ground. Cobalt is also the accent of the ticket theme, so it is the colour of the primary button in the upload flow.
+- **Tomate** (`tomato`), **Cobalto** (`cobalt`), **Mandarina** (`mandarin`), **Guayaba** (`guava`), **Jade** (`jade`): the other boards. Each owns whole stories as a ground. Cobalt is also the accent of the ticket theme.
 - **Último bus** (`night`): the one dark board, kept for night-time and after-hours stories.
 
 ### Tertiary
 - **Sol** (`sun`), **Cielo** (`sky`), **Menta** (`mint`), **Ciruela** (`plum`), **Marrón** (`maroon`): stripe and second-ink colours. They never become a ground.
 
 ### Neutral
-- **Tiquete** (`paper`): the warm pale ground of the upload flow and working states.
-- **Crema** (`cream`): text on dark and saturated boards. Used in place of white so type sits in the same light as the board.
+- **Rojo BAC** (`bac-red`, `oklch(0.579 0.234 23.9)`, `#E4002B`): the board of the shell, that is the upload page and the working states, and of the favicon and the browser theme colour. It is BAC Credomatic's brand red, used by the owner's decision (2026-12). Source: BAC's own stylesheet on `www.baccredomatic.com`, which declares `--color-PrimaryBackgroundBrand: #e4002b` and `--color-PrimaryIconBrand: #e4002b` (read from the Wayback Machine capture of 2026-12-05, `web.archive.org/web/20261205160325cs_/https://www.baccredomatic.com/sites/default/files/css/css_RBgNRRWoIe7Lx14U9QT3yhaQZjUWysSY5M8TMsiIDAY.css`). It never becomes a story's board.
+- **Tiquete** (`paper`): the warm pale ground of the share sheet (`ticket` theme).
+- **Crema** (`cream`): text on dark and saturated boards, the shell included, and the surface of the drop area. Used in place of white so type sits in the same light as the board.
 - **Blanco** (`white`): surfaces on the ticket theme and one livery stripe on fluor. Never text.
-- **Peligro** (`danger`) and **Listo** (`success`): status in the upload flow only, always with a label or icon.
+- **Peligro** (`danger`) and **Listo** (`success`): status on pale surfaces only, always with a label or icon. On the red shell an error is a cream sticker with an icon, never red on red.
 
 ### Themes
 
@@ -149,6 +151,7 @@ Set with `data-theme` on the story frame. Each defines `--color-bg`, `--color-fg
 
 | Theme | Board | Ink | Accent | Stripes | fg/bg contrast |
 |---|---|---|---|---|---|
+| shell (`:root`) | BAC red | cream | fluor | cream, maroon | 4.6 |
 | `ticket` | paper | ink | cobalt | fluor, tomato | 15.0 |
 | `fluor` | fluor | ink | cobalt | cobalt, white | 13.5 |
 | `tomato` | tomato | cream | sun | sun, maroon | 6.0 |
@@ -231,9 +234,9 @@ Boards are rectangles with a small soft corner (`--story-radius-board`, about 12
 ### Buttons
 Plain, large and obvious.
 - **Shape:** pill, 3rem tall, Overpass 700 at `--text-base`.
-- **Primary:** `--color-accent` ground with `--color-on-accent` text. One per screen.
-- **Quiet:** `--color-wash` ground with `--color-fg` text.
-- **Hover / Focus / Press:** hover mixes the accent 14% toward the ink, only on fine pointers; press mixes 26% and scales to 0.97 in 80ms; focus is a 3px outline in `--color-focus` offset 3px. Disabled drops to 45% opacity and keeps its label.
+- **Primary:** `--color-accent` ground with `--color-on-accent` text: in the shell, a fluor pill with ink text. One per screen.
+- **Quiet:** its ground taken one step darker (the red mixed 40% toward `maroon`) with `--color-fg` text; on the cream placard, ink at 10%.
+- **Hover / Focus / Press:** in the shell, hover takes the accent 14% toward black on its own hue (toward the ink, fluor would pass through green), only on fine pointers; press takes it 26% and scales to 0.97 in 80ms; focus is a 3px outline in `--color-focus` offset 3px (cream on the red, ink on the cream placard). A disabled primary is only its outline, 2px dashed cream with a cream label, so it stays readable.
 
 ### Placard
 The unit of every story.
@@ -257,13 +260,13 @@ The background art. A set of three parallel bands (thick, medium, pinstripe) in 
 - **Kick:** at an impact the bands swell and the cuts surge ahead over `--duration-reveal`, inside the footprint's margin.
 
 ### Drop area
-A white surface with a 2px dashed `--color-line` border and `--radius-lg`. Dragging a file over it makes the border solid in `--color-accent` and adds the lift shadow. It is also a button that opens the file picker.
+A cream placard on the red board, with a 2px dashed border in its own ink at 45% and `--radius-lg`. Everything on it is set in ink. Dragging a file over it turns the placard fluor with a solid ink border and adds the lift shadow. It is also a button that opens the file picker.
 
 ### File row
-One line per PDF: name, what it was read as (tarjetas or cuentas, with the month), and a remove button. An unreadable file shows the reason in `--color-danger` with an icon, in place of the description.
+One line per PDF: name, what it was read as (tarjetas or cuentas, with the month), and a remove button. An unreadable file shows the reason on a cream sticker with an icon, in place of the description: danger red cannot speak on a red board, so the error is carried by shape and value, not hue.
 
 ### Choice
-The AI consent is two full-width radio rows with a 2px `--color-line` border; the selected one takes a 2px `--color-accent` border and a filled radio mark. No toggle. The cardholder choice uses the same rows with checkboxes: one row per cardholder, all checked at first, the name as the label and one line of detail under it.
+The AI consent is two full-width radio rows with a 2px border in cream at 45%; the selected one takes a 2px `--color-accent` border and a filled mark. The marks are drawn (a 2px cream ring, filled fluor with an ink dot or check when on) so they take the shell's colours; under forced colours the native controls come back. No toggle. The cardholder choice uses the same rows with checkboxes: one row per cardholder, all checked at first, the name as the label and one line of detail under it.
 
 ### Motion grammar
 - **Roll:** stories change by the whole panel travelling upward, `--duration-roll` with `--ease-roll`, incoming panel attached below.
@@ -290,7 +293,8 @@ The AI consent is two full-width radio rows with a 2px `--color-line` border; th
 ### Don't:
 - **Don't** use gradients, blur, glow, glass or grain.
 - **Don't** use black outlines or hard offset shadows; this is not a neobrutalist system.
-- **Don't** use BAC's logo, its red-and-white identity or any bank trade dress.
+- **Don't** use BAC's logo, lion mark, wordmark shapes or any other bank trade dress. The shell's red is BAC's by the owner's decision; nothing else of the bank's is used, and the red never becomes a story's board.
+- **Don't** mix a tint of cream or ink across the red in `oklch`: the hue travels through orange or green. Tint with transparency, or take the red darker toward `maroon`.
 - **Don't** put the dark `night` theme on more than two stories in a run.
 - **Don't** put a small label above a heading. The heading says it.
 - **Don't** use emoji or Unicode symbols as icons; icons are authored SVG at one 2px stroke.

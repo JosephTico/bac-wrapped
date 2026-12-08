@@ -138,16 +138,16 @@ describe('summary', () => {
     )
     const summary = summarize(filesReducer(entries, { type: 'failed', id: 9, error: 'unrecognized' }))
     expect(summary).toEqual({ statements: 3, months: 2, missing: [] })
-    expect(summaryLines(summary)).toEqual({ count: '3 estados · 2 meses', missing: null })
+    expect(summaryLines(summary)).toEqual({ count: '3 estados de cuenta · 2 meses', missing: null })
   })
 
   it('names the missing months', () => {
     const summary = summarize(entriesFor(['2026-01-07', '2026-03-07', '2026-06-07'].map((date) => statement('credit-card', date))))
-    expect(summaryLines(summary)).toEqual({ count: '3 estados · 3 meses', missing: 'Faltan febrero, abril y mayo.' })
+    expect(summaryLines(summary)).toEqual({ count: '3 estados de cuenta · 3 meses', missing: 'Faltan febrero, abril y mayo.' })
   })
 
   it('agrees in number with a single statement and a single missing month', () => {
-    expect(summaryLines({ statements: 1, months: 1, missing: [] }).count).toBe('1 estado · 1 mes')
+    expect(summaryLines({ statements: 1, months: 1, missing: [] }).count).toBe('1 estado de cuenta · 1 mes')
     expect(summaryLines({ statements: 2, months: 2, missing: ['2026-02'] }).missing).toBe('Falta febrero.')
   })
 

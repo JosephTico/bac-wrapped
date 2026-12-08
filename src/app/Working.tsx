@@ -6,7 +6,7 @@ import { pipelineStops, type PipelineState } from './pipeline-state'
 import './working.css'
 
 const LABELS = {
-  reading: 'Leyendo tus estados',
+  reading: 'Leyendo tus estados de cuenta',
   merchants: 'Reconociendo comercios',
   narrating: 'Escribiendo tu historia',
 } as const
@@ -71,7 +71,7 @@ export function Working({ state, reading, onBack }: WorkingProps) {
                     {count.done} de {count.total}
                   </p>
                 )}
-                {state.aiFailedAt === stop && <p className="route-note">La IA no respondió. Seguimos con los textos de fábrica.</p>}
+                {state.aiFailedAt === stop && <p className="route-note">La IA no respondió. Seguimos sin ella.</p>}
               </div>
             </li>
           )

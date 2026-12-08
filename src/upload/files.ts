@@ -148,9 +148,9 @@ export function summarize(entries: readonly FileEntry[]): FilesSummary {
 
 const monthList = new Intl.ListFormat('es-CR', { type: 'conjunction' })
 
-/** `12 estados · 12 meses`, and what is missing: `Faltan marzo y abril.` */
+/** `12 estados de cuenta · 12 meses`, and what is missing: `Faltan marzo y abril.` */
 export function summaryLines(summary: FilesSummary): { count: string; missing: string | null } {
-  const count = `${summary.statements} ${summary.statements === 1 ? 'estado' : 'estados'} · ${summary.months} ${summary.months === 1 ? 'mes' : 'meses'}`
+  const count = `${summary.statements} ${summary.statements === 1 ? 'estado' : 'estados'} de cuenta · ${summary.months} ${summary.months === 1 ? 'mes' : 'meses'}`
   if (summary.missing.length === 0) return { count, missing: null }
   // Two missing months with the same name are a year apart; the year tells them apart.
   const names = summary.missing.map((month) => formatMonthName(month))

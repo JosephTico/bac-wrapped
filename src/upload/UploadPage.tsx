@@ -31,7 +31,7 @@ const AI_OPTIONS: readonly ChoiceOption<AiChoice>[] = [
   {
     value: 'without',
     label: 'Sin IA',
-    detail: 'Nada sale de este dispositivo. Los comercios se reconocen con una lista incluida y los textos son los de fábrica.',
+    detail: 'Nada sale de este dispositivo. Reconoce menos comercios y los textos son genéricos.',
   },
 ]
 

@@ -20,6 +20,8 @@
   --vinyl-plum: oklch(0.22 0.08 342);
   --vinyl-maroon: oklch(0.36 0.12 20);
   --vinyl-paper: oklch(0.965 0.012 96);
+  /* BAC Credomatic's brand red, #E4002B, as its own site declares it. The shell's board only; never a story's. */
+  --vinyl-bac-red: oklch(0.579 0.234 23.9);
 
   /* Status, Operate surfaces only. */
   --color-danger: oklch(0.52 0.2 27);
@@ -172,7 +174,22 @@
 
 /* ── Themes: one placard each. A story sets `data-theme` on its frame. ── */
 
-:root,
+/*
+ * The shell: the upload page and the working states, which set no `data-theme`.
+ * BAC red is its board by the owner's decision; see DESIGN.md.
+ */
+:root {
+  --color-bg: var(--vinyl-bac-red);
+  --color-fg: var(--vinyl-cream);
+  --color-accent: var(--vinyl-fluor);
+  --color-on-accent: var(--vinyl-ink);
+  --color-surface: var(--vinyl-cream);
+  --color-on-surface: var(--vinyl-ink);
+  --color-stripe-a: var(--vinyl-cream);
+  --color-stripe-b: var(--vinyl-maroon);
+}
+
+/* The pale ticket: the share sheet. */
 [data-theme='ticket'] {
   --color-bg: var(--vinyl-paper);
   --color-fg: var(--vinyl-ink);

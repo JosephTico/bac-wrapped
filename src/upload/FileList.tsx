@@ -16,6 +16,7 @@ interface FileListProps {
 export function FileList({ entries, onRemove }: FileListProps) {
   const summary = summarize(entries)
   const lines = summaryLines(summary)
+  const [statements, months] = lines.count.split(' · ')
   const lastError = entries.findLast((entry) => entry.status === 'error')
 
   return (
@@ -26,7 +27,12 @@ export function FileList({ entries, onRemove }: FileListProps) {
         ))}
       </ul>
       <div className="files-summary" role="status">
-        {summary.statements > 0 && <p className="files-count">{lines.count}</p>}
+        {summary.statements > 0 && (
+          <p className="files-count">
+            {/* Two halves that each stay whole: when the line is too long it breaks at the dot. */}
+            <span>{statements}</span> <span>· {months}</span>
+          </p>
+        )}
         {lines.missing && <p className="files-missing">{lines.missing}</p>}
         {lastError && (
           <p className="visually-hidden">

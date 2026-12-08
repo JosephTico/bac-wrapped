@@ -120,16 +120,11 @@
 .route-label {
   margin: 0;
   margin-block-start: max(0px, (var(--mark) - var(--label-size)) / 2);
-  color: var(--color-muted);
   font-family: var(--font-display);
   font-weight: var(--weight-display);
   font-size: var(--label-size);
   line-height: 1;
   letter-spacing: var(--tracking-display);
-}
-
-.route-stop[data-status='current'] .route-label {
-  color: var(--color-fg);
 }
 
 .route-detail {

@@ -53,7 +53,7 @@ Success: a person loads their statements, watches the stories to the end, laughs
 
 ## Brand Commitments
 
-- Name: BAC Wrapped. It must never read as an official BAC product: no BAC logo, no BAC trade dress, and a visible "no oficial" note wherever the name appears next to a share footer.
+- Name: BAC Wrapped. It must never read as an official BAC product: no BAC logo, wordmark or trade dress, and a visible "no oficial" note wherever the name appears next to a share footer. The shell (upload page, working states, favicon, browser theme colour) uses BAC's brand red by the owner's decision (2026-12); the stories do not, and the page footer states that the project has no relation to the bank.
 - Voice: second person, voseo, playful, one joke per beat, never scolding. Money is treated as a story about the person, not as a verdict on them.
 - The look must not borrow Spotify Wrapped's dark prismatic identity or YouTube Recap's toys and stationery identity. Both are format references only.
 - Fonts are self-hosted and open-licence. No remote font or tracker requests.

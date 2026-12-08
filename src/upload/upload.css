@@ -50,22 +50,39 @@
 
 /* ── Drop area ─────────────────────────────────────────────────── */
 
+/* A cream placard on the red board. Everything on it is set in its own ink. */
 .drop {
+  --button-wash: color-mix(in oklch, var(--color-on-surface) 10%, transparent);
+  --button-wash-hover: color-mix(in oklch, var(--color-on-surface) 16%, transparent);
+  --button-wash-press: color-mix(in oklch, var(--color-on-surface) 22%, transparent);
+
   position: relative;
   display: grid;
   justify-items: start;
   gap: var(--space-sm);
   padding: var(--space-xl) var(--space-lg);
-  border: var(--stroke-rule) dashed var(--color-line);
+  border: var(--stroke-rule) dashed color-mix(in oklch, var(--color-on-surface) 45%, transparent);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
   color: var(--color-on-surface);
   cursor: pointer;
 }
 
+.drop :focus-visible {
+  outline-color: var(--color-on-surface);
+}
+
+.drop ::selection {
+  background: var(--color-on-surface);
+  color: var(--color-surface);
+}
+
+/* Files over it: the placard lights up in the accent. */
 .drop[data-dragging] {
   border-style: solid;
-  border-color: var(--color-accent);
+  border-color: var(--color-on-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
   box-shadow: var(--shadow-lift);
 }
 
@@ -96,7 +113,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .drop:hover:not([data-dragging]) {
-    border-color: color-mix(in oklch, var(--color-fg) 55%, transparent);
+    border-color: var(--color-on-surface);
   }
 }
 
@@ -104,13 +121,13 @@
   .drop {
     transition:
       border-color var(--duration-quick) var(--ease-out),
+      background-color var(--duration-quick) var(--ease-out),
       box-shadow var(--duration-quick) var(--ease-out);
   }
 }
 
 .upload-privacy {
   margin: 0;
-  color: var(--color-muted);
   font-size: var(--text-sm);
 }
 
@@ -159,7 +176,7 @@
 .file-name {
   grid-area: name;
   display: flex;
-  color: var(--color-muted);
+  font-size: var(--text-xs);
   font-family: var(--font-mono);
   white-space: nowrap;
 }
@@ -185,12 +202,19 @@
 
 .file[data-status='queued'] .file-read,
 .file[data-status='reading'] .file-read {
-  color: var(--color-muted);
   font-weight: var(--weight-body);
 }
 
+/*
+ * A file that could not be used. Danger red cannot speak on a red board, so
+ * the reason sits on a cream sticker with its icon: shape and value, not hue.
+ */
 .file[data-status='error'] .file-read {
-  color: var(--color-danger);
+  justify-self: start;
+  padding: var(--space-3xs) var(--space-sm) var(--space-3xs) var(--space-xs);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-on-surface);
 }
 
 .file-remove {
@@ -225,6 +249,10 @@
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums slashed-zero;
   letter-spacing: var(--tracking-label);
+}
+
+.files-count span {
+  white-space: nowrap;
 }
 
 .files-missing {
@@ -340,7 +368,7 @@
   grid-template-columns: auto minmax(0, 1fr);
   column-gap: var(--space-sm);
   padding: var(--space-md);
-  border: var(--stroke-rule) solid var(--color-line);
+  border: var(--stroke-rule) solid color-mix(in oklch, var(--color-fg) 45%, transparent);
   border-radius: var(--radius-md);
   background: var(--color-bg);
   cursor: pointer;
@@ -350,21 +378,83 @@
   border-color: var(--color-accent);
 }
 
-/* The ring goes round the row; the radio keeps a transparent one for forced colours. */
+/* The ring goes round the row; the input keeps a transparent one for forced colours. */
 .choice-row:has(:focus-visible) {
   outline: 3px solid var(--color-focus);
   outline-offset: 3px;
 }
 
-.choice-row input {
+.choice-control {
+  display: grid;
   inline-size: 1.25rem;
   block-size: 1.25rem;
-  margin: calc((1lh - 1.25rem) / 2) 0 0;
+  margin-block-start: calc((1lh - 1.25rem) / 2);
+}
+
+.choice-control > * {
+  grid-area: 1 / 1;
+}
+
+.choice-control input {
+  appearance: none;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
   cursor: inherit;
 }
 
-.choice-row input:focus-visible {
+.choice-control input:focus-visible {
   outline: 3px solid transparent;
+}
+
+.choice-mark {
+  display: grid;
+  place-items: center;
+  border: var(--stroke-rule) solid var(--color-fg);
+  border-radius: 50%;
+  color: var(--color-on-accent);
+  pointer-events: none;
+}
+
+[type='checkbox'] + .choice-mark {
+  border-radius: var(--radius-xs);
+}
+
+:checked + .choice-mark {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+}
+
+[type='radio']:checked + .choice-mark::after {
+  content: '';
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.choice-mark .icon {
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  stroke-width: 3.5;
+  visibility: hidden;
+}
+
+:checked + .choice-mark .icon {
+  visibility: visible;
+}
+
+/* System colours repaint every fill, so the drawn mark could not show its state: the native control does. */
+@media (forced-colors: active) {
+  .choice-control input {
+    appearance: auto;
+    opacity: 1;
+  }
+
+  .choice-mark {
+    display: none;
+  }
 }
 
 .choice-text {
@@ -388,7 +478,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .choice-row:hover:not(:has(:checked)) {
-    border-color: color-mix(in oklch, var(--color-fg) 55%, transparent);
+    border-color: var(--color-fg);
   }
 }
 
@@ -409,7 +499,6 @@
 
 .upload-footer {
   margin-block-start: auto;
-  color: var(--color-muted);
   font-size: var(--text-xs);
 }
 

@@ -520,7 +520,7 @@
     "donts": [
       "**Don't** use gradients, blur, glow, glass or grain.",
       "**Don't** use black outlines or hard offset shadows; this is not a neobrutalist system.",
-      "**Don't** use BAC's logo, its red-and-white identity or any bank trade dress.",
+      "**Don't** use BAC's logo, lion mark, wordmark shapes or any other bank trade dress. The shell's red is BAC's by the owner's decision; nothing else of the bank's is used, and the red never becomes a story's board.",
       "**Don't** put the dark `night` theme on more than two stories in a run.",
       "**Don't** put a small label above a heading. The heading says it.",
       "**Don't** use emoji or Unicode symbols as icons; icons are authored SVG at one 2px stroke.",

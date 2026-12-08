@@ -28,6 +28,8 @@ export type DemoLink =
   | { demo: 'sample'; story?: StoryId; paused: boolean }
   /** `/?demo=local&ai=0|1&story=<id>`: the local statements through the whole pipeline, everyone included. */
   | { demo: 'local'; ai: boolean; story?: StoryId; paused: boolean }
+  /** `/?demo=empty`: starts with no statement, to look at the nothing-usable state. */
+  | { demo: 'empty' }
 
 export function readDemoLink(search: string): DemoLink | null {
   const params = new URLSearchParams(search)
@@ -39,6 +41,8 @@ export function readDemoLink(search: string): DemoLink | null {
       return { demo: 'sample', story, paused }
     case 'local':
       return { demo: 'local', ai: params.get('ai') === '1', story, paused }
+    case 'empty':
+      return { demo: 'empty' }
     default:
       return null
   }

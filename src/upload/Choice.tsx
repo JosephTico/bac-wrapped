@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from 'react'
+import { CheckIcon } from '../app/icons'
 
 export interface ChoiceOption<T extends string> {
   value: T
@@ -35,17 +36,23 @@ export function Choice<T extends string>(props: OneChoice<T> | AnyChoice<T>) {
       <div className="choice-rows">
         {props.options.map((option, index) => (
           <label key={option.value} className="choice-row">
-            <input
-              type={props.multiple ? 'checkbox' : 'radio'}
-              name={props.multiple ? undefined : id}
-              value={option.value}
-              checked={props.multiple ? props.value.includes(option.value) : props.value === option.value}
-              aria-labelledby={`${id}-${index}-label`}
-              aria-describedby={option.detail ? `${id}-${index}-detail` : undefined}
-              onChange={(event) =>
-                props.multiple ? props.onChange(option.value, event.currentTarget.checked) : props.onChange(option.value)
-              }
-            />
+            <span className="choice-control">
+              <input
+                type={props.multiple ? 'checkbox' : 'radio'}
+                name={props.multiple ? undefined : id}
+                value={option.value}
+                checked={props.multiple ? props.value.includes(option.value) : props.value === option.value}
+                aria-labelledby={`${id}-${index}-label`}
+                aria-describedby={option.detail ? `${id}-${index}-detail` : undefined}
+                onChange={(event) =>
+                  props.multiple ? props.onChange(option.value, event.currentTarget.checked) : props.onChange(option.value)
+                }
+              />
+              {/* The mark is drawn, so it takes the theme's colours; forced colours bring the native control back. */}
+              <span className="choice-mark" aria-hidden="true">
+                {props.multiple && <CheckIcon />}
+              </span>
+            </span>
             <span className="choice-text">
               <span id={`${id}-${index}-label`} className="choice-label">
                 {option.label}

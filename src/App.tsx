@@ -86,6 +86,7 @@ export default function App() {
   const openLink = useEffectEvent(() => {
     if (import.meta.env.DEV && link) {
       if (link.demo === 'sample') void playSample(link)
+      else if (link.demo === 'empty') void start({ ai: false, excludedCardholders: [] })
       else {
         void loadDemoStatements().then((statements) => {
           files.add(statements)

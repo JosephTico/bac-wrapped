@@ -19,7 +19,7 @@
   /* The parts of the page the browser draws take the palette too. */
   accent-color: var(--color-accent);
   caret-color: var(--color-accent);
-  scrollbar-color: var(--color-muted) var(--color-bg);
+  scrollbar-color: var(--color-fg) var(--color-bg);
   scrollbar-gutter: stable;
   background: var(--color-bg);
 }
