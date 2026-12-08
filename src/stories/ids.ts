@@ -16,6 +16,7 @@ export const STORY_IDS = [
   'subscriptions',
   'travel',
   'cards',
+  'rewards',
   'sinpe',
   'people',
   'salary',

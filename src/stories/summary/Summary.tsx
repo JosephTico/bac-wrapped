@@ -1,12 +1,24 @@
+import type { CSSProperties } from 'react'
 import { SITE_HOST } from '../../site'
 import { At, FittedBlock, Story, useStoryTimeline } from '../kit'
 import type { StoryProps } from '../types'
 import { BUTTONS, categories, FOOT, HEADINGS, merchants, route, stats, titleLines } from './copy'
+import { TICKET } from './layout'
 import './summary.css'
 
-/** The ticket on the storyboard grid, and where its two perforations cross it. */
-const TICKET = { y: 13, h: 67 }
-const PERFORATIONS = [0.22, 0.84]
+const PERFORATIONS = TICKET.perforations
+/** The ticket's measures as custom properties: the stylesheet lays it out with the numbers the poster draws with. */
+const MEASURES = {
+  '--head': PERFORATIONS[0],
+  '--foot': 1 - PERFORATIONS[1],
+  '--hole': `${TICKET.hole}cqi`,
+  '--pad': `${TICKET.pad}cqi`,
+  '--column-gap': `${TICKET.columnGap}cqi`,
+  '--heading': `${TICKET.heading}cqi`,
+  '--heading-block': `${TICKET.headingBlock}cqi`,
+  '--stat-unit-gap': `${TICKET.statUnitGap}cqi`,
+  '--stat-gap': `${TICKET.statGap}cqi`,
+} as CSSProperties
 /** The feed: 1.2 s in all, with a printer's pause at each perforation. */
 const FEED_AT = 0.7
 const FEED = 1.2
@@ -47,15 +59,15 @@ export function Summary({ data }: StoryProps) {
       if (stat.count && figure) at.count(figure, 3.2, { ...stat.count, duration: 0.6, impact: stat.id === 'spent' })
     }
     at.fadeUp('.summary-foot', 3.5)
-    tl.to(ticket, { rotation: -1.5, duration: duration.fast, ease: ease.smoothOut }, at.settle)
+    tl.to(ticket, { rotation: TICKET.tilt, duration: duration.fast, ease: ease.smoothOut }, at.settle)
     at.fadeUp('.summary-actions', at.settle)
   })
 
   return (
-    <Story story={story} livery="rail">
-      <At y={TICKET.y} h={TICKET.h} x={8} to={92}>
+    <Story story={story} livery="rail" className="summary">
+      <At y={TICKET.y} h={TICKET.h} x={TICKET.x} to={TICKET.to}>
         {/* The text alternative carries the ticket; only the buttons below are exposed. */}
-        <div className="summary-ticket" aria-hidden="true">
+        <div className="summary-ticket" aria-hidden="true" style={MEASURES}>
           <div className="summary-route">
             <FittedBlock lines={[route(data)]} size="figure" />
           </div>
@@ -107,7 +119,7 @@ export function Summary({ data }: StoryProps) {
           </p>
         </div>
       </At>
-      <At y={84} h={12} x={8} to={92} className="summary-actions">
+      <At y={84} h={12} x={TICKET.x} to={TICKET.to} className="summary-actions">
         <div className="summary-row">
           <button type="button" className="summary-button" data-kind="primary" onClick={story.actions.share}>
             {BUTTONS.share}

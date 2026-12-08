@@ -1,7 +1,17 @@
-/* The ticket: head, body and foot divided by two rows of perforations at 22% and 84% of its height. */
+/*
+ * The ticket: head, body and foot divided by two rows of perforations. Its
+ * measures arrive as custom properties from `layout.ts`, the same numbers the
+ * poster draws with, so the image is this frame.
+ */
+
+/* Beside a cream ticket no band is white: it would read as a piece of the board. */
+.summary {
+  --color-stripe-b: var(--vinyl-ink);
+}
+
 .summary-ticket {
   display: grid;
-  grid-template-rows: 22fr 62fr 16fr;
+  grid-template-rows: calc(var(--head) * 100%) minmax(0, 1fr) calc(var(--foot) * 100%);
   block-size: 100%;
   border-radius: var(--story-radius-board);
   background: var(--vinyl-cream);
@@ -10,13 +20,13 @@
 
 .summary-ticket > * {
   min-block-size: 0;
-  padding-inline: 4cqi;
+  padding-inline: var(--pad);
 }
 
 /* Round holes that show the board behind: a dotted rule in the ground colour. */
 .summary-body,
 .summary-foot {
-  border-block-start: 1.4cqi dotted var(--color-bg);
+  border-block-start: var(--hole) dotted var(--color-bg);
 }
 
 .summary-route {
@@ -24,30 +34,30 @@
   align-content: center;
 }
 
-/* Whatever sections the data has spread over the body. */
+/* Whatever sections the data has, with the room that is left shared evenly around them. */
 .summary-body {
   display: flex;
   flex-direction: column;
   justify-content: space-evenly;
-  padding-block: 2cqi;
 }
 
 .summary-columns,
 .summary-stats {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2.4cqi 4cqi;
+  gap: var(--stat-gap) var(--column-gap);
 }
 
-/* A heading may take two lines; the entries under both still start on the same line. */
+/* On a frame too narrow for a heading's one line it takes two; the entries under both still start on the same line. */
 .summary-columns {
   align-items: end;
 }
 
+/* Sized so the longer heading fits its column on one line. */
 .summary-heading {
-  margin-block-end: 1.2cqi;
+  min-block-size: var(--heading-block);
   font-family: var(--font-mono);
-  font-size: var(--story-text-note);
+  font-size: max(0.6875rem, var(--heading));
   font-weight: 500;
   line-height: 1.2;
   text-wrap: balance;
@@ -81,7 +91,7 @@
 }
 
 .summary-unit {
-  margin-block-start: 1cqi;
+  margin-block-start: var(--stat-unit-gap);
   font-size: var(--story-text-note);
   line-height: 1.2;
 }

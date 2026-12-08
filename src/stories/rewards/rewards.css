@@ -1,0 +1,39 @@
+/* The heading, the plans and the closing lines flow one under another: a wrapped sentence pushes the rest down. */
+.rewards-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 3.2cqi;
+}
+
+/* What the rows are, and under it, once, that they are an estimate. */
+.rewards-heading {
+  display: grid;
+  gap: 0.8cqi;
+  font-weight: var(--weight-strong);
+}
+
+/* A plan: its name and what it earned on one line, the rate under both. */
+.rewards-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.8cqi 3cqi;
+}
+
+/* The name gives way to the amount: it is cut, the sticker never is. */
+.rewards-plan {
+  overflow: hidden;
+  font-weight: var(--weight-strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rewards-note {
+  grid-column: 1 / -1;
+}
+
+.rewards-closings {
+  display: grid;
+  gap: 1.6cqi;
+  margin-block-start: 1.6cqi;
+}

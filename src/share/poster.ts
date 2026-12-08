@@ -191,8 +191,12 @@ export class Poster {
     this.ctx.fillRect(0, 0, this.width, this.height)
   }
 
-  /** The livery, fully drawn. `bands` limits it to some of thick, medium, pin. */
-  livery(pattern: LiveryPattern, options: { sets?: 1 | 2; bands?: readonly BandKind[] } = {}): void {
+  /**
+   * The livery, fully drawn. `bands` limits it to some of thick, medium, pin.
+   * `stripes` replaces one or both of the theme's stripe colours, for a story
+   * that overrides them in its stylesheet (a token or any CSS colour).
+   */
+  livery(pattern: LiveryPattern, options: { sets?: 1 | 2; bands?: readonly BandKind[]; stripes?: { a?: string; b?: string } } = {}): void {
     const { ctx } = this
     ctx.save()
     ctx.lineCap = 'round'
@@ -202,9 +206,25 @@ export class Poster {
     for (const band of geometry.bands) {
       if (options.bands && !options.bands.includes(band.kind)) continue
       ctx.lineWidth = band.width
-      ctx.strokeStyle = this.color(band.stripe === 'a' ? '--color-stripe-a' : '--color-stripe-b')
+      ctx.strokeStyle = this.color(band.stripe === 'a' ? (options.stripes?.a ?? '--color-stripe-a') : (options.stripes?.b ?? '--color-stripe-b'))
       ctx.stroke(new Path2D(band.d))
     }
+    ctx.restore()
+  }
+
+  /**
+   * Runs `draw` with the canvas turned by `degrees` (clockwise, as CSS
+   * `rotate`) around the centre of `box`: a board that rests at a tilt in the
+   * story is drawn at the same tilt, with everything on it.
+   */
+  rotated(box: Box, degrees: number, draw: () => void): void {
+    const { ctx } = this
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.rotate((degrees * Math.PI) / 180)
+    ctx.translate(-x, -y)
+    draw()
     ctx.restore()
   }
 

@@ -2,14 +2,8 @@ import { formatColones } from '../../format'
 import type { BankCostsInsight } from '../../insights/types'
 import { At, FittedBlock, Line, Sticker, Story, useStoryTimeline } from '../kit'
 import type { StoryProps } from '../types'
-import { END, extra, layout, net, ROW, rows, TEASER, verdictLines } from './copy'
+import { beats, END, extra, layout, net, rows, TEASER, verdictLines } from './copy'
 import './bank-costs.css'
-
-/** The sum is ruled off, the words of the verdict land, and the amount lands last. */
-const RULE_AT = 4.4
-const WORDS_AT = 4.8
-const AMOUNT_AT = 5.2
-const AMOUNT_COUNT = 1.3
 
 export function BankCosts({ data }: StoryProps) {
   return data.bankCosts ? <BankCostsStory costs={data.bankCosts} /> : null
@@ -18,11 +12,13 @@ export function BankCosts({ data }: StoryProps) {
 function BankCostsStory({ costs }: { costs: BankCostsInsight }) {
   const list = rows(costs)
   const y = layout(list.length)
+  // The sum is ruled off, the words of the verdict land, and the amount lands last.
+  const beat = beats(list.length)
   const [first, second, amount] = verdictLines(costs)
   const total = Math.abs(net(costs))
   const extraLine = extra(costs)
 
-  const story = useStoryTimeline({ settle: AMOUNT_AT + AMOUNT_COUNT + 0.8, dependencies: [list.length] }, (tl, at) => {
+  const story = useStoryTimeline({ settle: beat.settle, dependencies: [list.length] }, (tl, at) => {
     const { ease, duration } = at.motion
     const stickers = at.select('.costs-amount')
     at.select('.costs-row').forEach((row, index) => {
@@ -36,18 +32,18 @@ function BankCostsStory({ costs }: { costs: BankCostsInsight }) {
     const earned = at.select('.costs-earned')
     const charged = at.select('.costs-cost')
     if (earned.length > 0 && charged.length > 0) {
-      tl.to(charged, { y: at.cqb(1.6), duration: 0.16, ease: 'power2.out', yoyo: true, repeat: 1 }, RULE_AT)
-      tl.to(earned, { scale: 1.08, duration: 0.14, ease: 'power2.out', yoyo: true, repeat: 1 }, RULE_AT + 0.12)
+      tl.to(charged, { y: at.cqb(1.6), duration: 0.16, ease: 'power2.out', yoyo: true, repeat: 1 }, beat.rule)
+      tl.to(earned, { scale: 1.08, duration: 0.14, ease: 'power2.out', yoyo: true, repeat: 1 }, beat.rule + 0.12)
     }
-    tl.fromTo('.costs-rule', { scaleX: 0 }, { scaleX: 1, duration: duration.beat, ease: ease.smoothOut }, RULE_AT)
+    tl.fromTo(at.select('.costs-rule'), { scaleX: 0 }, { scaleX: 1, duration: duration.beat, ease: ease.smoothOut }, beat.rule)
 
     const lines = at.select('.costs-verdict [data-fit-line]')
-    at.land(lines.slice(0, -1), WORDS_AT)
+    at.land(lines.slice(0, -1), beat.words)
     // The amount is what the story is for: it counts from zero and lands with the impact.
     const figure = lines.at(-1)
     if (figure) {
-      at.show(figure, AMOUNT_AT)
-      const landed = at.count(figure, AMOUNT_AT, { to: total, format: (value) => `${formatColones(value)}.`, duration: AMOUNT_COUNT })
+      at.show(figure, beat.amount)
+      const landed = at.count(figure, beat.amount, { to: total, format: (value) => `${formatColones(value)}.`, duration: beat.count })
       at.fadeUp('.costs-extra', landed + 0.4)
     }
   })
@@ -55,9 +51,11 @@ function BankCostsStory({ costs }: { costs: BankCostsInsight }) {
   return (
     <Story story={story} livery="arc" teaser={TEASER} className="costs">
       {list.map((row, index) => (
-        <At key={row.id} y={y.rows + index * ROW} h={ROW} to={END} className="costs-row">
-          <Line className="costs-label">{row.label}</Line>
-          <Sticker size="title" tone={row.kind === 'earned' ? 'accent' : 'ink-on-board'} className={`costs-amount costs-${row.kind}`}>
+        <At key={row.id} y={y.rows + index * y.row} h={y.row} to={END} className="costs-row">
+          <Line size={y.compact ? 'body' : 'lead'} className="costs-label">
+            {row.label}
+          </Line>
+          <Sticker size={y.compact ? 'lead' : 'title'} tone={row.kind === 'earned' ? 'accent' : 'ink-on-board'} className={`costs-amount costs-${row.kind}`}>
             {formatColones(row.amount)}
           </Sticker>
         </At>
