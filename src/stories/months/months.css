@@ -1,7 +1,7 @@
 /* One row per month: its short name, a bar as long as its spend, its era. A row opens into a board. */
 
 /* The rail livery owns x 88–99: the teaser stops short of it. */
-.months :is(.kit-teaser, .kit-teaser-line) {
+.months .kit-teaser {
   inset-inline-end: 14cqi;
 }
 

@@ -1,3 +1,8 @@
+/* The collection board is sky and rests on the sweep: no band is sky, or the board's corner would read as a piece of the band. */
+.people {
+  --color-stripe-b: var(--vinyl-cream);
+}
+
 /* Board 1: the line, the name's window, the amount with its tag, then the runners-up. The window takes the room the rest leaves. */
 .people-senders-board {
   grid-template-rows: auto minmax(0, 1fr) auto auto;

@@ -11,7 +11,8 @@ export function poster(poster: Poster, data: WrappedData, options: PosterOptions
   if (!people) return
   const place = layout(people)
   poster.background()
-  poster.livery('sweep')
+  // As in the story's stylesheet: the sky board rests on the sweep, so no band is sky.
+  poster.livery('sweep', { stripes: { b: '--vinyl-cream' } })
   if (place.senders) drawSenders(poster, people, place.senders)
   if (people.collection && place.collection) drawCollection(poster, people.collection, place.collection, options.hideNames)
   poster.footer()

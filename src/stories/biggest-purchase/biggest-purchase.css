@@ -1,5 +1,5 @@
 /* The arc livery bulges to x 88 between y 12 and y 53: the teaser, the claim and the placard stop at x 86. */
-.biggest :is(.kit-teaser, .kit-teaser-line) {
+.biggest .kit-teaser {
   inset-inline-end: 14cqi;
 }
 

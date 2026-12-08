@@ -1,6 +1,6 @@
 import { useContext, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { StorySlotContext, type StoryRuntime } from '../types'
-import { clearText, settleTeaserLine, warnCutTags } from './clear'
+import { clearText, warnCutTags } from './clear'
 import { stretchFor } from './fit'
 import { FittedBlock, type StorySize } from './FittedBlock'
 import { Livery } from './Livery'
@@ -33,9 +33,7 @@ export function Story({ story, livery, liverySets, teaser, align = 'start', clas
   const { scope } = story
   // After every render: a story may have mounted new text.
   useLayoutEffect(() => {
-    if (!scope.current) return
-    clearText(scope.current)
-    settleTeaserLine(scope.current)
+    if (scope.current) clearText(scope.current)
   })
   useLayoutEffect(() => {
     const root = scope.current
@@ -50,8 +48,6 @@ export function Story({ story, livery, liverySets, teaser, align = 'start', clas
         runs = 0
       }
       if (runs++ < 6) clearText(root)
-      // By now the timeline stands at its end, so this sees the settled composition.
-      settleTeaserLine(root)
       warnCutTags(root)
     })
     observer.observe(root)
@@ -71,18 +67,13 @@ export function Story({ story, livery, liverySets, teaser, align = 'start', clas
 /**
  * The first beat of a story: a sentence set as a fitted block at
  * `--story-text-title`. The standard timeline drops it in at 0.5 and rolls it
- * out at `T_reveal`. Under reduced motion it is a plain line ending at y 13.4%
- * that stays with the settled composition, or is left out where a story's
- * content already sits there.
+ * out at `T_reveal`. Under reduced motion it is not shown: the frame stands
+ * at its settled composition, which states its claim without the opening
+ * line, and the text alternative carries the story.
  */
 export function Teaser({ children }: { children: string }) {
   const reduced = useContext(StorySlotContext)?.reducedMotion ?? false
-  if (reduced)
-    return (
-      <p className="kit-teaser-line" data-clear>
-        {children}
-      </p>
-    )
+  if (reduced) return null
   return (
     <div className="kit-teaser" data-teaser>
       <FittedBlock lines={[children]} size="title" free />

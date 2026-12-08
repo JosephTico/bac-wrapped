@@ -168,7 +168,7 @@ export function kickLivery(scope: Element | null): void {
  * - `settle` the story reports itself settled (share bar in).
  *
  * Under reduced motion the player jumps the timeline to its end, the teaser
- * is laid out as a line at y 14% and never animates, and the livery is still.
+ * is not rendered, and the livery is still.
  *
  * ```tsx
  * const landed = 3 + rollDuration(String(value).length)
