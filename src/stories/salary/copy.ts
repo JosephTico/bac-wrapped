@@ -2,7 +2,7 @@ import { formatColones, formatDecimal, formatMoney, formatMoneyValue, formatMont
 import type { Money, SalaryInsight, WrappedData } from '../../insights/types'
 import { rollDuration } from '../kit'
 
-export const TEASER = 'Hablemos de tus días de pago, cuando por fin cae la harina.'
+export const TEASER = 'Hablemos de tus días de pago.'
 /** A bar at least this long, in cqi, carries its amount inside its end; a shorter one has it after it. */
 export const AMOUNT_INSIDE = 30
 

@@ -51,7 +51,7 @@ export function rows(costs: BankCostsInsight): CostRow[] {
   const all: CostRow[] = [
     { id: 'interest', label: 'Intereses de tarjeta', amount: costs.interest.totalCrc, kind: 'cost' },
     ...feeRows(costs),
-    { id: 'earned', label: 'Intereses que ganaron tus cuentas', amount: costs.interestEarned.totalCrc, kind: 'earned' },
+    { id: 'earned', label: 'Intereses que ganaste', amount: costs.interestEarned.totalCrc, kind: 'earned' },
   ]
   return all.filter((row) => row.amount !== 0)
 }
@@ -106,7 +106,7 @@ export function describe(data: WrappedData): string {
   const parts: string[] = []
   if (charged.length > 0) parts.push(`El banco te cobró ${list.format(charged)}.`)
   if (costs.interest.totalCrc === 0) parts.push(EXTRA)
-  if (costs.interestEarned.totalCrc !== 0) parts.push(`Tus cuentas ganaron ${formatColones(costs.interestEarned.totalCrc)} en intereses.`)
+  if (costs.interestEarned.totalCrc !== 0) parts.push(`Ganaste ${formatColones(costs.interestEarned.totalCrc)} en intereses con tus cuentas.`)
   const [first, second, amount] = verdictLines(costs)
   parts.push(`${first} ${second} ${amount}.`)
   return parts.join(' ')

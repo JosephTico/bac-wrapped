@@ -1,7 +1,7 @@
 import { formatCount, formatPercent, formatWeekday } from '../../format'
 import type { WeekdayInsight } from '../../insights/types'
 
-export const TEASER = 'Tu semana tiene un día favorito para comprar.'
+export const TEASER = 'Tenés un día favorito para comprar.'
 /** Under the day name: what the name is the answer to. */
 export const CLAIM = 'el día que más comprás'
 /** Monday first; `K` is how Costa Rican calendars print Tuesday. */

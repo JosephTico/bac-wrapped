@@ -15,9 +15,7 @@ export const CARD = { x: 6, to: 86, y: 22, h: 38, lines: [64], hint: 72 } as con
 
 export function teaser(data: WrappedData): string {
   const { merchants } = data.totals
-  return merchants === 1
-    ? 'Compraste en un solo comercio, así que aquí no hay misterio.'
-    : `De los ${formatCount(merchants)} comercios donde compraste, uno se llevó la mayor tajada.`
+  return merchants === 1 ? 'Compraste en un solo comercio.' : 'Hay un comercio donde gastaste más.'
 }
 
 export function topMerchant(data: WrappedData): MerchantStat | null {
@@ -41,12 +39,12 @@ export function tag(merchant: MerchantStat): [count: string, dates: string] {
 /** What lands on the card's back before it turns: enough to guess the name from. */
 export function clues(data: WrappedData, merchant: MerchantStat): string[] {
   const label = categoryLabel(data, merchant)
-  return [plural(merchant.count, 'compra', 'compras'), `casi siempre un ${formatWeekday(merchant.favouriteWeekday)}`, ...(label ? [label] : [])]
+  return [plural(merchant.count, 'compra', 'compras'), `Casi siempre un ${formatWeekday(merchant.favouriteWeekday)}`, ...(label ? [label] : [])]
 }
 
 /** The claim under the card. The weekday was a clue on the card's back and is not said again. */
 export function lines(merchant: MerchantStat): [string] {
-  return [`Fue donde más plata dejaste: el ${formatPercent(merchant.share)} de todo lo que gastaste.`]
+  return [`Ahí dejaste el ${formatPercent(merchant.share)} de todo lo que gastaste.`]
 }
 
 /** The second face, as what each line says and its value. The first date is on the front's tag. */

@@ -5,7 +5,7 @@ import { TopMerchants } from './TopMerchants'
 
 const story: StoryDefinition = {
   id: 'top-merchants',
-  title: 'Tus comercios con más gasto',
+  title: 'Donde más gastaste',
   duration: 10,
   theme: 'jade',
   available: (data) => rows(data).length > 0,

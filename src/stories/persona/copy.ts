@@ -1,7 +1,7 @@
 import type { Persona, WrappedData } from '../../insights/types'
 import type { StorySize } from '../kit'
 
-export const TEASER = 'Después de tanto número, te ganaste un apodo.'
+export const TEASER = 'Ya sabemos cómo sos con la plata.'
 /** The blind window on the storyboard grid: x 6–86, clear of the arc that joins at the reveal. */
 export const BOARD = { y: 18, h: 32, to: 86 } as const
 

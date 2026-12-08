@@ -1,7 +1,7 @@
 import { formatColones, formatLongDate, plural } from '../../format'
 import type { TravelInsight } from '../../insights/types'
 
-export const TEASER = 'Tu tarjeta sacó pasaporte y salió del país.'
+export const TEASER = 'Tu tarjeta también salió del país.'
 const MAX_ROWS = 5
 /** Characters of country, date and spend that one line of a row holds at the note size. */
 const ONE_LINE = 34
@@ -63,7 +63,7 @@ export function more(travel: TravelInsight): string | null {
 
 /** The claim over the list: a smaller line, then the count. */
 export function header(travel: TravelInsight): [{ text: string; size: 'title' }, string] {
-  return [{ text: 'TU TARJETA VIAJÓ A', size: 'title' }, plural(travel.countries, 'PAÍS', 'PAÍSES')]
+  return [{ text: 'USASTE TU TARJETA EN', size: 'title' }, plural(travel.countries, 'PAÍS', 'PAÍSES')]
 }
 
 /**

@@ -23,7 +23,7 @@ function mon(month: string): string {
 
 export function teaser(data: WrappedData): string {
   const months = rows(data).length
-  return months === 1 ? 'Con un solo mes no hay con qué comparar, pero así te fue.' : 'No todos tus meses te salieron igual de caros.'
+  return months === 1 ? 'Así te fue este mes.' : 'No todos los meses fueron iguales.'
 }
 
 export interface MonthRow {

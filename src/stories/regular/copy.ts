@@ -21,10 +21,8 @@ export function regular(data: WrappedData): MerchantStat | null {
 
 export function teaser(data: WrappedData): string {
   const merchant = regular(data)
-  if (merchant?.online) return 'Hay una compra que repetís más que ninguna, casi sin pensarlo.'
-  return merchant?.key === data.merchants?.bySpend[0]?.key
-    ? 'Tu comercio número uno ganó doble: también es el que más visitás.'
-    : 'Hay un lugar donde ya te conocen de tanto ir.'
+  if (merchant?.online) return 'Hay algo que comprás todo el tiempo.'
+  return merchant?.key === data.merchants?.bySpend[0]?.key ? 'Tu número uno también es donde más vas.' : 'Hay un lugar al que siempre volvés.'
 }
 
 /** The word beside the figure: visits to a place, times for something bought online. */
@@ -44,7 +42,7 @@ function when(data: WrappedData, merchant: MerchantStat): string {
 /** The claim, then when: both lines stay clear of the share bar. */
 export function lines(data: WrappedData, merchant: MerchantStat): [string, string] {
   const rest = when(data, merchant)
-  return [merchant.online ? 'Es lo que más veces compraste.' : 'Ningún otro lugar te vio tantas veces.', `${rest.charAt(0).toUpperCase()}${rest.slice(1)}.`]
+  return [merchant.online ? 'Es lo que más veces compraste.' : 'Es el lugar al que más fuiste.', `${rest.charAt(0).toUpperCase()}${rest.slice(1)}.`]
 }
 
 export function describe(data: WrappedData): string {

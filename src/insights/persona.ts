@@ -32,7 +32,7 @@ const CATEGORY_PERSONAS: Partial<Record<CategoryId, { threshold: number; title: 
   },
   groceries: {
     threshold: 0.25,
-    title: 'Estrategia de súper',
+    title: 'Fan del súper',
     reason: (c) => `El ${formatPercent(c.share)} de tu plata se fue en el súper, en ${plural(c.count, 'compra', 'compras')}.`,
   },
   transport: {
@@ -138,7 +138,7 @@ export function buildPersona(data: WrappedData): Persona {
   }
   if (data.totals.purchases > 0) {
     return {
-      title: 'Espíritu curioso',
+      title: 'De todo un poco',
       reason: `Hiciste ${plural(data.totals.purchases, 'compra', 'compras')} en ${plural(data.totals.merchants, 'comercio', 'comercios')}.`,
     }
   }

@@ -1,7 +1,7 @@
 import { formatCount, plural } from '../../format'
 import type { WrappedData } from '../../insights/types'
 
-export const TEASER = 'Con todo el cariño del mundo, aquí van unas cuantas verdades.'
+export const TEASER = 'Un par de cosas que notamos.'
 
 /** Board colours, in the order they cycle. */
 const TONES = ['cream', 'fluor', 'plum'] as const
@@ -19,13 +19,13 @@ function builtIn(data: WrappedData): string[] {
   const top = categories?.[0]
   const regular = merchants?.byVisits[0]
   const all = [
-    weekdays && weekdays.weekendShare >= 0.4 && 'Los fines de semana tu tarjeta no descansa.',
-    top && (top.id === 'delivery' || top.id === 'restaurants') && `Cocinar, lo que se dice cocinar, poco. ${top.label} fue tu categoría número uno.`,
+    weekdays && weekdays.weekendShare >= 0.4 && 'Los fines de semana comprás un montón.',
+    top && (top.id === 'delivery' || top.id === 'restaurants') && 'Se nota que no cocinás mucho.',
     subscriptions && subscriptions.list.length >= 4 && '¿De verdad usás todas tus suscripciones?',
-    extremes && extremes.quietStreak.days >= 5 && `${plural(extremes.quietStreak.days, 'día seguido', 'días seguidos')} sin comprar nada. Sí se puede.`,
+    extremes && extremes.quietStreak.days >= 5 && `Pasaste ${plural(extremes.quietStreak.days, 'día seguido', 'días seguidos')} sin comprar nada.`,
     sinpe && sinpe.blankShare >= 0.5 && 'Mandás SINPE sin decir ni hola.',
     regular && regular.count >= 24 && `En ${regular.name} ya deberían saludarte por nombre.`,
-    totals.merchants >= 30 && `Compraste en ${formatCount(totals.merchants)} comercios. La fidelidad no es lo tuyo.`,
+    totals.merchants >= 30 && 'Comprás en todo lado.',
   ]
   return all.filter((line): line is string => typeof line === 'string').slice(0, 3)
 }
@@ -38,7 +38,7 @@ export function observations(data: WrappedData): string[] {
 export function forecast(data: WrappedData): string {
   if (data.narrative?.forecast) return data.narrative.forecast
   const regular = data.merchants?.byVisits[0]
-  return regular ? `${regular.name} te espera. Otra vez.` : 'Más SINPE, mismas ganas.'
+  return regular ? `Seguro volvés a ${regular.name}.` : 'Seguro seguís mandando SINPE.'
 }
 
 /** Every board in the order it lands: the observations, then the forecast. */

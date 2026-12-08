@@ -2,7 +2,7 @@ import { formatColones, formatCount, formatLongDate, formatWeekday } from '../..
 import { weekdayOf } from '../../insights/dates'
 import type { BigNightInsight } from '../../insights/types'
 
-export const TEASER = 'Hubo una salida de la que tu billetera todavía se acuerda.'
+export const TEASER = 'Hubo una salida que salió cara.'
 export const CLAIM = ['TU SALIDA', 'MÁS CARA', 'DEL AÑO'] as const
 /** With fewer outings than this, "the most expensive of the year" says nothing: the story is skipped. */
 export const MIN_OUTINGS = 3

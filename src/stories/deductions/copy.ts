@@ -1,7 +1,7 @@
 import { formatColones, formatCount, formatPercent, plural } from '../../format'
 import type { DeductionsInsight, WrappedData } from '../../insights/types'
 
-export const TEASER = 'Antes de llegar a tu cuenta, tu salario ya venía mordido.'
+export const TEASER = 'Esto te rebajaron antes de pagarte.'
 export const SLIP_BEFORE = 'TU SALARIO'
 export const SLIP_AFTER = ['LO QUE', 'TE LLEGÓ'] as const
 export const UNSEEN_WORDS = 'QUE NUNCA VISTE'
@@ -51,17 +51,17 @@ export function unseen(deductions: DeductionsInsight): number {
 }
 
 export function line(deductions: DeductionsInsight): string {
-  return `De cada ₡100 que ganaste, ₡${formatCount(Math.round(deductions.share * 100))} no te llegaron.`
+  return `No te llegaron ₡${formatCount(Math.round(deductions.share * 100))} de cada ₡100 que ganaste.`
 }
 
 export function closing(deductions: DeductionsInsight): string {
-  return `Y tu patrono puso ${formatColones(deductions.employerCrc)} más en cargas sociales. Tampoco los viste.`
+  return `Tu patrono puso ${formatColones(deductions.employerCrc)} más en cargas sociales.`
 }
 
 /** The closing board as the poster prints it when amounts are private: the employer's part as a share. */
 export function closingShare(deductions: DeductionsInsight): string {
   const share = deductions.grossCrc > 0 ? deductions.employerCrc / deductions.grossCrc : 0
-  return `Y tu patrono puso otro ${formatPercent(share)} en cargas sociales. Tampoco lo viste.`
+  return `Tu patrono puso otro ${formatPercent(share)} en cargas sociales.`
 }
 
 export function describe(data: WrappedData): string {

@@ -1,7 +1,7 @@
 import { formatColones, formatCount, formatMoneyValue, plural } from '../../format'
 import type { SubscriptionsInsight } from '../../insights/types'
 
-export const TEASER = 'Cada mes, sin pedir permiso, tus suscripciones se cobran solas.'
+export const TEASER = 'Tus suscripciones se cobran solas.'
 const MAX_ROWS = 6
 /** A name this long is set a step smaller, so two fitted lines still fit a row. */
 const LONG_NAME = 16

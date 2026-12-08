@@ -308,13 +308,13 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
             </button>
           </div>
 
-          {paused && <p className="player-sticker player-paused">En pausa</p>}
+          {paused && <p className="player-sticker player-paused">en pausa</p>}
 
           {shareBar && (
             <div className="player-share" data-shown={settled || undefined} inert={!settled}>
               {downloadFailed && (
                 <p className="player-share-error" role="alert">
-                  No se pudo crear la imagen.
+                  No se pudo crear la imagen. Probá de nuevo.
                 </p>
               )}
               <button type="button" className="player-share-button" onClick={share}>

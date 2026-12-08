@@ -2,7 +2,7 @@ import { formatLongDate, plural, pluralNoun } from '../../format'
 import type { WrappedData } from '../../insights/types'
 import { dateRange } from '../kit'
 
-export const TEASER = 'Alguien tenía que contar cada vez que pasaste la tarjeta.'
+export const TEASER = 'Empecemos por las compras.'
 
 /** What the counter counts, under it: two fitted lines. */
 export function claim(count: number): [string, string] {

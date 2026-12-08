@@ -11,7 +11,7 @@ type Sender = PeopleInsight['senders'][number]
 export type Collection = NonNullable<PeopleInsight['collection']>
 
 export function teaser(people: PeopleInsight): string {
-  return people.senders.length === 0 && people.collection ? 'En un mismo día te llovieron los SINPE.' : 'Quien más plata te mandó tiene nombre y apellido.'
+  return people.senders.length === 0 && people.collection ? 'Un día te cayeron un montón de SINPE.' : 'Alguien te mandó más plata que nadie.'
 }
 
 /**

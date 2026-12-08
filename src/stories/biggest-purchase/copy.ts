@@ -1,7 +1,7 @@
 import { formatLongDate, formatMoneyValue, plural } from '../../format'
 import type { ExtremesInsight } from '../../insights/types'
 
-export const TEASER = 'Con tu compra más grande no te tembló la mano.'
+export const TEASER = 'Y esta fue tu compra más grande.'
 /** Above the placard: what the figure is. */
 export const CLAIM = ['TU COMPRA', 'MÁS GRANDE'] as const
 /** Characters of date plus city that one line of the placard holds at the note size. */

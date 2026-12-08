@@ -305,7 +305,7 @@ describe('buildWrapped edge cases', () => {
     expect(data.travel).toBeNull()
     expect(data.merchants!.bySpend[0]).toMatchObject({ name: 'Libreria Luna', category: 'other', count: 2 })
     expect(data.totals.spentPerDayCrc).toBe(2142.86)
-    expect(data.persona).toEqual({ title: 'Espíritu curioso', reason: 'Hiciste 2 compras en 1 comercio.' })
+    expect(data.persona).toEqual({ title: 'De todo un poco', reason: 'Hiciste 2 compras en 1 comercio.' })
   })
 
   it('USD-only spending converts at the given rate', () => {
@@ -597,7 +597,7 @@ describe('built-in persona copy', () => {
     expect(persona([purchase('2026-02-14', 'LA PARRILLA FELIZ_ SAN', 30000), purchase('2026-02-15', 'LA PARRILLA FELIZ_ SAN', 30000), purchase('2026-02-16', 'LA PARRILLA FELIZ_ SAN', 30000)]).reason).toBe(
       'Comiste afuera 3 veces y eso fue el 100% de tu gasto.',
     )
-    expect(persona([purchase('2026-02-14', 'LIBRERIA LUNA_ SAN', 1000)])).toEqual({ title: 'Espíritu curioso', reason: 'Hiciste 1 compra en 1 comercio.' })
+    expect(persona([purchase('2026-02-14', 'LIBRERIA LUNA_ SAN', 1000)])).toEqual({ title: 'De todo un poco', reason: 'Hiciste 1 compra en 1 comercio.' })
   })
 
   it('does not call one or two purchases a habit', () => {

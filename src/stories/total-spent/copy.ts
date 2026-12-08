@@ -2,7 +2,7 @@ import { formatColones, formatCount, plural } from '../../format'
 import type { WrappedData } from '../../insights/types'
 import { dateRange } from '../kit'
 
-export const TEASER = 'Ahora la parte que duele: toda la plata que se te fue con la tarjeta.'
+export const TEASER = 'Ahora sí, el total.'
 /** One per milestone of the count: 10%, 35%, 70% and 100% of the total. */
 export const REACTIONS = ['Suave', 'Diay', '¡Uy!', '¡Qué nivel!'] as const
 

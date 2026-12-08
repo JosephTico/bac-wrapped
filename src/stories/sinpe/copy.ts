@@ -2,7 +2,7 @@ import { formatColones, formatCount, formatLongDate, formatPercent, plural } fro
 import type { SinpeInsight, WrappedData } from '../../insights/types'
 import { rollDuration } from '../kit'
 
-export const TEASER = 'SINPE va y SINPE viene: así quedó la cuenta.'
+export const TEASER = 'Ahora, tus SINPE.'
 /** What both counters count, set under each figure. */
 export const UNIT = 'SINPE'
 /** Memos that pass through the story, and how many of those the poster keeps. */
@@ -34,7 +34,7 @@ export function counters(sinpe: SinpeInsight): [SinpeCounter, SinpeCounter] {
 }
 
 export function memoTag(memo: Memo): string {
-  return `${formatLongDate(memo.date)} · ${memo.direction === 'out' ? 'enviado' : 'recibido'}`
+  return `${formatLongDate(memo.date)} · ${memo.direction === 'out' ? 'lo mandaste' : 'te cayó'}`
 }
 
 /** The most-sent amount as the text before it, the amount and the rest, so the poster can mask the amount. */
@@ -52,7 +52,7 @@ export function cash(sinpe: SinpeInsight): string {
 }
 
 export function blank(sinpe: SinpeInsight): string | null {
-  return sinpe.blankShare >= 0.5 ? `Mandaste ${formatPercent(sinpe.blankShare)} de tus SINPE sin descripción.` : null
+  return sinpe.blankShare >= 0.5 ? `Mandaste el ${formatPercent(sinpe.blankShare)} de tus SINPE sin descripción.` : null
 }
 
 /** The lines under the memos, in order: favourite amount, cash, blank memos. */

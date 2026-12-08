@@ -1,9 +1,9 @@
 import { formatColones, formatCount, formatDecimal, plural } from '../../format'
 import type { RewardsInsight, RewardsPlan, WrappedData } from '../../insights/types'
 
-export const TEASER = 'Las tarjetas también saben dar, aunque sea un poquito.'
+export const TEASER = 'Las tarjetas también te devolvieron algo.'
 /** What a plan earned is worked out from the running balances of the statements: said once, quietly. */
-export const ESTIMATE = 'estimado a partir de tus estados'
+export const ESTIMATE = 'estimado con tus estados de cuenta'
 /** Over the plans when the figure above them is what was redeemed, not what was earned. */
 export const HEADING = 'Lo que ganaste este año'
 
@@ -180,7 +180,7 @@ export function describe(data: WrappedData): string {
   return [
     `${words.charAt(0).toLocaleUpperCase('es-CR')}${words.slice(1)} ${total}${redeemed ? ` ${tag}` : ''}.`,
     ...plans,
-    ...(plans.length > 0 || !redeemed ? ['Lo que ganaste es un estimado a partir de tus estados.'] : []),
+    ...(plans.length > 0 || !redeemed ? ['Lo que ganaste es un estimado con tus estados de cuenta.'] : []),
     ...closings(rewards, BRANDS),
   ].join(' ')
 }

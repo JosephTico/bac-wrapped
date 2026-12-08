@@ -4,7 +4,7 @@ import { At, FittedBlock, Line, Placard, Sticker, Story, Teaser, useStoryTimelin
 import { NameBlock } from '../kit'
 import { useVisitState } from '../kit'
 import type { StoryProps } from '../types'
-import { boards, closing, COLUMN, HEADING, heights, more, teaser } from './copy'
+import { boards, closing, COLUMN, HEADING, heights, more, TEASER } from './copy'
 import './categories.css'
 
 /** The heading is in at 2.6; the column grows from here, one board every `GAP` seconds. */
@@ -40,7 +40,7 @@ export function Categories({ data }: StoryProps) {
   return (
     <Story story={story} livery="rail">
       <div className="cat-visual" aria-hidden="true">
-        <Teaser>{teaser(data)}</Teaser>
+        <Teaser>{TEASER}</Teaser>
         <At y={13} to={COLUMN.to} className="cat-heading">
           <FittedBlock lines={[HEADING]} />
         </At>
