@@ -251,6 +251,42 @@ describe('OpenRouter request', () => {
     for (const line of lines) expect(line).not.toContain(marker)
   })
 
+  it('sends temperature and seed only for a model configured with them', async () => {
+    const models = {
+      enrich: [
+        { model: 'primary/enrich', effort: 'none', temperature: 0, seed: 42 },
+        { model: 'fallback/enrich', effort: 'minimal' },
+      ],
+      narrate: [{ model: 'primary/narrate', effort: 'none' }],
+    }
+    const { env } = makeEnv({ AI_MODELS: models } as Partial<Env>)
+    const upstream = vi
+      .fn()
+      .mockResolvedValueOnce(new Response('{}', { status: 503 }))
+      .mockResolvedValueOnce(completion({ merchants: [uberInfo] }))
+    vi.stubGlobal('fetch', upstream)
+    await handle(post('/api/enrich', { merchants: [uber] }), env, makeCtx().ctx)
+    const primary = JSON.parse(upstream.mock.calls[0][1].body as string)
+    const fallback = JSON.parse(upstream.mock.calls[1][1].body as string)
+    expect([primary.temperature, primary.seed]).toEqual([0, 42])
+    expect(fallback).not.toHaveProperty('temperature')
+    expect(fallback).not.toHaveProperty('seed')
+  })
+
+  it.each([
+    ['a temperature that is not a number', { temperature: '0' }],
+    ['a temperature out of range', { temperature: 3 }],
+    ['a seed that is not an integer', { seed: 1.5 }],
+  ])('answers 503 unavailable for a model configured with %s', async (_, extra) => {
+    const models = { enrich: [{ model: 'primary/enrich', effort: 'none', ...extra }], narrate: [{ model: 'primary/narrate', effort: 'none' }] }
+    const { env } = makeEnv({ AI_MODELS: models } as Partial<Env>)
+    const upstream = vi.fn()
+    vi.stubGlobal('fetch', upstream)
+    const response = await handle(post('/api/enrich', { merchants: [uber] }), env, makeCtx().ctx)
+    expect(response.status).toBe(503)
+    expect(upstream).not.toHaveBeenCalled()
+  })
+
   it('answers 503 unavailable when the key is missing', async () => {
     const { env } = makeEnv({ OPENROUTER_API_KEY: '' })
     const response = await handle(post('/api/enrich', { merchants: [uber] }), env, makeCtx().ctx)

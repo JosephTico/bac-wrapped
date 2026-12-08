@@ -19,9 +19,12 @@
   "vars": {
     // Primary first, then fallback. `effort` is the lowest reasoning effort the model accepts.
     // Chosen by the measured bake-off in artifacts/tmp/ai (see the AI models report).
+    // `temperature` and `seed` only where the model's private endpoints accept them: with them the
+    // primary classified 60 hard merchants identically three times (15 changed without). gpt-6-luna
+    // rejects `temperature` under these routing rules, and its `seed` alone made no difference.
     "AI_MODELS": {
       "enrich": [
-        { "model": "google/gemini-3.1-flash-lite", "effort": "none" },
+        { "model": "google/gemini-3.1-flash-lite", "effort": "none", "temperature": 0, "seed": 20261208 },
         { "model": "openai/gpt-6-luna", "effort": "none" }
       ],
       "narrate": [

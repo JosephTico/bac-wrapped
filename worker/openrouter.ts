@@ -13,9 +13,16 @@ export type JsonSchema = Record<string, unknown>
 export type ReasoningEffort = 'none' | 'minimal' | 'low'
 
 /** One configured model: the id and the lowest reasoning effort it accepts. */
+/**
+ * One configured model: the id, the lowest reasoning effort it accepts, and the
+ * sampling settings it accepts. `temperature` and `seed` are sent only when set,
+ * because `require_parameters` routes away from an endpoint that lacks them.
+ */
 export interface ModelChoice {
   model: string
   effort: ReasoningEffort
+  temperature?: number
+  seed?: number
 }
 
 export interface CompletionRequest {
@@ -61,6 +68,8 @@ export function completionBody(request: CompletionRequest): Record<string, unkno
     // Statement data only goes to endpoints that neither retain nor train on it.
     provider: { data_collection: 'deny', zdr: true, require_parameters: true },
     reasoning: { effort: request.choice.effort, exclude: true },
+    ...(request.choice.temperature === undefined ? {} : { temperature: request.choice.temperature }),
+    ...(request.choice.seed === undefined ? {} : { seed: request.choice.seed }),
     max_tokens: request.maxTokens,
     usage: { include: true },
   }

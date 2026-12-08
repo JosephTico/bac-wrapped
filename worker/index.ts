@@ -151,7 +151,15 @@ function modelConfig(value: unknown): Record<Route, ModelChoice[]> {
       if (!isRecord(entry) || typeof entry.model !== 'string' || typeof entry.effort !== 'string' || !EFFORTS.has(entry.effort)) {
         throw new Unavailable(`AI_MODELS.${route} is malformed`)
       }
-      return { model: entry.model, effort: entry.effort as ModelChoice['effort'] }
+      const { temperature, seed } = entry
+      if (temperature !== undefined && (typeof temperature !== 'number' || !(temperature >= 0 && temperature <= 2))) {
+        throw new Unavailable(`AI_MODELS.${route} has a bad temperature`)
+      }
+      if (seed !== undefined && !Number.isSafeInteger(seed)) throw new Unavailable(`AI_MODELS.${route} has a bad seed`)
+      const choice: ModelChoice = { model: entry.model, effort: entry.effort as ModelChoice['effort'] }
+      if (temperature !== undefined) choice.temperature = temperature as number
+      if (seed !== undefined) choice.seed = seed as number
+      return choice
     })
   }
   return { enrich: list('enrich'), narrate: list('narrate') }
