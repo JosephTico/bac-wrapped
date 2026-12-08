@@ -13,8 +13,7 @@
 }
 
 /* Content sits in front of the livery. */
-.page > :not(.livery) {
-  position: relative;
+.page {
   z-index: 1;
 }
 
@@ -174,54 +173,120 @@
   display: inline-block;
 }
 
-/* ── Livery: the sweep, with the viewport as its frame (see Livery.tsx) ── */
+/*
+ * ── Livery (see Livery.tsx) ───────────────────────────────────────
+ * Two sets of bands along the sweep line, the viewport as their frame.
+ * Every moving part is a transform on its own box.
+ */
+
+@property --band {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
 
 .livery {
-  --livery-a: var(--color-stripe-a);
-  --livery-b: var(--color-stripe-b);
+  /* A story's unit is a hundredth of its frame's width; capped so the bands do not outgrow a wide page. */
+  --u: min(1vw, 8px);
+  /* Behind a form that scrolls over it, every band is the ground taken darker: text that crosses one only gains contrast. */
+  --band-thick: color-mix(in oklch, var(--color-bg), var(--vinyl-maroon) 30%);
+  --band-medium: color-mix(in oklch, var(--color-bg), var(--vinyl-maroon) 60%);
+  --band-pin: color-mix(in oklch, var(--color-bg), var(--vinyl-maroon) 85%);
 
   position: fixed;
   inset: 0;
   z-index: 0;
-  inline-size: 100%;
-  max-inline-size: none;
-  block-size: 100%;
-  overflow: visible;
+  overflow: clip;
+  contain: strict;
   pointer-events: none;
 }
 
-/*
- * At rest behind a form that scrolls over it: both stripes are the ground
- * taken darker, so the text that crosses them only gains contrast.
- */
-.livery[data-tone='soft'] {
-  --livery-a: color-mix(in oklch, var(--color-bg), var(--vinyl-maroon) 30%);
-  --livery-b: color-mix(in oklch, var(--color-bg), var(--vinyl-maroon) 55%);
+/* While the Wrapped is built nothing small is read over the near set, so it takes the stripe colours. */
+.livery[data-mode='working'] [data-set='near'] {
+  --band-thick: var(--color-stripe-a);
+  --band-medium: var(--color-stripe-b);
+  --band-pin: var(--color-stripe-a);
 }
 
-.livery line {
-  stroke: var(--livery-a);
-  stroke-linecap: round;
+/* The sweep: from the start edge at 92% of the height to the end edge at 70%; the set hangs below that line. */
+.livery-set {
+  position: absolute;
+  inset-block-start: 81%;
+  inset-inline-start: 50%;
+  rotate: atan2(-22vh, 100vw);
 }
 
-.livery line[data-stripe='b'] {
-  stroke: var(--livery-b);
+/* A second set far behind the first: smaller, fainter, across the top. */
+.livery-set[data-set='far'] {
+  --u: min(0.55vw, 4.4px);
+  --band-thick: color-mix(in oklch, var(--color-bg), var(--vinyl-maroon) 16%);
+  --band-medium: color-mix(in oklch, var(--color-bg), var(--vinyl-maroon) 28%);
+  --band-pin: color-mix(in oklch, var(--color-bg), var(--vinyl-maroon) 40%);
+  --far: 1.7;
+
+  inset-block-start: 22%;
+}
+
+.livery-arrive {
+  position: absolute;
+  inset-block-start: calc(var(--top) * var(--u));
+  inset-inline-start: -110vmax;
+  inline-size: 220vmax;
+  block-size: calc(var(--size) * var(--u));
+}
+
+/* The band is a run of board colour with a cut in the ground's colour once per period; it travels one period and starts over, so the loop has no seam. */
+.livery-band {
+  --period: calc(var(--every) * var(--u));
+
+  inline-size: calc(100% + var(--period));
+  block-size: 100%;
+  background: linear-gradient(90deg, var(--band) 0 calc(var(--period) - var(--cut) * var(--u)), transparent 0) 0 0 / var(--period) 100%;
+  transition: --band var(--duration-slow) var(--ease-out);
+}
+
+.livery-band[data-band='thick'] {
+  --band: var(--band-thick);
+}
+
+.livery-band[data-band='medium'] {
+  --band: var(--band-medium);
+}
+
+.livery-band[data-band='pin'] {
+  --band: var(--band-pin);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .livery[data-tone='full'] .livery-set {
-    animation: livery-drift var(--duration-drift) linear infinite alternate;
+  .livery-band {
+    animation: livery-travel calc(var(--time) * var(--far, 1)) linear infinite;
+  }
+
+  /* Neighbours run in opposite directions. */
+  .livery-band[data-band='medium'] {
+    animation-direction: reverse;
+  }
+
+  /* On load each band sweeps in from the start edge, the thick one first. */
+  .livery-arrive {
+    animation: livery-arrive var(--duration-stripe) var(--ease-roll) backwards;
+    animation-delay: calc(var(--i) * 120ms + 100ms);
+  }
+
+  .livery[data-paused] * {
+    animation-play-state: paused;
   }
 }
 
-/* Along the sweep's own direction. */
-@keyframes livery-drift {
-  from {
-    translate: calc(-1 * var(--drift-x)) calc(-1 * var(--drift-y));
-  }
-
+@keyframes livery-travel {
   to {
-    translate: var(--drift-x) var(--drift-y);
+    translate: calc(-1 * var(--period));
+  }
+}
+
+@keyframes livery-arrive {
+  from {
+    translate: -230vmax;
   }
 }
 

@@ -1,7 +1,6 @@
 import type { CSSProperties } from 'react'
 import { Fitted } from './Fitted'
 import { CheckIcon } from './icons'
-import { Livery } from './Livery'
 import { pipelineStops, type PipelineState } from './pipeline-state'
 import './working.css'
 
@@ -28,7 +27,6 @@ export function Working({ state, reading, onBack }: WorkingProps) {
             Probar con otros
           </button>
         </div>
-        <Livery tone="full" />
       </main>
     )
   }
@@ -80,7 +78,6 @@ export function Working({ state, reading, onBack }: WorkingProps) {
       <p className="visually-hidden" role="status">
         {at < stops.length ? LABELS[stops[at]] : ''}
       </p>
-      <Livery tone="full" />
     </main>
   )
 }

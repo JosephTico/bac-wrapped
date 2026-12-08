@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { Fitted } from '../app/Fitted'
 import { LockIcon, SendIcon } from '../app/icons'
-import { Livery } from '../app/Livery'
+import { kickLivery } from '../app/kick'
 import type { Cardholder } from '../domain/types'
 import { cardholderDetail } from './cardholders'
 import { Choice, type ChoiceOption } from './Choice'
@@ -89,6 +89,12 @@ export function UploadPage({
   const picker = useRef<HTMLInputElement>(null)
   const { add } = files
 
+  // Files landing in the list.
+  const count = files.entries.length
+  useEffect(() => {
+    if (count > 0) kickLivery()
+  }, [count])
+
   // The whole window takes the drop: a PDF let go outside the area would otherwise replace the page.
   useEffect(() => {
     let depth = 0
@@ -97,6 +103,7 @@ export function UploadPage({
       if (!carriesFiles(event)) return
       depth++
       setDragging(true)
+      if (depth === 1) kickLivery()
       preloadParser()
     }
     function onOver(event: DragEvent) {
@@ -179,7 +186,10 @@ export function UploadPage({
             legend="¿Las compras de quién?"
             value={cardholders.flatMap(({ key }) => (excludedCardholders.includes(key) ? [] : [key]))}
             options={cardholders.map((cardholder) => ({ value: cardholder.key, label: cardholder.name, detail: cardholderDetail(cardholder) }))}
-            onChange={onCardholderChange}
+            onChange={(key, included) => {
+              kickLivery()
+              onCardholderChange(key, included)
+            }}
           />
         </div>
       )}
@@ -189,12 +199,23 @@ export function UploadPage({
           legend="¿Con inteligencia artificial?"
           value={ai === null ? null : ai ? 'with' : 'without'}
           options={AI_OPTIONS}
-          onChange={(choice) => onAiChange(choice === 'with')}
+          onChange={(choice) => {
+            kickLivery()
+            onAiChange(choice === 'with')
+          }}
         />
       </div>
 
       <div className="upload-actions">
-        <button type="button" className="button button-primary" disabled={!canStart} onClick={onStart}>
+        <button
+          type="button"
+          className="button button-primary"
+          disabled={!canStart}
+          onClick={() => {
+            kickLivery()
+            onStart()
+          }}
+        >
           Armar mi Wrapped
         </button>
         {onReopen && (
@@ -219,8 +240,6 @@ export function UploadPage({
       <footer className="upload-footer">
         <p>Proyecto personal. No es un producto del BAC ni tiene relación con el banco.</p>
       </footer>
-
-      <Livery tone="soft" />
     </main>
   )
 }

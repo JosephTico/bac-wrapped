@@ -1,75 +1,107 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, type CSSProperties } from 'react'
 // The pure module, not the kit's index: that one brings GSAP into the first paint.
 import { BAND_GAP, BAND_WIDTH, type BandKind } from '../stories/kit/livery-paths'
+import { KICK_EVENT } from './kick'
 
-const KINDS: readonly BandKind[] = ['thick', 'medium', 'pin']
-/** Each band's centre line below the sweep's top line, in units: thick, medium, pinstripe, a gap apart. */
-const BANDS = KINDS.map((kind, index) => ({
-  kind,
-  centre: KINDS.slice(0, index).reduce((above, other) => above + BAND_WIDTH[other] + BAND_GAP, BAND_WIDTH[kind] / 2),
-  stripe: index % 2 === 0 ? 'a' : 'b',
-}))
-/** A story's unit is a hundredth of its frame's width; capped so the bands do not outgrow a wide page. */
-const MAX_UNIT = 8
-/** How far the set drifts each way along its own direction, in units. */
-const DRIFT = 2
+/**
+ * How each band travels, in units (a hundredth of the frame's width): a cut
+ * of `cut` every `every`, one period per `seconds`. Neighbours run in opposite
+ * directions and at different speeds, so the set reads as depth.
+ */
+const BANDS: { kind: BandKind; every: number; cut: number; seconds: number }[] = [
+  { kind: 'thick', every: 62, cut: 2.6, seconds: 9 },
+  { kind: 'medium', every: 47, cut: 2, seconds: 6.5 },
+  { kind: 'pin', every: 36, cut: 1.6, seconds: 4.2 },
+]
+
+/** How much faster the bands travel while the Wrapped is being built. */
+const WORKING_RATE = 2.6
+/** How much wider a band gets at the peak of a kick, as in the stories. */
+const KICK_SWELL = 1.35
+/** How far the set surges along its path in a kick, in px per unit. */
+const KICK_SURGE = 8
 
 interface LiveryProps {
-  /** `soft`: stripes mixed toward the ground, still. `full`: stripe colours, drifting. */
-  tone: 'soft' | 'full'
+  /** `rest`: behind the form, the ground taken darker. `working`: full stripe colours, faster. */
+  mode: 'rest' | 'working'
 }
 
 /**
- * The `sweep` livery behind a ticket screen, with the viewport as its frame:
- * from the start edge at y 92% to the end edge at y 70%, the set hanging
- * below that line. The band set is the story kit's (`BAND_WIDTH`, `BAND_GAP`);
- * the path is drawn here because the kit's `liveryGeometry` cuts every band
- * clear of the player chrome, which a page does not have.
+ * The shell's livery: the story kit's band set (thick, medium, pinstripe)
+ * along the `sweep` line, with the viewport as its frame, and a second,
+ * smaller set far behind it. Cuts travel along every band without end.
+ *
+ * All of it is transforms on plain boxes, so it runs on the compositor while
+ * the page parses PDFs: travel and arrival are CSS animations, a kick is one
+ * Web Animation, the speed change is a playback rate. Reduced motion leaves
+ * the bands composed and still.
  */
-export function Livery({ tone }: LiveryProps) {
-  const svg = useRef<SVGSVGElement>(null)
-  const [size, setSize] = useState(() => ({ width: window.innerWidth, height: window.innerHeight }))
+export function Livery({ mode }: LiveryProps) {
+  const root = useRef<HTMLDivElement>(null)
 
-  useLayoutEffect(() => {
-    const element = svg.current
-    if (!element) return
-    const read = () => {
-      const { clientWidth: width, clientHeight: height } = element
-      if (width > 0 && height > 0) setSize((old) => (old.width === width && old.height === height ? old : { width, height }))
+  // Speed up in place: a playback rate keeps every band where it is.
+  useEffect(() => {
+    for (const animation of root.current?.getAnimations({ subtree: true }) ?? []) {
+      if (animation instanceof CSSAnimation && animation.animationName === 'livery-travel') {
+        animation.updatePlaybackRate(mode === 'working' ? WORKING_RATE : 1)
+      }
     }
-    read()
-    const observer = new ResizeObserver(read)
-    observer.observe(element)
-    return () => observer.disconnect()
+  }, [mode])
+
+  useEffect(() => {
+    const element = root.current
+    if (!element) return
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)')
+    function kick() {
+      if (still.matches || document.hidden) return
+      const unit = Math.min(window.innerWidth / 100, 8)
+      for (const set of element!.querySelectorAll('.livery-kick')) {
+        set.animate(
+          [
+            { transform: 'none', easing: 'cubic-bezier(0.2, 0.9, 0.1, 1)' },
+            { transform: `translateX(${KICK_SURGE * unit}px) scaleY(${KICK_SWELL})`, offset: 0.3, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+            { transform: 'none' },
+          ],
+          { duration: 900 },
+        )
+      }
+    }
+    // Nothing runs behind a hidden tab.
+    const pause = () => element.toggleAttribute('data-paused', document.hidden)
+    window.addEventListener(KICK_EVENT, kick)
+    document.addEventListener('visibilitychange', pause)
+    return () => {
+      window.removeEventListener(KICK_EVENT, kick)
+      document.removeEventListener('visibilitychange', pause)
+    }
   }, [])
 
-  const { width, height } = size
-  const unit = Math.min(width / 100, MAX_UNIT)
-  const rise = -0.22 * height
-  const length = Math.hypot(width, rise)
-  const [ux, uy] = [width / length, rise / length]
-  // Past both edges, so the round caps stay out of sight.
-  const over = 14 * unit
-
   return (
-    <svg className="livery" ref={svg} data-tone={tone} viewBox={`0 0 ${width} ${height}`} aria-hidden="true" focusable="false">
-      <g className="livery-set" style={{ '--drift-x': `${ux * DRIFT * unit}px`, '--drift-y': `${uy * DRIFT * unit}px` } as CSSProperties}>
-        {BANDS.map(({ kind, centre, stripe }) => {
-          // Along the normal (-uy, ux), which points down, away from the page's content.
-          const offset = centre * unit
-          return (
-            <line
-              key={kind}
-              x1={-ux * over - uy * offset}
-              y1={0.92 * height - uy * over + ux * offset}
-              x2={width + ux * over - uy * offset}
-              y2={0.7 * height + uy * over + ux * offset}
-              strokeWidth={BAND_WIDTH[kind] * unit}
-              data-stripe={stripe}
-            />
-          )
-        })}
-      </g>
-    </svg>
+    <div ref={root} className="livery" data-mode={mode} aria-hidden="true">
+      {(['near', 'far'] as const).map((set) => (
+        <div key={set} className="livery-set" data-set={set}>
+          <div className="livery-kick">
+            {BANDS.map((band, index) => (
+              <div
+                key={band.kind}
+                className="livery-arrive"
+                style={
+                  {
+                    '--i': index,
+                    '--top': BANDS.slice(0, index).reduce((above, other) => above + BAND_WIDTH[other.kind] + BAND_GAP, 0),
+                    '--size': BAND_WIDTH[band.kind],
+                    '--every': band.every,
+                    '--cut': band.cut,
+                    '--time': `${band.seconds}s`,
+                  } as CSSProperties
+                }
+              >
+                <div className="livery-band" data-band={band.kind} />
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
   )
 }

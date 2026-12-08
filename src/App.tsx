@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { Livery } from './app/Livery'
 import type { PipelineOptions } from './app/pipeline'
 import { changeScreen } from './app/transition'
 import { usePipeline } from './app/usePipeline'
@@ -103,9 +104,29 @@ export default function App() {
     openLink()
   }, [])
 
-  switch (screen.name) {
-    case 'upload':
-      return (
+  if (screen.name === 'playing') {
+    const { Player, data, sample, story, paused } = screen
+    return (
+      <Player
+        data={data}
+        sample={sample}
+        initialStory={story}
+        initialPaused={paused}
+        onClose={showUpload}
+        onStartOver={() => {
+          files.clear()
+          setWrapped(null)
+          showUpload()
+        }}
+      />
+    )
+  }
+
+  // One livery under both screens, so starting only speeds it up.
+  return (
+    <>
+      <Livery mode={screen.name === 'working' ? 'working' : 'rest'} />
+      {screen.name === 'upload' ? (
         <UploadPage
           files={files}
           cardholders={cardholders}
@@ -117,25 +138,9 @@ export default function App() {
           onSample={() => void playSample()}
           onReopen={wrapped ? () => void play(wrapped, false, 'fade') : undefined}
         />
-      )
-    case 'working':
-      return <Working state={pipeline.state} reading={readingProgress(files.entries)} onBack={showUpload} />
-    case 'playing': {
-      const { Player, data, sample, story, paused } = screen
-      return (
-        <Player
-          data={data}
-          sample={sample}
-          initialStory={story}
-          initialPaused={paused}
-          onClose={showUpload}
-          onStartOver={() => {
-            files.clear()
-            setWrapped(null)
-            showUpload()
-          }}
-        />
-      )
-    }
-  }
+      ) : (
+        <Working state={pipeline.state} reading={readingProgress(files.entries)} onBack={showUpload} />
+      )}
+    </>
+  )
 }
