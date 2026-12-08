@@ -42,6 +42,8 @@ interface Section {
   periodStart?: string
   plan?: string
   cardMasks: string[]
+  /** Last four of the card mask heading the current row group. */
+  card?: string
   rows: Transaction[]
   /** Sums in cents per control and currency, filled as rows are read. */
   read: Record<'purchases' | 'payments', Record<Currency, number>>
@@ -64,6 +66,8 @@ export function parseCardLines(lines: TextLine[], fileName: string): ParsedState
   /** Section A columns: [colones, interés colones, dólares, interés dólares]. */
   let paymentColumns: number[] = []
   let counter = 0
+  /** Card last four → cardholder as printed beside its mask. Section A prints masks without names. */
+  const holders = new Map<string, string>()
 
   for (const line of lines) {
     const first = line.items[0]
@@ -114,6 +118,8 @@ export function parseCardLines(lines: TextLine[], fileName: string): ParsedState
     }
     const heading = SECTION.exec(line.text)
     if (heading) {
+      // A section repeats its heading after a page break; its open group carries on.
+      if (heading[1] !== letter) section.card = undefined
       letter = heading[1]
       continue
     }
@@ -132,6 +138,9 @@ export function parseCardLines(lines: TextLine[], fileName: string): ParsedState
     }
     if (CARD_MASK.test(first.text)) {
       if (!section.cardMasks.includes(first.text)) section.cardMasks.push(first.text)
+      section.card = last4(first.text)
+      const name = clean(line.items.slice(1).map((item) => item.text).join(' '))
+      if (name.length > (holders.get(section.card)?.length ?? 0)) holders.set(section.card, name)
       continue
     }
     if (line.text === NO_MOVEMENT) continue
@@ -162,10 +171,13 @@ export function parseCardLines(lines: TextLine[], fileName: string): ParsedState
     const { account } = block
     const principal = principalCard(block, summary)
     account.label = `${account.brand ?? 'TARJETA'} ···${principal ?? account.id.slice(3)}`
+    if (principal) account.principalCard = principal
     if (!accounts.some((known) => known.id === account.id)) accounts.push(account)
     for (const row of block.rows) {
       row.accountId = account.id
       if (row.date === '') row.date = block.cutDate ?? statementDate
+      const cardholder = row.card && holders.get(row.card)
+      if (cardholder) row.cardholder = cardholder
       transactions.push(row)
     }
     for (const label of ['purchases', 'payments'] as const) {
@@ -262,6 +274,7 @@ function readPayment(line: TextLine, section: Section, columns: number[], id: ()
       direction: cents > 0 ? 'in' : 'out',
       kind: 'card-payment',
       reference,
+      card: section.card,
     })
   }
 }
@@ -313,6 +326,7 @@ function readMovement(line: TextLine, section: Section, letter: string, columns:
       direction: cents < 0 ? 'in' : 'out',
       kind: movementKind(letter, description, cents),
       reference: at > 0 ? line.items[0].text : undefined,
+      card: section.card,
     })
   }
 }

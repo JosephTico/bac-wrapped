@@ -5,6 +5,8 @@ import { isCardStatement, parseCardLines } from './card'
 import { extractLines } from './extract'
 import type { TextLine } from './extract'
 
+export { excludeCardholders, listCardholders } from './cardholders'
+
 /** Reads one BAC statement PDF. Rejects with `StatementError`. */
 export async function parseStatement(file: File): Promise<ParsedStatement> {
   const data = await file.arrayBuffer()

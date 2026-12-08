@@ -5,8 +5,8 @@ import { describe, expect, test } from 'vitest'
 import type { ParsedStatement, Transaction } from '../domain/types'
 import { parseBankLines } from './bank'
 import { parseCardLines } from './card'
-import { bankNewGeneration, bankOldGeneration, bankOtherBanks, cardNewGeneration, cardOldGeneration } from './fixtures'
-import { mergeStatements, parseStatement } from './index'
+import { bankNewGeneration, bankOldGeneration, bankOtherBanks, cardHolders, cardNewGeneration, cardOldGeneration } from './fixtures'
+import { excludeCardholders, listCardholders, mergeStatements, parseStatement } from './index'
 
 const pick = (transaction: Transaction) => {
   const { id: _id, ...rest } = transaction
@@ -24,24 +24,24 @@ describe('credit card statements', () => {
   test('reads one account per account number, labelled with the principal card', () => {
     expect(statement).toMatchObject({ kind: 'credit-card', statementDate: '2026-12-06', periodStart: '2026-11-07', holderName: 'ANA PRUEBA SOLANO' })
     expect(statement.accounts).toEqual([
-      { id: 'cc:1111', kind: 'credit-card', label: 'VISA ···2222', brand: 'VISA', loyaltyPlan: 'MILLAS DEMO' },
-      { id: 'cc:8888', kind: 'credit-card', label: 'AMEX ···7777', brand: 'AMEX', loyaltyPlan: 'PUNTOS DEMO' },
+      { id: 'cc:1111', kind: 'credit-card', label: 'VISA ···2222', brand: 'VISA', loyaltyPlan: 'MILLAS DEMO', principalCard: '2222' },
+      { id: 'cc:8888', kind: 'credit-card', label: 'AMEX ···7777', brand: 'AMEX', loyaltyPlan: 'PUNTOS DEMO', principalCard: '7777' },
     ])
   })
 
   test('classifies every section and attributes additional cards to the account', () => {
     expect(statement.transactions.map(pick)).toEqual([
-      { accountId: 'cc:1111', date: '2026-11-16', description: 'PAGO RECIBIDO...001', currency: 'CRC', amount: 10250.5, direction: 'in', kind: 'card-payment', reference: '9000000000001' },
-      { accountId: 'cc:1111', date: '2026-11-16', description: 'PAGO RECIBIDO...001', currency: 'USD', amount: 40.25, direction: 'in', kind: 'card-payment', reference: '9000000000001' },
-      { accountId: 'cc:1111', date: '2026-11-07', description: 'CAFE INVENTADO_ SAN', place: 'JOSE_ CRI', currency: 'CRC', amount: 3500, direction: 'out', kind: 'purchase', reference: '110899000001' },
-      { accountId: 'cc:1111', date: '2026-11-13', description: 'TIENDA FICTICIA', place: 'BOGOTA', currency: 'USD', amount: 25.1, direction: 'out', kind: 'purchase', reference: '111499000001' },
-      { accountId: 'cc:1111', date: '2026-11-14', description: 'TIENDA FICTICIA', place: 'BOGOTA', currency: 'USD', amount: 5.1, direction: 'in', kind: 'refund', reference: '111599000001' },
-      { accountId: 'cc:1111', date: '2026-11-19', description: 'SUPER DE PRUEBA_ ALA', place: 'JUELA_ CRI', currency: 'CRC', amount: 1234000, direction: 'out', kind: 'purchase', reference: '112099000001' },
-      { accountId: 'cc:1111', date: '2026-11-20', description: 'SERVICIO SIN LUGAR 0001', place: undefined, currency: 'USD', amount: 0.99, direction: 'out', kind: 'purchase', reference: '112099000002' },
+      { accountId: 'cc:1111', date: '2026-11-16', description: 'PAGO RECIBIDO...001', currency: 'CRC', amount: 10250.5, direction: 'in', kind: 'card-payment', reference: '9000000000001', card: '2222', cardholder: 'ANA /' },
+      { accountId: 'cc:1111', date: '2026-11-16', description: 'PAGO RECIBIDO...001', currency: 'USD', amount: 40.25, direction: 'in', kind: 'card-payment', reference: '9000000000001', card: '2222', cardholder: 'ANA /' },
+      { accountId: 'cc:1111', date: '2026-11-07', description: 'CAFE INVENTADO_ SAN', place: 'JOSE_ CRI', currency: 'CRC', amount: 3500, direction: 'out', kind: 'purchase', reference: '110899000001', card: '2222', cardholder: 'ANA /' },
+      { accountId: 'cc:1111', date: '2026-11-13', description: 'TIENDA FICTICIA', place: 'BOGOTA', currency: 'USD', amount: 25.1, direction: 'out', kind: 'purchase', reference: '111499000001', card: '2222', cardholder: 'ANA /' },
+      { accountId: 'cc:1111', date: '2026-11-14', description: 'TIENDA FICTICIA', place: 'BOGOTA', currency: 'USD', amount: 5.1, direction: 'in', kind: 'refund', reference: '111599000001', card: '2222', cardholder: 'ANA /' },
+      { accountId: 'cc:1111', date: '2026-11-19', description: 'SUPER DE PRUEBA_ ALA', place: 'JUELA_ CRI', currency: 'CRC', amount: 1234000, direction: 'out', kind: 'purchase', reference: '112099000001', card: '3333', cardholder: 'LUIS /' },
+      { accountId: 'cc:1111', date: '2026-11-20', description: 'SERVICIO SIN LUGAR 0001', place: undefined, currency: 'USD', amount: 0.99, direction: 'out', kind: 'purchase', reference: '112099000002', card: '3333', cardholder: 'LUIS /' },
       { accountId: 'cc:1111', date: '2026-12-06', description: 'Monto por intereses corrientes del periodo actual', currency: 'USD', amount: 1.5, direction: 'out', kind: 'interest' },
       { accountId: 'cc:1111', date: '2026-12-06', description: 'Reversión de intereses corrientes del periodo anterior', currency: 'CRC', amount: 250.5, direction: 'in', kind: 'interest' },
-      { accountId: 'cc:1111', date: '2026-11-18', description: 'IVA -TIENDA FICTICIA BOG', place: 'OTA', currency: 'USD', amount: 3.26, direction: 'out', kind: 'tax', reference: '1121101000001' },
-      { accountId: 'cc:1111', date: '2026-11-19', description: 'CARGO POR REPOSICION', place: undefined, currency: 'CRC', amount: 2000, direction: 'out', kind: 'fee', reference: '1122101000001' },
+      { accountId: 'cc:1111', date: '2026-11-18', description: 'IVA -TIENDA FICTICIA BOG', place: 'OTA', currency: 'USD', amount: 3.26, direction: 'out', kind: 'tax', reference: '1121101000001', card: '2222', cardholder: 'ANA /' },
+      { accountId: 'cc:1111', date: '2026-11-19', description: 'CARGO POR REPOSICION', place: undefined, currency: 'CRC', amount: 2000, direction: 'out', kind: 'fee', reference: '1122101000001', card: '2222', cardholder: 'ANA /' },
     ])
   })
 
@@ -57,7 +57,7 @@ describe('credit card statements', () => {
   test('older generation: dates carry their own year and an additional cardholder payment stays on the account', () => {
     const old = parseCardLines(cardOldGeneration, 'viejo.pdf')
     expect(old.statementDate).toBe('2026-01-06')
-    expect(old.accounts).toEqual([{ id: 'cc:1111', kind: 'credit-card', label: 'VISA ···1111', brand: 'VISA', loyaltyPlan: 'MILLAS DEMO' }])
+    expect(old.accounts).toEqual([{ id: 'cc:1111', kind: 'credit-card', label: 'VISA ···1111', brand: 'VISA', loyaltyPlan: 'MILLAS DEMO', principalCard: '1111' }])
     expect(old.transactions.map((row) => [row.accountId, row.date, row.kind, row.currency, row.amount, row.direction])).toEqual([
       ['cc:1111', '2025-12-15', 'card-payment', 'USD', 12, 'in'],
       ['cc:1111', '2025-12-09', 'card-payment', 'CRC', 5000, 'in'],
@@ -139,6 +139,58 @@ describe('mergeStatements', () => {
     expect(new Set(set.transactions.map((row) => row.id)).size).toBe(set.transactions.length)
     const dates = set.transactions.map((row) => row.date)
     expect(dates).toEqual([...dates].sort())
+  })
+})
+
+describe('cardholders', () => {
+  const january = parseCardLines(cardHolders, 'enero.pdf')
+  const december = parseCardLines(cardNewGeneration, 'diciembre.pdf')
+  const bank = parseBankLines(bankNewGeneration, 'estado.pdf')
+
+  test('every row of a group carries its card and the name printed beside it; payments borrow the name', () => {
+    expect(january.accounts.map((account) => [account.id, account.principalCard])).toEqual([['cc:1111', '2222'], ['cc:8888', '7777']])
+    expect(january.transactions.map((row) => [row.accountId, row.kind, row.card, row.cardholder])).toEqual([
+      ['cc:1111', 'card-payment', '2222', 'ANA /MORA'],
+      ['cc:1111', 'purchase', '2222', 'ANA /MORA'],
+      ['cc:1111', 'purchase', '3333', 'LUIS /PE'],
+      ['cc:1111', 'purchase', '3333', 'LUIS /PE'],
+      ['cc:1111', 'tax', '3333', 'LUIS /PE'],
+      ['cc:8888', 'purchase', '7777', 'ANA /MO'],
+    ])
+    expectReconciled(january)
+  })
+
+  test('one person per name across cuts and statements, principals first', () => {
+    expect(listCardholders([january])).toEqual([
+      { key: 'ANA MORA', name: 'Ana Mora', cards: ['2222', '7777'], principal: true, purchases: 2 },
+      { key: 'LUIS PE', name: 'Luis Pe', cards: ['3333'], principal: false, purchases: 2 },
+    ])
+    // December prints `ANA /` and `LUIS /`: shorter cuts of the same two people.
+    expect(listCardholders([december, january, bank])).toEqual([
+      { key: 'ANA MORA', name: 'Ana Mora', cards: ['2222', '7777'], principal: true, purchases: 4 },
+      { key: 'LUIS PE', name: 'Luis Pe', cards: ['3333'], principal: false, purchases: 4 },
+    ])
+  })
+
+  test('a short name that fits two people stays its own cardholder', () => {
+    const ana = { ...january, transactions: january.transactions.map((row) => (row.card === '3333' ? { ...row, cardholder: 'ANA /LUNA' } : row)) }
+    const shortAna = { ...december, transactions: december.transactions.filter((row) => row.cardholder === 'ANA /') }
+    expect(listCardholders([ana, shortAna]).map((person) => person.key)).toEqual(['ANA', 'ANA MORA', 'ANA LUNA'])
+  })
+
+  test('excluding a cardholder drops exactly their card rows', () => {
+    const set = mergeStatements([december, january, bank])
+    const without = excludeCardholders(set, ['LUIS PE'])
+    const removed = set.transactions.filter((row) => !without.transactions.includes(row))
+    expect(removed.map((row) => [row.card, row.cardholder, row.kind, row.amount])).toEqual([
+      ['3333', 'LUIS /', 'purchase', 1234000],
+      ['3333', 'LUIS /', 'purchase', 0.99],
+      ['3333', 'LUIS /PE', 'purchase', 10],
+      ['3333', 'LUIS /PE', 'purchase', 5],
+      ['3333', 'LUIS /PE', 'tax', 0.65],
+    ])
+    expect(without.statements).toBe(set.statements)
+    expect(excludeCardholders(set, [])).toBe(set)
   })
 })
 

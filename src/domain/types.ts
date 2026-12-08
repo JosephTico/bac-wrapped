@@ -27,6 +27,8 @@ export interface Account {
    * identifies a transfer between the holder's own accounts.
    */
   accountNumber?: string
+  /** Credit cards only: last four digits of the account's principal card, the one in the statement's front table. */
+  principalCard?: string
 }
 
 export type TransactionKind =
@@ -78,6 +80,27 @@ export interface Transaction {
   kind: TransactionKind
   /** `N. Referencia` / `NO. REFERENCIA` as printed. Not unique. */
   reference?: string
+  /** Credit cards only: last four digits of the card the row is printed under. */
+  card?: string
+  /**
+   * Credit cards only: the cardholder printed beside that card, as printed
+   * (`ANA /MORA`). Additional cards carry another person's name.
+   */
+  cardholder?: string
+}
+
+/** One person whose name is printed on a card, across the loaded statements. */
+export interface Cardholder {
+  /** Stable key: the printed name upper-cased, with the slash and repeated spaces collapsed. */
+  key: string
+  /** Display name in title case without the slash: `Ana Mora`. */
+  name: string
+  /** Last four digits of every card printed under this name. */
+  cards: string[]
+  /** True when one of those cards is the principal card of an account. */
+  principal: boolean
+  /** Card purchases under this name. */
+  purchases: number
 }
 
 /**

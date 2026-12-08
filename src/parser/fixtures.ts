@@ -314,3 +314,60 @@ export const bankOtherBanks: TextLine[] = bankStatement(
   ],
   false,
 )
+
+/**
+ * January statement where one person holds the principal card of two
+ * accounts, her name cut at different lengths, and an additional card under
+ * another name sits inside the first account.
+ */
+export const cardHolders: TextLine[] = cardStatement(
+  [
+    ['************2222', 'VISA', 'MILLAS DEMO'],
+    ['***********7777', 'AMERICAN EXPRESS', 'PUNTOS DEMO'],
+  ],
+  [
+    {
+      brand: 'VISA',
+      account: '************1111',
+      cut: '6-ENE-27',
+      plan: 'MILLAS DEMO',
+      build(s) {
+        s.add([40, 'Saldo Anterior 7-DIC-26'], { right: 361, text: '0.00' })
+        s.add([43, 'A) Detalle de pago del periodo'])
+        paymentHeader(s)
+        s.add([164, '************2222'])
+        s.add([40, '9000000000002'], [110, '15-DIC-26'], [164, 'PAGO RECIBIDO...001'], { right: PAY.crc, text: '500.00-' })
+        s.add([40, 'Total de pagos recibidos'], { right: PAY.crc, text: '500.00-' }, { right: PAY.crcInterest, text: '0.00' }, { right: PAY.usd, text: '0.00' }, { right: PAY.usdInterest, text: '0.00' })
+        s.add([43, 'B) Detalle de compras del periodo'])
+        movementHeader(s)
+        s.add([164, '************2222'], [317, 'ANA /MORA'])
+        s.add([40, '121099000001'], [110, '10-DIC-26'], [164, 'PANADERIA INVENTADA'], [317, 'HEREDIA'], [398.8, 'CRC'], { right: CRC, text: '1,000.00' })
+        s.add([164, '************3333'], [317, 'LUIS /PE'])
+        s.add([40, '121199000001'], [110, '11-DIC-26'], [164, 'LIBRERIA FICTICIA'], [317, 'QUITO'], [398.8, 'USD'], { right: USD, text: '10.00' })
+        s.pageBreak()
+        s.add([43, 'B) Detalle de compras del periodo'])
+        movementHeader(s)
+        s.add([40, '121299000001'], [110, '12-DIC-26'], [164, 'STREAMING DE PRUEBA'], [317, 'QUITO'], [398.8, 'USD'], { right: USD, text: '5.00' })
+        s.add([40, 'Total de compras del periodo (del 7-DIC-26 al 6-ENE-27)'], { right: CRC, text: '1,000.00' }, { right: USD, text: '15.00' })
+        s.add([43, 'D) Detalle de otros cargos'])
+        movementHeader(s)
+        s.add([164, '************3333'], [317, 'LUIS /PE'])
+        s.add([40, '1212101000001'], [110, '12-DIC-26'], [164, 'IVA -STREAMING DE PRUEBA'], [398.8, 'USD'], { right: USD, text: '0.65' })
+      },
+    },
+    {
+      brand: 'AMERICAN EXPRESS',
+      account: '************8888',
+      cut: '6-ENE-27',
+      plan: 'PUNTOS DEMO',
+      build(s) {
+        s.add([40, 'Saldo Anterior 7-DIC-26'], { right: 361, text: '0.00' })
+        s.add([43, 'B) Detalle de compras del periodo'])
+        movementHeader(s)
+        s.add([164, '***********7777'], [317, 'ANA /MO'])
+        s.add([40, '121599000001'], [110, '15-DIC-26'], [164, 'AEROLINEA DE PAPEL'], [317, 'PANAMA'], [398.8, 'USD'], { right: USD, text: '20.00' })
+        s.add([40, 'Total de compras del periodo (del 7-DIC-26 al 6-ENE-27)'], { right: CRC, text: '0.00' }, { right: USD, text: '20.00' })
+      },
+    },
+  ],
+)
