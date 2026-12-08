@@ -11,10 +11,14 @@ export function changeScreen(type: 'fade' | 'roll', update: () => void): void {
     return
   }
   const commit = () => flushSync(update)
+  let transition: ViewTransition
   try {
-    document.startViewTransition({ update: commit, types: [type] })
+    transition = document.startViewTransition({ update: commit, types: [type] })
   } catch {
     // Browsers with view transitions but without typed ones take only the callback, and cross-fade.
-    document.startViewTransition(commit)
+    transition = document.startViewTransition(commit)
   }
+  // A second change before the first one ends skips the first: that is the intent, not an error to report.
+  transition.finished.catch(() => {})
+  transition.ready.catch(() => {})
 }

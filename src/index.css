@@ -81,8 +81,13 @@ a,
   touch-action: manipulation;
 }
 
+/* Controls are pressed, not read: a fast double press must not select their label. */
 button,
-[role='button'] {
+summary,
+label:has(input:is([type='checkbox'], [type='radio'])),
+[role='button'],
+[role='radio'],
+[role='switch'] {
   user-select: none;
   -webkit-user-select: none;
 }
