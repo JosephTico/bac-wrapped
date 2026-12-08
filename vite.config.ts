@@ -6,14 +6,16 @@ import { defineConfig } from 'vitest/config'
 
 const DEMO_DIR = join(import.meta.dirname, 'demo-data')
 const DEMO_KINDS = ['cc', 'bank']
-const LOOPBACK = ['127.0.0.1', '::1', '::ffff:127.0.0.1']
+/** This machine and private-network addresses, IPv4 (also when mapped into IPv6) and IPv6. */
+const LOCAL_NETWORK = /^(?:::ffff:)?(?:127\.|10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)|^::1$|^f[cd][0-9a-f]{2}:|^fe80:/i
 
 /**
  * Dev server only: serves the git-ignored statements in `demo-data/` so the
  * local demo can load a real year without picking 24 files by hand.
  * `GET /__demo/manifest.json` lists them, `GET /__demo/<kind>/<file>` returns one.
- * Only this machine may read them: the dev server is reachable from the local
- * network, and these are real statements.
+ * They are real statements, so only this machine and devices on the same private
+ * network (a phone on the Wi-Fi) may read them: do not run the dev server on a
+ * network you do not trust.
  */
 function localDemoStatements(): Plugin {
   return {
@@ -21,7 +23,7 @@ function localDemoStatements(): Plugin {
     apply: 'serve',
     configureServer(server) {
       server.middlewares.use('/__demo', (req, res, next) => {
-        if (!LOOPBACK.includes(req.socket.remoteAddress ?? '')) {
+        if (!LOCAL_NETWORK.test(req.socket.remoteAddress ?? '')) {
           res.statusCode = 403
           res.end()
           return
