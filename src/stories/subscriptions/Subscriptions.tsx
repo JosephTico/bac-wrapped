@@ -3,7 +3,7 @@ import { formatColones } from '../../format'
 import type { SubscriptionsInsight } from '../../insights/types'
 import { At, FittedBlock, Line, Story, Tag, teaserText, useStoryTimeline } from '../kit'
 import type { StoryProps } from '../types'
-import { EVERY_MONTH, layout, line, more, PER_MONTH, rows, TEASER } from './copy'
+import { layout, line, more, PER_MONTH, rows, TEASER } from './copy'
 import './subscriptions.css'
 
 /** Seconds between one row arriving and the next. */
@@ -35,7 +35,6 @@ function View({ data, subscriptions }: StoryProps & { subscriptions: Subscriptio
     at.pop('.subs-unit', landed + 0.05)
     at.fadeUp('.subs-line', landed + 0.2)
   })
-  const [amount, rest] = line(subscriptions)
 
   return (
     <Story story={story} livery="speed" teaser={teaserText(data, 'subscriptions', TEASER)}>
@@ -46,10 +45,7 @@ function View({ data, subscriptions }: StoryProps & { subscriptions: Subscriptio
               <FittedBlock lines={[row.merchant]} size={row.size} />
             </div>
             <div className="subs-price">
-              <p>
-                {row.price}
-                {PER_MONTH}
-              </p>
+              <p>{`${row.price} ${PER_MONTH}`}</p>
               <Tag>{row.months}</Tag>
             </div>
           </div>
@@ -64,13 +60,10 @@ function View({ data, subscriptions }: StoryProps & { subscriptions: Subscriptio
         <div className="subs-figure">
           <FittedBlock lines={[formatColones(subscriptions.monthlyCrc)]} size="figure" />
         </div>
-        <p className="subs-unit">{EVERY_MONTH}</p>
+        <p className="subs-unit">{PER_MONTH}</p>
       </At>
       <At y={place.line} className="subs-line">
-        <Line size="body">
-          {amount}
-          {rest}
-        </Line>
+        <Line size="body">{line(subscriptions).join('')}</Line>
       </At>
     </Story>
   )

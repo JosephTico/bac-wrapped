@@ -61,10 +61,9 @@
   transform-origin: center top;
 }
 
-/* The tag at the start, the spend at the end; a long pair stacks. */
+/* The country and the date at the start, the spend at the end; a long set puts the spend under them. */
 .travel-facts {
   display: flex;
-  flex-wrap: wrap;
   justify-content: space-between;
   gap: 0.3cqb 3cqi;
   margin-block-start: 0.9cqb;
@@ -72,6 +71,17 @@
 
 .travel-facts[data-stacked] {
   flex-direction: column;
+}
+
+/* Two tags side by side. The date never gives way; a very long country is the one cut. */
+.travel-where {
+  display: flex;
+  gap: 2.5cqi;
+  min-inline-size: 0;
+}
+
+.travel-where .kit-tag:last-child {
+  flex: none;
 }
 
 .travel-spent {

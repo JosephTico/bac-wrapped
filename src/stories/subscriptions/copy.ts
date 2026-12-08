@@ -1,8 +1,7 @@
-import { formatColones, formatCount, formatMoneyValue } from '../../format'
+import { formatColones, formatCount, formatMoneyValue, plural } from '../../format'
 import type { SubscriptionsInsight } from '../../insights/types'
 
 export const TEASER = 'Hay cobros que llegan solos, sin preguntarte.'
-export const EVERY_MONTH = 'cada mes'
 const MAX_ROWS = 6
 /** A name this long is set a step smaller, so two fitted lines still fit a row. */
 const LONG_NAME = 16
@@ -17,14 +16,15 @@ export interface Row {
   months: string
 }
 
-export const PER_MONTH = ' al mes'
+/** The unit of every charge and of the figure. */
+export const PER_MONTH = 'al mes'
 
 export function rows(subscriptions: SubscriptionsInsight): Row[] {
   return subscriptions.list.slice(0, MAX_ROWS).map((entry) => ({
     merchant: entry.merchant,
     size: entry.merchant.length > LONG_NAME ? 'lead' : 'title',
     price: formatMoneyValue(entry.typical),
-    months: entry.months === 1 ? '1 mes' : `${formatCount(entry.months)} meses`,
+    months: plural(entry.months, 'mes', 'meses'),
   }))
 }
 
@@ -33,9 +33,9 @@ export function more(subscriptions: SubscriptionsInsight): string | null {
   return extra > 0 ? `+${formatCount(extra)} más` : null
 }
 
-/** The year's total and what follows it, so the poster can mask the amount. */
-export function line(subscriptions: SubscriptionsInsight): [amount: string, rest: string] {
-  return [formatColones(subscriptions.total.totalCrc), ` en el año, entre ${formatCount(subscriptions.list.length)} suscripciones.`]
+/** The year's total inside its sentence, so the poster can mask the amount. */
+export function line(subscriptions: SubscriptionsInsight): [before: string, amount: string, after: string] {
+  return ['Pagaste ', formatColones(subscriptions.total.totalCrc), ' en el año.']
 }
 
 /**
@@ -54,5 +54,5 @@ export function layout(subscriptions: SubscriptionsInsight): { top: number; row:
 
 export function describe(subscriptions: SubscriptionsInsight): string {
   const names = list.format(subscriptions.list.slice(0, 3).map((entry) => entry.merchant))
-  return `Pagás ${formatCount(subscriptions.list.length)} suscripciones: ${formatColones(subscriptions.monthlyCrc)} cada mes, ${formatColones(subscriptions.total.totalCrc)} en el año. Entre ellas: ${names}.`
+  return `Pagás ${plural(subscriptions.list.length, 'suscripción', 'suscripciones')} que suman ${formatColones(subscriptions.monthlyCrc)} al mes y ${formatColones(subscriptions.total.totalCrc)} en el año. Entre ellas están ${names}.`
 }

@@ -35,9 +35,9 @@ export function dayName(weekdays: WeekdayInsight): string {
 }
 
 export function weekendLine(weekdays: WeekdayInsight): string {
-  return `${formatPercent(weekdays.weekendShare)} de tus compras cayeron en fin de semana.`
+  return `Hiciste el ${formatPercent(weekdays.weekendShare)} de tus compras en fin de semana.`
 }
 
 export function describe(weekdays: WeekdayInsight): string {
-  return `El día que más comprás es el ${formatWeekday(weekdays.busiest)}. ${formatPercent(weekdays.weekendShare)} de tus compras fueron en fin de semana.`
+  return `El día que más comprás es el ${formatWeekday(weekdays.busiest)}. ${weekendLine(weekdays)}`
 }

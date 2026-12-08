@@ -1,9 +1,9 @@
-import { useState, type CSSProperties } from 'react'
+import { useLayoutEffect, useState, type CSSProperties, type RefObject } from 'react'
 import { formatPercent } from '../../format'
 import type { CardStat } from '../../insights/types'
 import { At, FittedBlock, kickLivery, Line, Sticker, Story, Tag, Teaser, teaserText, useStoryTimeline } from '../kit'
 import type { StoryProps } from '../types'
-import { cards, line, LINE_GAP, STACK_TOP, STRIP, TEASER, tilt, TONES } from './copy'
+import { cards, line, LINE_GAP, placePlan, STACK_TOP, STRIP, TEASER, tilt, TONES, type PlanPlace } from './copy'
 import './cards.css'
 
 /** Seconds between one card being dealt and the next. */
@@ -33,11 +33,15 @@ function View({ data, stats }: StoryProps & { stats: CardStat[] }) {
     if (figure) at.count(figure, landed, { to: list[0].share * 100, duration: COUNT, format: (value) => formatPercent(value / 100) })
     const behind = dealt.slice(1).flatMap((card) => Array.from(card.querySelectorAll('.cards-foot')))
     if (behind.length > 0) at.fadeUp(behind, landed + 0.2, { stagger: 0.12 })
-    const plans = at.select('.cards-card .kit-sticker')
-    if (plans.length > 0) at.pop(plans, landed + COUNT, { stagger: 0.08 })
-    at.fadeUp(dealt[0].querySelectorAll('.cards-foot .kit-tag'), landed + COUNT + 0.1)
+    // Each product name is mounted as a sticker and as a line; the measured placement shows one.
+    const stickers = at.select('.cards-top .kit-sticker')
+    if (stickers.length > 0) at.pop(stickers, landed + COUNT, { stagger: 0.08 })
+    const names = at.select('.cards-plan')
+    if (names.length > 0) at.fadeUp(names, landed + COUNT)
+    at.fadeUp(dealt[0].querySelectorAll('.cards-foot :is(.kit-tag, .cards-where)'), landed + COUNT + 0.1)
     at.fadeUp('.cards-line', closing)
   })
+  const plans = usePlans(story.scope, list.map((card) => `${card.label}|${card.plan}`).join('\n'))
   const front = list[order[0]]
 
   return (
@@ -49,6 +53,7 @@ function View({ data, stats }: StoryProps & { stats: CardStat[] }) {
       <At y={STACK_TOP} to={84} className="cards-stack">
         {list.map((card, index) => {
           const slot = order.indexOf(index)
+          const plan = plans[index]
           return (
             <div key={card.id} className="cards-card" style={{ '--slot': slot, '--strip': `${STRIP}cqb`, '--tilt': `${tilt(slot)}deg` } as CSSProperties}>
               {/* The timeline deals the card with a transform; the tilt lives one level in, where CSS owns it. */}
@@ -56,7 +61,8 @@ function View({ data, stats }: StoryProps & { stats: CardStat[] }) {
                 <button
                   type="button"
                   className="cards-hit"
-                  aria-label={slot === 0 ? `${card.label}, al frente` : `Traer al frente: ${card.label}`}
+                  aria-label={slot === 0 ? card.label : `Ver ${card.label}`}
+                  aria-current={slot === 0 || undefined}
                   aria-disabled={slot === 0 || undefined}
                   onClick={() => {
                     if (slot === 0) return
@@ -64,14 +70,22 @@ function View({ data, stats }: StoryProps & { stats: CardStat[] }) {
                     if (!story.reducedMotion) kickLivery(story.scope.current)
                   }}
                 />
-                <div className="cards-face" aria-hidden="true">
-                  <div className="cards-top">
-                    <span className="cards-label">{card.label}</span>
-                    {card.plan && (
-                      <Sticker size="note" tone={TONES[index].sticker}>
-                        {card.plan}
-                      </Sticker>
-                    )}
+                <div
+                  className="cards-face"
+                  aria-hidden="true"
+                  data-plan={plan?.where}
+                  style={plan?.where === 'beside' ? ({ '--plan-stretch': plan.stretch } as CSSProperties) : undefined}
+                >
+                  <div className="cards-head">
+                    <div className="cards-top">
+                      <span className="cards-label">{card.label}</span>
+                      {card.plan && (
+                        <Sticker size="note" tone={TONES[index].sticker}>
+                          {card.plan}
+                        </Sticker>
+                      )}
+                    </div>
+                    {card.plan && <Tag className="cards-plan">{card.plan}</Tag>}
                   </div>
                   <div className="cards-foot">
                     <div className="cards-row">
@@ -80,8 +94,21 @@ function View({ data, stats }: StoryProps & { stats: CardStat[] }) {
                       </div>
                       <Tag>{card.count}</Tag>
                     </div>
-                    {card.merchant && <Tag className="cards-tag">{card.merchant}</Tag>}
+                    {card.merchant && <p className="cards-where">{card.merchant}</p>}
                   </div>
+                  {card.plan && (
+                    <>
+                      <span className="cards-ruler" data-ruler="wide">
+                        <Sticker size="note">{card.plan}</Sticker>
+                      </span>
+                      <span className="cards-ruler" data-ruler="narrow">
+                        <Sticker size="note">{card.plan}</Sticker>
+                      </span>
+                      <span className="cards-ruler" data-ruler="line">
+                        {card.plan}
+                      </span>
+                    </>
+                  )}
                 </div>
               </div>
             </div>
@@ -94,8 +121,49 @@ function View({ data, stats }: StoryProps & { stats: CardStat[] }) {
         </div>
       </At>
       <p className="visually-hidden" role="status">
-        {`Al frente: ${front.label}`}
+        {front.label}
       </p>
     </Story>
   )
+}
+
+/**
+ * Measures each card's strip and decides where its product name goes, in the
+ * cards' own order. Re-measures when the frame resizes and when the fonts
+ * arrive. `signature` changes when a name or a product does.
+ */
+function usePlans(scope: RefObject<HTMLDivElement | null>, signature: string): PlanPlace[] {
+  const [plans, setPlans] = useState<PlanPlace[]>([])
+
+  useLayoutEffect(() => {
+    const root = scope.current
+    if (!root) return
+    // Computed widths, not client rects: the cards are dealt with a transform and sit tilted.
+    const width = (element: Element | null) => (element ? parseFloat(getComputedStyle(element).width) : 0)
+    const measure = () => {
+      const next = Array.from(root.querySelectorAll('.cards-face'), (face): PlanPlace => {
+        const top = face.querySelector('.cards-top')
+        const inner = width(top)
+        if (!top || !(inner > 0) || !face.querySelector('[data-ruler]')) return { where: 'none' }
+        return placePlan({
+          inner,
+          room: inner - width(top.querySelector('.cards-label')) - parseFloat(getComputedStyle(top).columnGap),
+          wide: width(face.querySelector('[data-ruler="wide"]')),
+          narrow: width(face.querySelector('[data-ruler="narrow"]')),
+          line: width(face.querySelector('[data-ruler="line"]')),
+        })
+      })
+      setPlans((old) => (JSON.stringify(old) === JSON.stringify(next) ? old : next))
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(root)
+    document.fonts.addEventListener('loadingdone', measure)
+    return () => {
+      observer.disconnect()
+      document.fonts.removeEventListener('loadingdone', measure)
+    }
+  }, [scope, signature])
+
+  return plans
 }

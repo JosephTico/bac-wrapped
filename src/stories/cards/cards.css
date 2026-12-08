@@ -45,26 +45,60 @@
   padding: 3cqi 4cqi 2.6cqi;
 }
 
+.cards-head {
+  display: grid;
+  row-gap: 1.2cqi;
+}
+
+/* The card's name at the start, its product at the end: they never touch and neither is cut. */
 .cards-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 2cqi;
+  gap: var(--story-gap);
 }
 
-.cards-label {
+.cards-label,
+.cards-ruler[data-ruler='line'] {
   font-family: var(--font-mono);
   font-size: var(--story-text-note);
-  font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums slashed-zero;
   letter-spacing: var(--tracking-label);
   white-space: nowrap;
 }
 
+.cards-label {
+  flex: none;
+  font-weight: var(--weight-strong);
+}
+
+/* The product sticker takes the width measured for it, down to half width. */
 .cards-top .kit-sticker {
-  min-inline-size: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  flex: none;
+  font-stretch: calc(var(--plan-stretch, 75) * 1%);
+}
+
+/* Mounted as a sticker and as a line; the measured placement shows one, or neither. */
+.cards-face:not([data-plan='beside']) .cards-top .kit-sticker,
+.cards-face:not([data-plan='line']) .cards-plan {
+  display: none;
+}
+
+/* Measured, never seen: the sticker at its own width and at half width, and the line. */
+.cards-ruler {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.cards-ruler[data-ruler='narrow'] .kit-sticker {
+  font-stretch: var(--wdth-condensed);
+}
+
+.cards-ruler[data-ruler='line'] {
+  font-weight: 500;
 }
 
 .cards-foot {
@@ -91,11 +125,11 @@
   gap: 2cqi;
 }
 
-.cards-row .kit-tag {
-  white-space: nowrap;
-}
-
-.cards-tag {
+/* A sentence, so it is set in the body face; a very long merchant is cut here and nowhere else. */
+.cards-where {
+  font-size: var(--story-text-note);
+  font-weight: 500;
+  line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

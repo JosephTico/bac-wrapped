@@ -1,7 +1,7 @@
 import { formatColones } from '../../format'
 import type { WrappedData } from '../../insights/types'
 import type { Poster } from '../../share/poster'
-import { EVERY_MONTH, layout, line, more, PER_MONTH, rows } from './copy'
+import { layout, line, more, PER_MONTH, rows } from './copy'
 
 export function poster(p: Poster, data: WrappedData): void {
   const subscriptions = data.subscriptions
@@ -30,7 +30,7 @@ export function poster(p: Poster, data: WrappedData): void {
     const end = { x: board.x + pad + p.cqi(46), maxWidth: board.width - 2 * pad - p.cqi(46), align: 'end', color: ink, maxLines: 1 } as const
     const stack = body * 1.1 + p.cqb(0.3) + note * 1.2
     const y = top + (rowHeight - stack) / 2
-    p.text(p.money(row.price) + PER_MONTH, { ...end, y, size: 'body', weight: 700 })
+    p.text(`${p.money(row.price)} ${PER_MONTH}`, { ...end, y, size: 'body', weight: 700 })
     p.tag(row.months, { ...end, y: y + body * 1.1 + p.cqb(0.3) })
   })
 
@@ -44,10 +44,10 @@ export function poster(p: Poster, data: WrappedData): void {
   ctx.fillStyle = p.color('--color-fg')
   ctx.textAlign = 'left'
   ctx.textBaseline = 'alphabetic'
-  ctx.fillText(EVERY_MONTH, p.cqi(72), figure.bottom)
+  ctx.fillText(PER_MONTH, p.cqi(72), figure.bottom)
   if ('fontStretch' in ctx) ctx.fontStretch = 'normal'
 
-  const [amount, rest] = line(subscriptions)
-  p.text(p.money(amount) + rest, { y: p.cqb(place.line), size: 'body' })
+  const [before, amount, after] = line(subscriptions)
+  p.text(before + p.money(amount) + after, { y: p.cqb(place.line), size: 'body' })
   p.footer()
 }

@@ -71,11 +71,11 @@ function View({ data, travel }: StoryProps & { travel: TravelInsight }) {
                 <span className="travel-stop" />
                 <FittedBlock lines={[stop.name]} size={place.size} />
                 <div className="travel-facts" data-stacked={stop.stacked || undefined}>
-                  <Tag>{stop.tag}</Tag>
-                  <p className="travel-spent">
-                    {stop.count}
-                    {stop.amount}
-                  </p>
+                  <div className="travel-where">
+                    {stop.country && <Tag>{stop.country}</Tag>}
+                    <Tag>{stop.date}</Tag>
+                  </div>
+                  <p className="travel-spent">{`${stop.count} · ${stop.amount}`}</p>
                 </div>
               </li>
             ))}

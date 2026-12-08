@@ -1,6 +1,32 @@
 import type { WrappedData } from '../../insights/types'
 import type { Poster } from '../../share/poster'
-import { cards, line, LINE_GAP, STACK_TOP, STRIP, tilt, TONES } from './copy'
+import { cards, line, LINE_GAP, placePlan, STACK_TOP, STRIP, tilt, TONES } from './copy'
+
+/**
+ * The product sticker, ending at `right`, with its letters at `stretch`
+ * percent width. The canvas has no width axis between its keywords, so the
+ * letters are scaled from the sticker's own 75.
+ */
+function sticker(p: Poster, text: string, right: number, y: number, stretch: number, tone: 'fluor' | 'cream'): void {
+  const { ctx } = p
+  const size = p.size('note')
+  const height = size * 1.6
+  ctx.save()
+  ctx.font = `800 ${size}px ${p.family('display')}`
+  if ('fontStretch' in ctx) ctx.fontStretch = 'condensed'
+  const width = (ctx.measureText(text).width * stretch) / 75 + size * 1.4
+  ctx.fillStyle = p.color(`--vinyl-${tone}`)
+  ctx.beginPath()
+  ctx.roundRect(right - width, y, width, height, height / 2)
+  ctx.fill()
+  ctx.fillStyle = p.color('--vinyl-ink')
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'alphabetic'
+  ctx.translate(right - width / 2, y + (height + ctx.measureText('H').actualBoundingBoxAscent) / 2)
+  ctx.scale(stretch / 75, 1)
+  ctx.fillText(text, 0, 0)
+  ctx.restore()
+}
 
 export function poster(p: Poster, data: WrappedData): void {
   const stats = data.cards
@@ -28,13 +54,21 @@ export function poster(p: Poster, data: WrappedData): void {
     // The brand stands in for the masked label: a poster carries no card digits.
     p.text(card.brand, { ...inner, y: box.y + p.cqi(3.6), size: 'note', font: 'mono', weight: 700, color: ink, maxLines: 1 })
     if (card.plan) {
-      const plan = p.sticker(card.plan, { x: -9999, y: -9999, size: 'note', tone: tone.sticker })
-      p.sticker(card.plan, { x: box.x + width - p.cqi(4) - plan.width, y: box.y + p.cqi(3), size: 'note', tone: tone.sticker })
+      ctx.font = `700 ${note}px ${p.family('mono')}`
+      const brand = ctx.measureText(card.brand).width
+      ctx.font = `500 ${note}px ${p.family('mono')}`
+      const lineWidth = ctx.measureText(card.plan).width + card.plan.length * note * 0.04
+      // Measured off-canvas, as the story measures its hidden rulers.
+      const wide = p.sticker(card.plan, { x: -9999, y: -9999, size: 'note' }).width
+      const padding = note * 1.4
+      const spot = placePlan({ inner: inner.maxWidth, room: inner.maxWidth - brand - p.cqi(3), wide, narrow: padding + ((wide - padding) * 50) / 75, line: lineWidth })
+      if (spot.where === 'beside') sticker(p, card.plan, inner.x + inner.maxWidth, box.y + p.cqi(3), spot.stretch, tone.sticker)
+      else if (spot.where === 'line') p.tag(card.plan, { ...inner, y: box.y + p.cqi(3.6) + note * 1.2 + p.cqi(1.2), color: ink })
     }
     // From the foot up: where the card mostly went, then the figure with its count on one baseline.
     const foot = box.y + height - p.cqi(2.6)
     const baseline = card.merchant ? foot - note * 1.2 - p.cqi(1.2) : foot
-    if (card.merchant) p.tag(card.merchant, { ...inner, y: foot - note * 1.2, color: ink })
+    if (card.merchant) p.text(card.merchant, { ...inner, y: foot - note * 1.2, size: 'note', weight: 500, lineHeight: 1.2, color: ink, maxLines: 1 })
     const figure = p.cqi(10)
     p.fitted([card.figure], { x: inner.x, y: baseline - figure * 0.7, width: width / 2, size: figure, color: ink })
     p.tag(card.count, { ...inner, y: baseline - note * 0.95, align: 'end', color: ink })

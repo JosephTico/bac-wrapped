@@ -1,10 +1,10 @@
-import { formatColones, formatCount, formatLongDate } from '../../format'
+import { formatColones, formatLongDate, plural } from '../../format'
 import type { TravelInsight } from '../../insights/types'
 
 export const TEASER = 'Tu tarjeta también salió del país.'
 const MAX_ROWS = 5
-/** Characters of tag plus spend that one line of a row holds at the note size. */
-const ONE_LINE = 36
+/** Characters of country, date and spend that one line of a row holds at the note size. */
+const ONE_LINE = 34
 
 const regions = new Intl.DisplayNames(['es'], { type: 'region' })
 
@@ -20,13 +20,16 @@ function countryName(code: string): string {
 export interface Place {
   /** The city, or the country when the city is unknown, in capitals. */
   name: string
-  /** `Colombia · 13 de marzo`; only the date when the name is already the country. */
-  tag: string
+  /** `Colombia`, a tag of its own; null when the name is already the country. */
+  country: string | null
+  /** `13 de marzo`, the first purchase there: the other tag. */
+  date: string
+  /** `21 compras`. */
   count: string
   amount: string
-  /** The tag and the spend are too long for one line: the spend goes under the tag. */
+  /** The tags and the spend are too long for one line: the spend goes under the tags. */
   stacked: boolean
-  /** `Lima, Perú (13 de marzo)`, for the text alternative. */
+  /** `en Lima, Perú, desde el 13 de marzo`, for the text alternative. */
   spoken: string
 }
 
@@ -38,33 +41,29 @@ export function places(travel: TravelInsight): Place[] {
     .map((place) => {
       const country = countryName(place.country)
       const date = formatLongDate(place.first)
-      const tag = place.city ? `${country} · ${date}` : date
-      const count = place.count === 1 ? '1 compra · ' : `${formatCount(place.count)} compras · `
+      const count = plural(place.count, 'compra', 'compras')
       const amount = formatColones(place.total.totalCrc)
       return {
         name: (place.city ?? country).toLocaleUpperCase('es'),
-        tag,
+        country: place.city ? country : null,
+        date,
         count,
         amount,
         // By length, not by measuring, so the story and its poster always agree.
-        stacked: tag.length + count.length + amount.length > ONE_LINE,
-        spoken: `${place.city ? `${place.city}, ${country}` : country} (${date})`,
+        stacked: (place.city ? country.length : 0) + date.length + count.length + amount.length > ONE_LINE,
+        spoken: `en ${place.city ? `${place.city}, ${country}` : country}, desde el ${date}`,
       }
     })
 }
 
 export function more(travel: TravelInsight): string | null {
   const extra = travel.places.length - MAX_ROWS
-  return extra > 0 ? `+${formatCount(extra)} más` : null
-}
-
-function countries(travel: TravelInsight): string {
-  return travel.countries === 1 ? '1 país' : `${formatCount(travel.countries)} países`
+  return extra > 0 ? `+${extra} más` : null
 }
 
 /** The claim over the list: a smaller line, then the count. */
 export function header(travel: TravelInsight): [{ text: string; size: 'title' }, string] {
-  return [{ text: 'TU TARJETA VIAJÓ A', size: 'title' }, countries(travel).toLocaleUpperCase('es')]
+  return [{ text: 'TU TARJETA VIAJÓ A', size: 'title' }, plural(travel.countries, 'PAÍS', 'PAÍSES')]
 }
 
 /**
@@ -79,5 +78,5 @@ export function describe(travel: TravelInsight): string {
   const list = places(travel)
     .map((place) => place.spoken)
     .join('; ')
-  return `Tu tarjeta viajó a ${countries(travel)}: ${list}.`
+  return `Usaste tu tarjeta en ${plural(travel.countries, 'país', 'países')}: ${list}.`
 }

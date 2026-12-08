@@ -29,23 +29,31 @@
   overflow: clip;
 }
 
-/* The smallest purchase, as a strip no wider than its sentence. */
-.biggest-small-board {
-  inline-size: fit-content;
+/* Two tags at the foot: the date at the start, the city at the end; a long pair stacks. */
+.biggest-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6cqb 3cqi;
+}
+
+.biggest-foot[data-stacked] {
+  flex-direction: column;
+}
+
+/* Under the placard: the smallest purchase on a board no wider than its sentence, then the run of days. */
+.biggest-under {
+  display: grid;
+  justify-items: start;
+  row-gap: 2cqb;
+}
+
+.biggest-small {
   max-inline-size: 100%;
-  padding: 0.5em 1em 0.42em;
-  border-radius: var(--radius-pill);
+  padding: 0.5em 0.9em 0.42em;
+  border-radius: var(--story-radius-board);
   background: var(--placard-bg);
   color: var(--placard-fg);
   font-size: var(--story-text-body);
   font-weight: var(--weight-strong);
-  line-height: 1.1;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.biggest-lines {
-  display: grid;
-  row-gap: 2.2cqb;
+  line-height: 1.15;
 }

@@ -2,11 +2,9 @@ import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type RefO
 import { At, FittedBlock, Line, Sticker, Story, Tag, Teaser, teaserText, useStoryTimeline } from '../kit'
 import type { StoryProps } from '../types'
 import { HEADING, rows, teaser, type MonthRow } from './copy'
-import { BAR_FLOOR, BAR_PAD, GAP, HEADING_TOP, LIST_END, LIST_HEIGHT, LIST_TOP, OPEN, TRACK, barLength, place, sizes, type Placement } from './layout'
+import { BAR_FLOOR, BAR_PAD, GAP, HEADING_TOP, LIST_END, LIST_HEIGHT, LIST_TOP, MAX_REST, OPEN, TALL, TRACK, barLength, eraFits, place, type Placement } from './layout'
 import './months.css'
 
-/** Before the first measure: nothing inside a bar, so nothing can overflow one. */
-const UNPLACED: Placement = { era: 'out', sticker: 'out' }
 /** The rows follow the heading; the peak takes its colour and the impact once they are in. */
 const LIST = 2.9
 const PEAK = 4.7
@@ -36,7 +34,6 @@ export function Months({ data }: StoryProps) {
     const quietest = at.select('.months-row:not([data-peak]) .months-pin')
     if (quietest.length > 0) at.pop(quietest, PEAK + 0.3)
   })
-  const { rest, squeezed } = sizes(list.length)
 
   return (
     <Story story={story} livery="rail" className="months">
@@ -52,13 +49,23 @@ export function Months({ data }: StoryProps) {
           ref={root}
           className="months-list"
           data-open={open !== null || undefined}
-          style={{ '--months-rest': `${rest}cqb`, '--months-squeezed': `${squeezed}cqb`, '--months-open': `${OPEN}cqb` } as CSSProperties}
+          style={
+            {
+              '--months-count': list.length,
+              '--months-talls': placements.filter((placement) => placement.tall).length,
+              '--months-height': `${LIST_HEIGHT}cqb`,
+              '--months-max': `${MAX_REST}cqb`,
+              '--months-open': `${OPEN}cqb`,
+              '--months-tall': `calc(${TALL.cqi}cqi + ${TALL.cqb}cqb)`,
+            } as CSSProperties
+          }
         >
           {list.map((row, index) => (
             <Row
               key={row.month}
               row={row}
-              placement={placements[index] ?? UNPLACED}
+              // Before the first measure: nothing inside a bar, so nothing can overflow one.
+              placement={placements[index] ?? { era: 'out', lines: [row.era], pin: row.sticker ? 'out' : null, stack: false, tall: false, cut: false }}
               open={open === row.month}
               onToggle={() => setOpen((old) => (old === row.month ? null : row.month))}
             />
@@ -71,6 +78,17 @@ export function Months({ data }: StoryProps) {
 
 function Row({ row, placement, open, onToggle }: { row: MonthRow; placement: Placement; open: boolean; onToggle(): void }) {
   const detail = useId()
+  // One span per line; a squeezed or open row runs them together on one line.
+  const era = (
+    <span className="months-era">
+      {placement.lines.map((line, index) => (
+        <span key={index} className="months-line">
+          {index > 0 && ' '}
+          {line}
+        </span>
+      ))}
+    </span>
+  )
   return (
     <li
       className="months-row"
@@ -79,7 +97,9 @@ function Row({ row, placement, open, onToggle }: { row: MonthRow; placement: Pla
       data-peak={row.peak || undefined}
       data-plain={row.plain || undefined}
       data-era={placement.era}
-      data-sticker={placement.sticker ?? undefined}
+      data-pin={placement.pin ?? undefined}
+      data-stack={placement.stack || undefined}
+      data-tall={placement.tall || undefined}
       style={{ '--share': row.share } as CSSProperties}
     >
       {row.hasPurchases && <button type="button" className="months-toggle" aria-expanded={open} aria-controls={detail} aria-label={`${row.name}: ${row.era}`} onClick={onToggle} />}
@@ -90,7 +110,7 @@ function Row({ row, placement, open, onToggle }: { row: MonthRow; placement: Pla
         {row.hasPurchases && (
           <div className="months-bar">
             <div className="months-head" aria-hidden="true">
-              <span className="months-era">{row.era}</span>
+              {era}
               {row.sticker && (
                 <span className="months-pin">
                   <Sticker size="note" tone="ground">
@@ -114,15 +134,18 @@ function Row({ row, placement, open, onToggle }: { row: MonthRow; placement: Pla
           </div>
         )}
         <div className="months-aside" aria-hidden="true">
-          <span className="months-era">{row.era}</span>
+          {era}
           {row.sticker && (
             <span className="months-pin">
               <Sticker size="note">{row.sticker}</Sticker>
             </span>
           )}
         </div>
+        {/* Each word and a space, measured to break the era where its two lines are most even. */}
         <span className="months-ruler months-label" data-ruler="era" aria-hidden="true">
-          {row.era}
+          {[...row.era.split(' '), ' '].map((word, index) => (
+            <span key={index}>{word}</span>
+          ))}
         </span>
         {row.sticker && (
           <span className="months-ruler" data-ruler="sticker" aria-hidden="true">
@@ -141,25 +164,28 @@ function Row({ row, placement, open, onToggle }: { row: MonthRow; placement: Pla
 function usePlacements(list: MonthRow[]): [RefObject<HTMLOListElement | null>, Placement[]] {
   const root = useRef<HTMLOListElement>(null)
   const [placements, setPlacements] = useState<Placement[]>([])
-  const signature = list.map((row) => `${row.era}|${row.sticker}|${row.share}`).join('\n')
+  const signature = list.map((row) => `${row.era}|${row.sticker}|${row.share}|${row.hasPurchases}`).join('\n')
 
   useLayoutEffect(() => {
     const element = root.current
     if (!element) return
+    // Computed widths, not client rects: the row may be mid-animation.
+    const width = (ruler: Element) => parseFloat(getComputedStyle(ruler).width)
     const measure = () => {
       const track = element.querySelector<HTMLElement>('.months-track')?.clientWidth ?? 0
       if (track === 0) return
       const cqi = track / TRACK
       const next = Array.from(element.children, (row): Placement => {
-        // Computed widths, not client rects: the row may be mid-animation.
-        const [era, pin] = ['era', 'sticker'].map((name) => {
-          const ruler = row.querySelector(`[data-ruler="${name}"]`)
-          return ruler ? parseFloat(getComputedStyle(ruler).width) : null
-        })
+        const ruler = Array.from(row.querySelector('[data-ruler="era"]')?.children ?? [])
+        const words = ruler.slice(0, -1).map((word) => word.textContent ?? '')
+        // A month without purchases has no bar: its line starts where a bar would.
+        if (!row.querySelector('.months-bar')) return { era: 'out', lines: [words.join(' ')], pin: null, stack: false, tall: false, cut: false }
+        const widths = ruler.map(width)
+        const pin = row.querySelector('[data-ruler="sticker"]')
         return place({
           bar: barLength(Number((row as HTMLElement).dataset.share), track, BAR_FLOOR * cqi),
-          era: era ?? 0,
-          sticker: pin,
+          era: eraFits(words, widths.slice(0, -1), widths.at(-1) ?? 0),
+          sticker: pin ? width(pin) : null,
           track,
           pad: BAR_PAD * cqi,
           gap: GAP * cqi,

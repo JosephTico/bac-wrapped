@@ -1,8 +1,10 @@
-import { formatColones, formatCount, formatPercent } from '../../format'
+import { formatColones, formatPercent, plural, pluralNoun } from '../../format'
 import type { CardStat } from '../../insights/types'
 
 export const TEASER = 'Tenés una tarjeta consentida.'
 const MAX_CARDS = 4
+
+const list = new Intl.ListFormat('es', { type: 'conjunction' })
 
 /** Board and sticker tones, front card first. */
 export const TONES = [
@@ -18,6 +20,7 @@ export interface Card {
   label: string
   /** What the poster and the text alternative print in its place. */
   brand: string
+  /** The product as the statement prints it: `CASH BACK PREMIUM`. */
   plan: string | null
   share: number
   figure: string
@@ -32,25 +35,45 @@ export function cards(stats: CardStat[]): Card[] {
   return [...stats]
     .sort((a, b) => b.share - a.share)
     .slice(0, MAX_CARDS)
-    .map((card) => {
-      const count = card.count === 1 ? '1 compra' : `${formatCount(card.count)} compras`
-      return {
-        id: card.accountId,
-        label: card.label,
-        brand: card.brand ?? 'TARJETA',
-        plan: card.loyaltyPlan ?? null,
-        share: card.share,
-        figure: formatPercent(card.share),
-        count,
-        merchant: card.topMerchant ? `sobre todo en ${card.topMerchant}` : null,
-      }
-    })
+    .map((card) => ({
+      id: card.accountId,
+      label: card.label,
+      brand: card.brand ?? 'TARJETA',
+      plan: card.loyaltyPlan ?? null,
+      share: card.share,
+      figure: formatPercent(card.share),
+      count: plural(card.count, 'compra', 'compras'),
+      merchant: card.topMerchant ? `sobre todo en ${card.topMerchant}` : null,
+    }))
+}
+
+/** Where a card's product name goes. */
+export type PlanPlace =
+  /** A sticker at the end of the strip, its letters at `stretch` percent width (75 is the sticker's own). */
+  | { where: 'beside'; stretch: number }
+  /** A line of its own under the strip. */
+  | { where: 'line' }
+  | { where: 'none' }
+
+/**
+ * The strip holds the card's name at its start and the product at its end;
+ * they never touch and neither is cut. The product is a sticker when it fits
+ * in `room` (what the name and the gap leave), squeezed down to half width
+ * when it must be; else a line of its own; left out only when the card is
+ * narrower than that line. Every length is in the same unit.
+ */
+export function placePlan(sizes: { inner: number; room: number; wide: number; narrow: number; line: number }): PlanPlace {
+  const { inner, room, wide, narrow, line } = sizes
+  if (wide <= room) return { where: 'beside', stretch: 75 }
+  // Widths run linearly along the width axis between two measured stops; half a point of slack for rounding.
+  if (narrow <= room && wide > narrow) return { where: 'beside', stretch: Math.max(50, 50 + (25 * (room - narrow)) / (wide - narrow) - 0.5) }
+  return line <= inner ? { where: 'line' } : { where: 'none' }
 }
 
 /** The claim around its amount, so the poster can mask the amount. */
 export function line(stats: CardStat[]): [before: string, amount: string, after: string] {
   const favourite = stats.reduce((best, card) => (card.share > best.share ? card : best))
-  return [`Tu consentida: ${formatPercent(favourite.share)} de todo lo que gastaste con tarjeta, `, formatColones(favourite.total.totalCrc), '.']
+  return ['Gastaste ', formatColones(favourite.total.totalCrc), ' con la tarjeta que más usás.']
 }
 
 /**
@@ -69,6 +92,7 @@ export function tilt(slot: number): number {
 
 export function describe(stats: CardStat[]): string {
   const [first, ...rest] = cards(stats)
-  const opening = `Tu tarjeta más usada: ${first.brand}, ${first.figure} de tus compras.`
-  return rest.length > 0 ? `${opening} Después: ${rest.map((card) => `${card.brand}, ${card.figure}`).join('; ')}.` : opening
+  const opening = `Tu tarjeta más usada es la ${first.brand}: pagaste con ella el ${first.figure} de lo que gastaste con tarjeta.`
+  if (rest.length === 0) return opening
+  return `${opening} Después ${pluralNoun(rest.length, 'sigue', 'siguen')} ${list.format(rest.map((card) => `la ${card.brand} con el ${card.figure}`))}.`
 }

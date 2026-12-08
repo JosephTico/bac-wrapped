@@ -1,13 +1,11 @@
-import { formatCount, formatLongDate, formatMoneyValue } from '../../format'
+import { formatLongDate, formatMoneyValue, plural } from '../../format'
 import type { ExtremesInsight } from '../../insights/types'
 
 export const TEASER = 'Una compra pesó más que todas las demás.'
 /** Above the placard: what the figure is. */
 export const CLAIM = ['TU COMPRA', 'MÁS GRANDE'] as const
-
-function days(count: number): string {
-  return count === 1 ? '1 día' : `${formatCount(count)} días`
-}
+/** Characters of date plus city that one line of the placard holds at the note size. */
+const ONE_LINE = 28
 
 /** The merchant in capitals. A long name is set a step smaller, so it fits the board in two lines. */
 export function merchant(extremes: ExtremesInsight): { text: string; size: 'headline' | 'title' } {
@@ -15,21 +13,31 @@ export function merchant(extremes: ExtremesInsight): { text: string; size: 'head
   return { text, size: text.length > 18 ? 'title' : 'headline' }
 }
 
-export function tag(extremes: ExtremesInsight): string {
-  const { date, city } = extremes.biggest
-  return city ? `${formatLongDate(date)} · ${city}` : formatLongDate(date)
+/**
+ * The date and, when the merchant has one, the city: two facts, so two
+ * tags. They share a line unless together they are too long for it. Decided
+ * by length, not by measuring, so the story and its poster always agree.
+ */
+export function tags(extremes: ExtremesInsight): { date: string; city: string | null; stacked: boolean } {
+  const date = formatLongDate(extremes.biggest.date)
+  const city = extremes.biggest.city ?? null
+  return { date, city, stacked: city !== null && date.length + city.length > ONE_LINE }
 }
 
 /** The sentence around its amount, so the poster can mask the amount. */
 export function smallest(extremes: ExtremesInsight): [before: string, amount: string, after: string] {
-  return ['La más chiquita: ', formatMoneyValue(extremes.smallest.money), ` en ${extremes.smallest.merchant}.`]
+  return ['Tu compra más pequeña fue de ', formatMoneyValue(extremes.smallest.money), ` en ${extremes.smallest.merchant}.`]
 }
 
-export function lines(extremes: ExtremesInsight): [string, string] {
-  return [`Tu racha: ${days(extremes.spendingStreak.days)} seguidos comprando.`, `Tu récord sin tocar la tarjeta: ${days(extremes.quietStreak.days)}.`]
+/** The longest run of days with a purchase. Null under two days: one day is not a run. */
+export function streak(extremes: ExtremesInsight): string | null {
+  const { days } = extremes.spendingStreak
+  return days < 2 ? null : `Llegaste a comprar ${plural(days, 'día', 'días')} seguidos.`
 }
 
 export function describe(extremes: ExtremesInsight): string {
-  const { biggest, spendingStreak, quietStreak } = extremes
-  return `Tu compra más grande: ${formatMoneyValue(biggest.money)} en ${biggest.merchant}, el ${formatLongDate(biggest.date)}. ${smallest(extremes).join('')} Racha más larga comprando: ${days(spendingStreak.days)}. Sin comprar: ${days(quietStreak.days)}.`
+  const { biggest } = extremes
+  const base = `Tu compra más grande fue de ${formatMoneyValue(biggest.money)} en ${biggest.merchant}, el ${formatLongDate(biggest.date)}. ${smallest(extremes).join('')}`
+  const run = streak(extremes)
+  return run ? `${base} ${run}` : base
 }

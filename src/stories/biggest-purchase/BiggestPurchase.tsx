@@ -1,8 +1,8 @@
-import { formatLongDate, formatMoney, formatMoneyValue } from '../../format'
+import { formatMoney, formatMoneyValue } from '../../format'
 import type { ExtremesInsight } from '../../insights/types'
 import { At, FittedBlock, Line, Placard, Story, Tag, teaserText, useStoryTimeline } from '../kit'
 import type { StoryProps } from '../types'
-import { CLAIM, lines, merchant, smallest, TEASER } from './copy'
+import { CLAIM, merchant, smallest, streak, tags, TEASER } from './copy'
 import './biggest-purchase.css'
 
 /** The placard falls half a second after the claim lands. */
@@ -20,8 +20,10 @@ export function BiggestPurchase({ data }: StoryProps) {
 
 function View({ data, extremes }: StoryProps & { extremes: ExtremesInsight }) {
   const { amount, currency } = extremes.biggest.money
-  const { date, city } = extremes.biggest
-  const story = useStoryTimeline({ settle: 9.7, dependencies: [amount, currency, city] }, (tl, at) => {
+  const foot = tags(extremes)
+  const run = streak(extremes)
+  // The storyboard settles at 9.7 after two lines; one of them is gone, so the story settles after the one left.
+  const story = useStoryTimeline({ settle: 9.2, dependencies: [amount, currency, foot.city, run] }, (tl, at) => {
     const { ease, duration } = at.motion
     // Dollars count in cents, so the figure lands on its real decimals.
     const minor = currency === 'USD' ? 100 : 1
@@ -48,12 +50,12 @@ function View({ data, extremes }: StoryProps & { extremes: ExtremesInsight }) {
     at.show('.biggest-merchant', MERCHANT)
     at.stretch('.biggest-merchant [data-fit-line]', MERCHANT)
     at.impact('.biggest-merchant', MERCHANT + duration.beat, 0.5)
-    if (city) at.show('.biggest-city', MERCHANT)
+    if (foot.city) at.show('.biggest-city', MERCHANT)
 
     // Small and fast, from the start edge.
     at.show('.biggest-small', 8)
     tl.fromTo('.biggest-small', { x: -at.cqi(100) }, { x: 0, duration: duration.fast, ease: ease.smoothOut }, 8)
-    at.fadeUp('.biggest-lines .kit-line', 8.7, { stagger: 0.5 })
+    if (run) at.fadeUp('.biggest-streak', 8.7)
   })
   const name = merchant(extremes)
 
@@ -70,23 +72,21 @@ function View({ data, extremes }: StoryProps & { extremes: ExtremesInsight }) {
           <div className="biggest-merchant">
             <FittedBlock lines={[name.text]} size={name.size} />
           </div>
-          <Tag>
-            {formatLongDate(date)}
-            {city && <span className="biggest-city"> · {city}</span>}
-          </Tag>
+          <div className="biggest-foot" data-stacked={foot.stacked || undefined}>
+            <Tag>{foot.date}</Tag>
+            {foot.city && <Tag className="biggest-city">{foot.city}</Tag>}
+          </div>
         </Placard>
       </At>
-      <At y={60} className="biggest-small">
-        <p className="biggest-small-board" data-tone="accent">
+      <At y={60} className="biggest-under">
+        <p className="biggest-small" data-tone="accent">
           {smallest(extremes).join('')}
         </p>
-      </At>
-      <At y={70} className="biggest-lines">
-        {lines(extremes).map((line) => (
-          <Line key={line} size="body">
-            {line}
+        {run && (
+          <Line size="body" className="biggest-streak">
+            {run}
           </Line>
-        ))}
+        )}
       </At>
     </Story>
   )

@@ -1,4 +1,4 @@
-import { formatColones, formatCount, formatMonthName } from '../../format'
+import { formatColones, formatCount, formatMonthName, plural } from '../../format'
 import { CATEGORY_LABELS } from '../../insights/labels'
 import type { WrappedData } from '../../insights/types'
 
@@ -22,7 +22,9 @@ function mon(month: string): string {
 }
 
 export function teaser(data: WrappedData): string {
-  const count = formatCount(rows(data).length)
+  const months = rows(data).length
+  if (months === 1) return 'Un mes, visto de cerca.'
+  const count = formatCount(months)
   return `${count} meses, ${count} versiones de vos.`
 }
 
@@ -46,6 +48,8 @@ export interface MonthRow {
   count: string
   merchant: string | null
   category: string | null
+  /** The month as a sentence of the text alternative; null without purchases. */
+  spoken: string | null
 }
 
 export function rows(data: WrappedData): MonthRow[] {
@@ -56,23 +60,28 @@ export function rows(data: WrappedData): MonthRow[] {
   return list.map((entry) => {
     const hasPurchases = entry.count > 0
     const peak = hasPurchases && entry.month === months.peak
-    const count = `${formatCount(entry.count)} compras`
-    const era = hasPurchases ? (data.narrative?.eras[entry.month] ?? entry.topMerchant ?? count) : EMPTY
+    const count = plural(entry.count, 'compra', 'compras')
+    const nickname = data.narrative?.eras[entry.month]
+    const era = hasPurchases ? (nickname ?? entry.topMerchant ?? count) : EMPTY
     const category = entry.topCategory
+    const name = formatMonthName(entry.month)
+    const amount = formatColones(entry.spent.totalCrc)
+    const spent = entry.topMerchant ? `En ${name} gastaste ${amount}, sobre todo en ${entry.topMerchant}.` : `En ${name} gastaste ${amount}.`
     return {
       month: entry.month,
       short: mon(entry.month),
-      name: formatMonthName(entry.month),
+      name,
       share: hasPurchases ? Math.max(0, entry.spent.totalCrc) / largest : 0,
       hasPurchases,
       era,
       plain: era === entry.topMerchant,
       peak,
       sticker: peak ? PEAK : hasPurchases && entry.month === months.quietest ? QUIETEST : null,
-      amount: formatColones(entry.spent.totalCrc),
+      amount,
       count,
       merchant: entry.topMerchant ? `Sobre todo en ${entry.topMerchant}` : null,
       category: category ? (data.categories?.find((known) => known.id === category)?.label ?? CATEGORY_LABELS[category]) : null,
+      spoken: !hasPurchases ? null : nickname ? `${name.charAt(0).toLocaleUpperCase('es')}${name.slice(1)}, «${nickname}»: ${amount}.` : spent,
     }
   })
 }
@@ -80,8 +89,6 @@ export function rows(data: WrappedData): MonthRow[] {
 export function describe(data: WrappedData): string {
   const months = data.months
   if (!months) return ''
-  const each = rows(data)
-    .filter((row) => row.hasPurchases)
-    .map((row) => `${row.name}: ${row.amount}, ${row.era}.`)
-  return [`Tu año mes a mes. El pico fue ${formatMonthName(months.peak)} y el más tranquilo ${formatMonthName(months.quietest)}.`, ...each].join(' ')
+  const each = rows(data).flatMap((row) => row.spoken ?? [])
+  return [`Este es tu gasto mes a mes. Gastaste más en ${formatMonthName(months.peak)} y menos en ${formatMonthName(months.quietest)}.`, ...each].join(' ')
 }

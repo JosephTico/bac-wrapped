@@ -18,7 +18,11 @@ export function poster(p: Poster, data: WrappedData): void {
   const gap = p.cqi(GAP)
   const note = p.size('note')
   const stickerHeight = note * 1.6
-  const eraFont = `700 ${note}px ${p.family('body')}`
+  const stackGap = p.cqb(0.3)
+  const eraWidth = (text: string) => {
+    ctx.font = `700 ${note}px ${p.family('body')}`
+    return ctx.measureText(text).width
+  }
 
   list.forEach((row, index) => {
     const top = p.cqb(LIST_TOP) + index * rowHeight
@@ -41,7 +45,7 @@ export function poster(p: Poster, data: WrappedData): void {
 
     ctx.fillStyle = p.color(row.peak ? '--color-accent' : '--color-surface')
     ctx.beginPath()
-    ctx.roundRect(trackX, top + inset, bar, rowHeight - 2 * inset, p.cqi(1.4))
+    ctx.roundRect(trackX, rowTop + inset, spot.bar, rowHeight - 2 * inset, p.cqi(1.4))
     ctx.fill()
 
     const pinInside = placement.sticker === 'in' && pinWidth !== null

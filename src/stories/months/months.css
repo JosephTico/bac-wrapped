@@ -5,12 +5,16 @@
   inset-inline-end: 14cqi;
 }
 
-/* The peak's bar takes the impact from its start edge. */
-.months-track {
-  transform-origin: left center;
-}
-
+/*
+ * Row sizes, from what the component sets. At rest a row that holds a
+ * two-line era over its sticker is tall and the others share what is left;
+ * while one is open the others are squeezed. `layout.ts` has the same sums
+ * for the poster.
+ */
 .months-list {
+  --months-rest: min((var(--months-height) - var(--months-talls) * var(--months-tall)) / max(1, var(--months-count) - var(--months-talls)), var(--months-max));
+  --months-squeezed: min(var(--months-rest), (var(--months-height) - var(--months-open)) / max(1, var(--months-count) - 1));
+
   display: flex;
   flex-direction: column;
   margin: 0;
@@ -25,6 +29,10 @@
   column-gap: 2cqi;
   block-size: var(--months-rest);
   padding-block: 0.35cqb;
+}
+
+.months-row[data-tall] {
+  block-size: var(--months-tall);
 }
 
 .months-list[data-open] .months-row {
@@ -52,6 +60,7 @@
   outline-offset: 0;
 }
 
+/* Beside the bar's first line: an open row keeps its month at the top. */
 .months-mon {
   display: grid;
   align-content: center;
@@ -62,12 +71,18 @@
   letter-spacing: var(--tracking-label);
 }
 
+.months-row[data-tall]:not([data-open]) .months-mon {
+  max-block-size: none;
+}
+
+/* The peak's bar takes the impact from its start edge. */
 .months-track {
   position: relative;
   display: flex;
   align-items: center;
   gap: 2cqi;
   min-inline-size: 0;
+  transform-origin: left center;
 }
 
 .months-bar {
@@ -104,10 +119,6 @@
   min-inline-size: 0;
 }
 
-.months-head {
-  justify-content: space-between;
-}
-
 .months-era,
 .months-label {
   font-size: var(--story-text-note);
@@ -116,6 +127,7 @@
   white-space: nowrap;
 }
 
+/* One line or two, as measured. A line is cut only when no placement holds the era whole. */
 .months-era {
   min-inline-size: 0;
   max-inline-size: 100%;
@@ -123,32 +135,53 @@
   text-overflow: ellipsis;
 }
 
+.months-line {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* While a row is open the others are too short for two lines, and the open one has the width for one. */
+.months-list[data-open] .months-line {
+  display: inline;
+}
+
+/* Inside a bar the sticker goes to its end. */
 .months-pin {
   display: inline-flex;
   flex: none;
+  margin-inline-start: auto;
+}
+
+.months-aside .months-pin {
+  margin-inline-start: 0;
 }
 
 .months-pin .kit-sticker {
   padding-block: 0.2em 0.14em;
 }
 
-/* No room on one line: the sticker goes under the era. */
-.months-row[data-sticker='stack'] .months-aside {
+/* No room side by side: the sticker goes under the era. */
+.months-list:not([data-open]) .months-row[data-stack] :is(.months-head, .months-aside) {
   flex-direction: column;
   align-items: flex-start;
   gap: 0.3cqb;
 }
 
-/* A squeezed row has no room for two lines. */
-.months-list[data-open] .months-row[data-sticker='stack'] .months-aside .months-pin {
+.months-list:not([data-open]) .months-row[data-stack] .months-pin {
+  margin-inline-start: 0;
+}
+
+/* A squeezed row has no room for the pair. */
+.months-list[data-open] .months-row[data-stack]:not([data-open]) .months-pin {
   display: none;
 }
 
 /* Each era and sticker is drawn in both places; the measured placement picks one. */
 .months-row:not([data-era='in'], [data-open]) .months-head .months-era,
-.months-row:not([data-sticker='in'], [data-open]) .months-head .months-pin,
+.months-row:not([data-pin='in'], [data-open]) .months-head .months-pin,
 .months-row[data-era='in'] .months-aside .months-era,
-.months-row[data-sticker='in'] .months-aside .months-pin,
+.months-row:not([data-pin='out']) .months-aside .months-pin,
 .months-row[data-open] .months-aside,
 .months-row[data-open][data-plain] .months-head .months-era {
   display: none;
@@ -158,12 +191,18 @@
   color: var(--color-muted);
 }
 
+/* Measured, never seen: each word of the era and a space, and the sticker. */
 .months-ruler {
   position: absolute;
   inset-block-start: 0;
   inset-inline-start: 0;
   visibility: hidden;
   pointer-events: none;
+}
+
+.months-ruler > span {
+  display: inline-block;
+  white-space: pre;
 }
 
 .months-detail {
