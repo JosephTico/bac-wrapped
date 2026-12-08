@@ -109,7 +109,8 @@ describe('buildWrapped on a full data set', () => {
       ['2026-03', 4, 56250, 'Más x Menos', 'groceries'],
     ])
     expect(data.months!.peak).toBe('2026-02')
-    expect(data.months!.quietest).toBe('2026-01')
+    // January starts on the 5th, so only February and March compete.
+    expect(data.months!.quietest).toBe('2026-03')
   })
 
   it('counts weekdays, weekend share and the payday effect', () => {
@@ -305,14 +306,97 @@ describe('buildWrapped edge cases', () => {
     ])
   })
 
-  it('takes the year with the most transactions', () => {
+  it('describes only the calendar year with the most transactions', () => {
+    const loaded = statementSet(
+      [CARD_A, CARD_B],
+      [
+        purchase('2025-12-20', 'TIENDA UNO_ SAN', 5000, { accountId: CARD_B.id }),
+        purchase('2026-01-03', 'TIENDA UNO_ SAN', 1000),
+        purchase('2026-01-04', 'TIENDA DOS_ SAN', 2000),
+      ],
+    )
+    const data = buildWrapped(loaded)
+    expect(data.year).toBe(2026)
+    expect(data.coverage).toEqual({ from: '2026-01-03', to: '2026-01-04', months: 1, statements: 2, cards: 2, bankAccounts: 0 })
+    expect(data.months!.list.map((m) => m.month)).toEqual(['2026-01'])
+    expect(data.totals).toMatchObject({ movements: 2, purchases: 2, spent: { crc: 3000, usd: 0, totalCrc: 3000 } })
+    expect(data.cards).toBeNull()
+  })
+})
+
+describe('peak and quietest months', () => {
+  const rows = [
+    purchase('2026-01-01', 'TIENDA UNO_ SAN', 50000),
+    purchase('2026-02-10', 'TIENDA UNO_ SAN', 30000),
+    purchase('2026-03-10', 'TIENDA UNO_ SAN', 40000),
+    // The statement cut on the 6th: April is barely covered.
+    purchase('2026-04-06', 'TIENDA UNO_ SAN', 1000),
+  ]
+
+  it('ignores months the coverage only partly reaches', () => {
+    const months = buildWrapped(statementSet([CARD_A], rows)).months!
+    expect(months.list.map((m) => m.month)).toEqual(['2026-01', '2026-02', '2026-03', '2026-04'])
+    expect(months.peak).toBe('2026-01')
+    expect(months.quietest).toBe('2026-02')
+  })
+
+  it('falls back to every month with purchases when fewer than two are whole', () => {
+    const months = buildWrapped(statementSet([CARD_A], [rows[1], rows[3]])).months!
+    expect(months.peak).toBe('2026-02')
+    expect(months.quietest).toBe('2026-04')
+  })
+})
+
+describe('travel per purchase', () => {
+  it('places each in-person purchase by its own Lugar, not the merchant’s usual one', () => {
     const data = buildWrapped(
       statementSet(
         [CARD_A],
-        [purchase('2025-12-20', 'TIENDA UNO_ SAN', 1000), purchase('2026-01-03', 'TIENDA UNO_ SAN', 1000), purchase('2026-01-04', 'TIENDA UNO_ SAN', 1000)],
+        [
+          purchase('2026-05-01', 'DLC*UBER RIDES_ SAN', 4000),
+          purchase('2026-05-02', 'DLC*UBER RIDES_ SAN', 3000),
+          purchase('2026-06-10', 'UBR FLEX MEXICO_ Mex', 9, { currency: 'USD', place: 'ico_ MEX' }),
+          purchase('2026-06-11', 'UBR FLEX MEXICO_ Mex', 7, { currency: 'USD', place: 'ico_ MEX' }),
+          // Billed by Uber's Dutch entity: says nothing about where the rider was.
+          purchase('2026-06-12', 'UBER *TRIP HELP.UBER.CVor', 5, { currency: 'USD', place: 'den_ NLD' }),
+          purchase('2026-06-13', 'UBER *CASH_ 800', 2000, { place: '5550100_ NLD' }),
+          purchase('2026-07-01', 'TIENDA DEL PUERTO_ MAD', 20, { currency: 'USD', place: 'RID _ESP' }),
+        ],
       ),
     )
-    expect(data.year).toBe(2026)
-    expect(data.months!.list.map((m) => m.month)).toEqual(['2025-12', '2026-01'])
+    expect(data.travel).toEqual({
+      places: [
+        { city: null, country: 'MX', count: 2, total: { crc: 0, usd: 16, totalCrc: 8000 }, first: '2026-06-10' },
+        { city: null, country: 'ES', count: 1, total: { crc: 0, usd: 20, totalCrc: 10000 }, first: '2026-07-01' },
+      ],
+      countries: 2,
+    })
+    expect(data.merchants!.bySpend.find((m) => m.key === 'UBER')!.count).toBe(6)
+  })
+})
+
+describe('subscription detection', () => {
+  it('rejects a fixed fare charged several times a month', () => {
+    const months = ['2026-02', '2026-03', '2026-04']
+    const rows = months.flatMap((month) => [
+      purchase(`${month}-05`, 'NETFLIX.COM', 10, { currency: 'USD', place: 'LOS GATOS' }),
+      purchase(`${month}-07`, 'SPOTIFY P1A2B3C4D5 684488', 6, { currency: 'USD', place: 'STOCKHOLM' }),
+      ...[8, 9, 15, 22].map((day) => purchase(`${month}-${day < 10 ? `0${day}` : day}`, 'TRANSPORTES RUTA CINCO_ SAN', 800)),
+    ])
+    const data = buildWrapped(statementSet([CARD_A], rows))
+    expect(data.subscriptions!.list.map((s) => s.merchant)).toEqual(['Netflix', 'Spotify'])
+  })
+
+  it('tolerates one month with a second charge out of five', () => {
+    const rows = ['2026-02', '2026-03', '2026-04', '2026-05', '2026-06'].flatMap((month) => [
+      purchase(`${month}-05`, 'NETFLIX.COM', 10, { currency: 'USD', place: 'LOS GATOS' }),
+      purchase(`${month}-07`, 'GIMNASIO NORTE_ SAN', 25000),
+    ])
+    rows.push(purchase('2026-04-20', 'GIMNASIO NORTE_ SAN', 25000))
+    const data = buildWrapped(statementSet([CARD_A], rows))
+    expect(data.subscriptions!.list.map((s) => [s.merchant, s.months])).toEqual([
+      ['Gimnasio Norte', 5],
+      ['Netflix', 5],
+    ])
   })
 })

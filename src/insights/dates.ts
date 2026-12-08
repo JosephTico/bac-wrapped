@@ -1,3 +1,4 @@
+import type { StatementSet } from '../domain/types'
 import type { Weekday } from './types'
 
 const DAY_MS = 86_400_000
@@ -32,4 +33,27 @@ export function monthRange(from: string, to: string): string[] {
       year += 1
     }
   }
+}
+
+/**
+ * The calendar year with the most transactions (the later one on a tie), and
+ * the set restricted to it. Every insight describes that one year; statements
+ * and accounts stay as loaded.
+ */
+export function inDominantYear(set: StatementSet): { year: number; set: StatementSet } {
+  const counts = new Map<number, number>()
+  for (const tx of set.transactions) {
+    const year = Number(tx.date.slice(0, 4))
+    counts.set(year, (counts.get(year) ?? 0) + 1)
+  }
+  let year = Number(set.statements.map((s) => s.statementDate).sort().at(-1)?.slice(0, 4) ?? new Date().getUTCFullYear())
+  let best = 0
+  for (const [candidate, count] of counts) {
+    if (count > best || (count === best && candidate > year)) {
+      year = candidate
+      best = count
+    }
+  }
+  const prefix = `${year}-`
+  return { year, set: { ...set, transactions: set.transactions.filter((tx) => tx.date.startsWith(prefix)) } }
 }

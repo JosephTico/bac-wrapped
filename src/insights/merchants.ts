@@ -1,5 +1,6 @@
 import type { MerchantQuery } from '../ai/types'
 import type { Currency, StatementSet, Transaction } from '../domain/types'
+import { inDominantYear } from './dates'
 import { MERCHANT_RULES } from './merchantRules'
 import { DEFAULT_CRC_PER_USD } from './money'
 import { guessMerchant, guessPlace, normalizeMerchant } from './normalize'
@@ -98,9 +99,9 @@ function toQuery(group: MerchantGroup): MerchantQuery {
   }
 }
 
-/** One query per merchant with at least one purchase, highest spend first. */
+/** One query per merchant with a purchase in the year `buildWrapped` describes, highest spend first. */
 export function listMerchants(set: StatementSet): MerchantQuery[] {
-  return [...groupMerchants(set, DEFAULT_CRC_PER_USD).values()]
+  return [...groupMerchants(inDominantYear(set).set, DEFAULT_CRC_PER_USD).values()]
     .filter((group) => group.purchases > 0)
     .sort((a, b) => b.netCrc - a.netCrc || (a.key < b.key ? -1 : 1))
     .map(toQuery)

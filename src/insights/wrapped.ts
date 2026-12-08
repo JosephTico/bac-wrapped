@@ -1,10 +1,10 @@
 import type { Account, StatementSet, Transaction } from '../domain/types'
-import { dayNumber, isoFromDay, monthRange, weekdayOf } from './dates'
+import { dayNumber, inDominantYear, isoFromDay, monthRange, weekdayOf } from './dates'
 import { CATEGORY_LABELS } from './labels'
 import { groupMerchants, isSpendRow, resolveMerchant } from './merchants'
 import { DEFAULT_CRC_PER_USD, addTo, emptySum, round2, toDual, type MoneySum } from './money'
 import { buildPersona, buildQuiz } from './persona'
-import { titleCase } from './normalize'
+import { guessPlace, looksOnline, titleCase } from './normalize'
 import type {
   BankCostsInsight,
   BigNightInsight,
@@ -47,14 +47,17 @@ interface Context {
 /** A charge within this fraction of a merchant's median counts as the same subscription price. */
 const SUBSCRIPTION_TOLERANCE = 0.15
 const SUBSCRIPTION_MIN_MONTHS = 3
+/** Share of billed months that must hold exactly one charge. */
+const SUBSCRIPTION_SINGLE_CHARGE_SHARE = 0.8
 /** Days counted as "payday": the payroll credit date and the two after it. */
 const PAYDAY_WINDOW_DAYS = 3
 const MAX_MEMOS = 12
 
 export function buildWrapped(
-  set: StatementSet,
+  loaded: StatementSet,
   options: { merchants?: MerchantInfo[]; crcPerUsd?: number } = {},
 ): WrappedData {
+  const { year, set } = inDominantYear(loaded)
   const rate = options.crcPerUsd ?? DEFAULT_CRC_PER_USD
   const toCrc = (tx: Transaction) => (tx.currency === 'CRC' ? tx.amount : tx.amount * rate)
   const accounts = new Map(set.accounts.map((account) => [account.id, account]))
@@ -102,7 +105,7 @@ export function buildWrapped(
   const cashflow = buildCashflow(bankRows, set.accounts, rate)
 
   const data: WrappedData = {
-    year: busiestYear(set.transactions, coverage),
+    year,
     firstName: firstName(set),
     crcPerUsd: rate,
     coverage,
@@ -155,23 +158,6 @@ function buildCoverage(set: StatementSet): Coverage {
     cards: set.accounts.filter((a) => a.kind === 'credit-card').length,
     bankAccounts: set.accounts.filter((a) => a.kind === 'bank-account').length,
   }
-}
-
-function busiestYear(transactions: Transaction[], coverage: Coverage): number {
-  const counts = new Map<number, number>()
-  for (const tx of transactions) {
-    const year = Number(tx.date.slice(0, 4))
-    counts.set(year, (counts.get(year) ?? 0) + 1)
-  }
-  let best = Number(coverage.to.slice(0, 4))
-  let bestCount = 0
-  for (const [year, count] of counts) {
-    if (count > bestCount || (count === bestCount && year > best)) {
-      best = year
-      bestCount = count
-    }
-  }
-  return best
 }
 
 function firstName(set: StatementSet): string | null {
@@ -304,10 +290,26 @@ function buildMonths(context: Context): MonthsInsight {
     topMerchant: m.count ? argMax(m.merchants) : null,
     topCategory: m.count ? argMax(m.categories) : null,
   }))
-  const active = list.filter((m) => m.count > 0)
-  const peak = active.reduce((a, b) => (b.spent.totalCrc > a.spent.totalCrc ? b : a))
-  const quietest = active.reduce((a, b) => (b.spent.totalCrc < a.spent.totalCrc ? b : a))
+  // A month the coverage only partly reaches (a card cut on the 6th) would win `quietest` by accident.
+  const withPurchases = list.filter((m) => m.count > 0)
+  const whole = withPurchases.filter((m) => isWholeMonth(m.month, context.coverage))
+  const candidates = whole.length >= 2 ? whole : withPurchases
+  const peak = candidates.reduce((a, b) => (b.spent.totalCrc > a.spent.totalCrc ? b : a))
+  const quietest = candidates.reduce((a, b) => (b.spent.totalCrc < a.spent.totalCrc ? b : a))
   return { list, peak: peak.month, quietest: quietest.month }
+}
+
+/** True when the coverage runs from the month's first day through its last. */
+function isWholeMonth(month: string, coverage: Coverage): boolean {
+  const first = `${month}-01`
+  const last = isoFromDay(dayNumber(nextMonthStart(month)) - 1)
+  return coverage.from <= first && coverage.to >= last
+}
+
+function nextMonthStart(month: string): string {
+  const year = Number(month.slice(0, 4))
+  const next = Number(month.slice(5, 7)) + 1
+  return next > 12 ? `${year + 1}-01-01` : `${year}-${String(next).padStart(2, '0')}-01`
 }
 
 /** Net card spend per calendar day, colones-equivalent. */
@@ -447,8 +449,13 @@ function buildSubscriptions(context: Context): SubscriptionsInsight | null {
     const amounts = billed.map((row) => row.tx.amount)
     const typical = median(amounts)
     if (amounts.some((amount) => Math.abs(amount - typical) > typical * SUBSCRIPTION_TOLERANCE)) continue
-    const months = new Set(billed.map((row) => row.tx.date.slice(0, 7))).size
+    const perMonth = new Map<string, number>()
+    for (const row of billed) bump(perMonth, row.tx.date.slice(0, 7), 1)
+    const months = perMonth.size
     if (months < SUBSCRIPTION_MIN_MONTHS) continue
+    // A fixed fare paid several times a month is not a subscription.
+    const singleCharge = [...perMonth.values()].filter((count) => count === 1).length
+    if (singleCharge < months * SUBSCRIPTION_SINGLE_CHARGE_SHARE) continue
     const sum = emptySum()
     for (const row of rows) addTo(sum, row.tx.currency, row.tx.kind === 'refund' ? -row.tx.amount : row.tx.amount)
     addTo(totalSum, 'CRC', sum.crc)
@@ -468,11 +475,31 @@ function buildSubscriptions(context: Context): SubscriptionsInsight | null {
   return { list, total: toDual(totalSum, context.rate), monthlyCrc: round2(monthlyCrc) }
 }
 
+/**
+ * Where an in-person card row happened. A purchase's own `Lugar` decides when
+ * it names a country or a known city, so a ride abroad lands abroad even when
+ * the merchant usually bills from Costa Rica; otherwise the merchant's info
+ * decides. A `Lugar` that is a billing phone or site says nothing about where
+ * the cardholder was. Null for online merchants.
+ */
+function wherePurchased(row: SpendRow): { country: string | null; city: string | null } | null {
+  const { merchant, tx } = row
+  if (merchant.online) return null
+  if (tx.kind !== 'tax' && tx.place && !looksOnline([tx.description], tx.place)) {
+    const where = guessPlace(tx.place)
+    if (where.country) {
+      return { country: where.country, city: where.city ?? (where.country === merchant.country ? merchant.city : null) }
+    }
+  }
+  return { country: merchant.country, city: merchant.city }
+}
+
 function buildTravel(context: Context): TravelInsight | null {
   const places = new Map<string, { city: string | null; country: string; count: number; sum: MoneySum; first: string }>()
   for (const row of context.rows) {
-    const { online, country, city } = row.merchant
-    if (online || !country || country === 'CR') continue
+    const where = wherePurchased(row)
+    if (!where?.country || where.country === 'CR') continue
+    const { country, city } = where
     const id = `${country}|${city ?? ''}`
     let place = places.get(id)
     if (!place) {

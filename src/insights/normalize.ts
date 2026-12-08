@@ -202,7 +202,7 @@ export function looksOnline(descriptors: readonly string[], place: string | null
     if (/WWW\.|HTTP|\.(?:COM|NET|ORG|IO|AI|CO|APP|DEV)\b|\.COM\/|\/BILL|HELP|BILL\b/.test(p)) return true
     if (/^(?:EC|FAC|C)$|E-COMMERCE|ECOMMERCE|ONLINE|INTERNET|\bWEB\b/.test(p)) return true
   }
-  return descriptors.some((d) => /WWW\.|\.COM\b|\.NET\b|\bWEB\b|EN LINEA|ONLINE|E-COMMERCE/i.test(d))
+  return descriptors.some((d) => /HELP\.|WWW\.|\.COM\b|\.NET\b|\bWEB\b|EN LINEA|ONLINE|E-COMMERCE/i.test(d))
 }
 
 const ISO3_TO_ISO2: Record<string, string> = {
