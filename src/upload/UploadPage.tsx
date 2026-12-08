@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Fitted } from '../app/Fitted'
 import { LockIcon } from '../app/icons'
 import { kickLivery } from '../app/kick'
+import { RouteLink } from '../app/RouteLink'
 import type { Cardholder } from '../domain/types'
 import { cardholderDetail } from './cardholders'
 import { Choice } from './Choice'
@@ -187,6 +188,9 @@ export function UploadPage({
           nunca se envían; al cerrar la página se borra todo.
         </p>
         <p>Las cifras se calculan a partir de tus estados de cuenta y pueden no coincidir con las del banco.</p>
+        <p>
+          <RouteLink to="privacy">Política de privacidad</RouteLink>
+        </p>
       </footer>
     </main>
   )

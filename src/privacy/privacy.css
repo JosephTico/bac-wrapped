@@ -1,0 +1,250 @@
+/* The privacy policy: one cream sheet to read, framed by the shell. */
+
+.privacy-page {
+  gap: var(--space-xl);
+}
+
+/* The product's name, smaller than at home, is the way back. */
+.policy-home {
+  align-self: start;
+  inline-size: min(50%, 17rem);
+  color: inherit;
+  text-decoration: none;
+}
+
+.policy-mark {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--weight-poster);
+  font-size: calc(var(--text-mega) * 0.5);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-display);
+  font-size-adjust: cap-height 0.675;
+}
+
+@supports (text-box: trim-both cap alphabetic) {
+  .policy-mark .fitted {
+    gap: 0.12em;
+  }
+
+  .policy-mark .fitted-line {
+    text-box: trim-both cap alphabetic;
+  }
+}
+
+/* ── The sheet ─────────────────────────────────────────────────── */
+
+.policy {
+  /* The sheet is a container: the table stacks by the sheet's width, not the viewport's. */
+  container-type: inline-size;
+  display: grid;
+  gap: var(--space-xl);
+  inline-size: min(100%, 68ch + 2 * var(--sheet-pad));
+  padding: var(--sheet-pad);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-on-surface);
+  font-size: var(--text-base);
+  line-height: var(--leading-body);
+  --sheet-pad: clamp(1.25rem, 0.6rem + 3vw, 3rem);
+}
+
+.policy ::selection {
+  background: var(--color-on-surface);
+  color: var(--color-surface);
+}
+
+.policy :focus-visible {
+  outline-color: var(--color-on-surface);
+}
+
+.policy section,
+.policy-header {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.policy :is(h1, h2, p, ul) {
+  margin: 0;
+}
+
+.policy h1 {
+  font-family: var(--font-display);
+  font-weight: var(--weight-poster);
+  font-size: var(--text-3xl);
+  line-height: 1;
+  letter-spacing: var(--tracking-display);
+}
+
+/* The heading takes the focus on arrival; it is not a control, so it shows no ring. */
+.policy h1:focus {
+  outline: none;
+}
+
+.policy-date {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+.policy h2 {
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-size: var(--text-xl);
+  line-height: var(--leading-snug);
+}
+
+.policy ul {
+  display: grid;
+  gap: var(--space-xs);
+  padding-inline-start: 1.25em;
+}
+
+.policy li > ul {
+  margin-block-start: var(--space-xs);
+}
+
+.policy a {
+  color: inherit;
+  font-weight: var(--weight-strong);
+  text-decoration-thickness: var(--stroke-rule);
+  text-underline-offset: 0.2em;
+}
+
+.policy-back a {
+  display: inline-block;
+  padding-block: var(--space-sm);
+}
+
+/* ── The table ─────────────────────────────────────────────────── */
+
+.policy-table {
+  margin-block-start: var(--space-sm);
+}
+
+.policy table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  text-align: start;
+}
+
+.policy caption {
+  padding-block-end: var(--space-xs);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-strong);
+  text-align: start;
+}
+
+.policy :is(th, td) {
+  padding: var(--space-sm) var(--space-sm) var(--space-sm) 0;
+  border-block-start: var(--stroke-hair) solid color-mix(in oklch, currentColor 35%, transparent);
+  font-weight: var(--weight-body);
+  text-align: start;
+  vertical-align: top;
+}
+
+.policy thead th {
+  border-block-start: 0;
+  border-block-end: var(--stroke-rule) solid currentColor;
+  font-weight: var(--weight-strong);
+}
+
+.policy tbody th {
+  inline-size: 46%;
+  font-weight: var(--weight-strong);
+}
+
+/* What leaves the device is marked by a bar, not by colour alone: the cell says it in words. */
+.policy tr[data-out] td:first-of-type {
+  box-shadow: inset var(--stroke-route) 0 0 var(--vinyl-bac-red);
+  padding-inline-start: var(--space-sm);
+}
+
+/* A narrow sheet: each row becomes a small card, its two answers labelled. */
+@container (width < 34rem) {
+  .policy :is(table, tbody, tr, th, td, caption) {
+    display: block;
+  }
+
+  .policy thead {
+    display: none;
+  }
+
+  .policy table {
+    --label-leaves: '¿Sale de tu dispositivo? ';
+    --label-kept: '¿Se guarda? ';
+  }
+
+  .policy tbody tr {
+    padding-block: var(--space-sm);
+    border-block-start: var(--stroke-hair) solid color-mix(in oklch, currentColor 35%, transparent);
+  }
+
+  .policy tbody :is(th, td) {
+    inline-size: auto;
+    padding: 0;
+    border: 0;
+  }
+
+  .policy tbody td {
+    margin-block-start: var(--space-2xs);
+  }
+
+  .policy tbody td::before {
+    font-weight: var(--weight-strong);
+  }
+
+  .policy tbody td:nth-child(2)::before {
+    content: var(--label-leaves);
+  }
+
+  .policy tbody td:nth-child(3)::before {
+    content: var(--label-kept);
+  }
+
+  .policy tr[data-out] td:first-of-type {
+    box-shadow: none;
+    padding-inline-start: 0;
+  }
+
+  .policy tr[data-out] {
+    box-shadow: inset var(--stroke-route) 0 0 var(--vinyl-bac-red);
+    padding-inline-start: var(--space-sm);
+  }
+}
+
+/* ── On paper: ink on white, no shell ──────────────────────────── */
+
+@media print {
+  :root:has(.policy) {
+    --color-bg: white;
+    --color-fg: black;
+    --color-surface: white;
+    --color-on-surface: black;
+  }
+
+  :root:has(.policy) .livery,
+  .policy-back {
+    display: none;
+  }
+
+  .privacy-page {
+    min-block-size: 0;
+    padding: 0;
+  }
+
+  .policy {
+    inline-size: 100%;
+    padding: 0;
+    border-radius: 0;
+  }
+
+  .policy h2 {
+    break-after: avoid;
+  }
+
+  .policy :is(tr, li) {
+    break-inside: avoid;
+  }
+}

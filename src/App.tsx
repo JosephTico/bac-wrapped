@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { Livery } from './app/Livery'
 import type { PipelineOptions } from './app/pipeline'
+import { describePage, readRoute, ROUTE_EVENT } from './app/route'
 import { changeScreen } from './app/transition'
 import { usePipeline } from './app/usePipeline'
 import { Working } from './app/Working'
@@ -9,6 +10,7 @@ import type { WrappedData } from './insights/types'
 import { listCardholders } from './parser/cardholders'
 import type { Player as PlayerComponent } from './player/Player'
 import type { StoryId } from './stories/ids'
+import type { PrivacyPage as PrivacyPageComponent } from './privacy/PrivacyPage'
 import { excludedAmong, setIncluded } from './upload/cardholders'
 import { loadDemoStatements, readDemoLink } from './upload/demo'
 import { readingProgress, readStatements } from './upload/files'
@@ -19,6 +21,10 @@ import './app/app.css'
 let playerModule: Promise<{ Player: typeof PlayerComponent }> | undefined
 // Code-split on purpose: GSAP and the stories load only when a Wrapped is about to play.
 const loadPlayer = () => (playerModule ??= import('./player/Player'))
+
+let privacyModule: Promise<{ PrivacyPage: typeof PrivacyPageComponent }> | undefined
+// Code-split on purpose: the policy is a long text the home page does not pay for.
+const loadPrivacy = () => (privacyModule ??= import('./privacy/PrivacyPage'))
 
 /** How long the finished working screen stays after its arrival has played out: time for the last stop to tick before it rolls away. */
 const WORKING_HOLD_MS = 500
@@ -38,10 +44,13 @@ type Screen =
   | { name: 'upload' }
   | { name: 'working' }
   | ({ name: 'playing'; Player: typeof PlayerComponent; data: WrappedData; sample: boolean } & Entry)
+  /** The policy's URL was loaded and its page is on the way. */
+  | { name: 'opening' }
+  | { name: 'privacy'; Page: typeof PrivacyPageComponent; arrived: boolean }
 
 export default function App() {
   const [link] = useState(() => (import.meta.env.DEV ? readDemoLink(location.search) : null))
-  const [screen, setScreen] = useState<Screen>({ name: 'upload' })
+  const [screen, setScreen] = useState<Screen>(() => (readRoute(location.pathname) === 'privacy' ? { name: 'opening' } : { name: 'upload' }))
   const [ai, setAi] = useState(link?.demo === 'local' ? link.ai : true)
   /** The last Wrapped built, kept so closing the player does not lose it. */
   const [wrapped, setWrapped] = useState<WrappedData | null>(null)
@@ -128,6 +137,40 @@ export default function App() {
     openLink()
   }, [])
 
+  // The URL decides between the home page and the policy: after a link inside the app, and after the browser's back or forward.
+  const showRoute = useEffectEvent(async () => {
+    const route = readRoute(location.pathname)
+    if (route === 'privacy') {
+      if (screen.name === 'privacy') return
+      const { PrivacyPage } = await loadPrivacy()
+      // Loaded at this URL: there is no screen to leave, so nothing to animate and no focus to move.
+      if (screen.name === 'opening') return setScreen({ name: 'privacy', Page: PrivacyPage, arrived: false })
+      pipeline.reset()
+      void changeScreen('board', () => {
+        window.scrollTo(0, 0)
+        setScreen({ name: 'privacy', Page: PrivacyPage, arrived: true })
+      })
+    } else if (screen.name === 'privacy' || screen.name === 'opening') {
+      void changeScreen('back', () => {
+        window.scrollTo(0, 0)
+        setScreen({ name: 'upload' })
+      })
+    }
+  })
+  useEffect(() => {
+    const show = () => void showRoute()
+    show()
+    window.addEventListener('popstate', show)
+    window.addEventListener(ROUTE_EVENT, show)
+    return () => {
+      window.removeEventListener('popstate', show)
+      window.removeEventListener(ROUTE_EVENT, show)
+    }
+  }, [])
+
+  const page = screen.name === 'privacy' || screen.name === 'opening' ? 'privacy' : 'home'
+  useEffect(() => describePage(page), [page])
+
   if (screen.name === 'playing') {
     const { Player, data, sample, story, paused } = screen
     return (
@@ -146,7 +189,7 @@ export default function App() {
     )
   }
 
-  // One livery under both screens, so starting only speeds it up.
+  // One livery under every page, so starting only speeds it up.
   return (
     <>
       <Livery mode={screen.name === 'working' ? 'working' : 'rest'} />
@@ -162,9 +205,11 @@ export default function App() {
           onSample={() => void open(() => playSample())}
           onReopen={wrapped ? () => void open(() => play(wrapped, false)) : undefined}
         />
-      ) : (
+      ) : screen.name === 'working' ? (
         <Working state={pipeline.state} reading={readingProgress(files.entries)} onBack={showUpload} />
-      )}
+      ) : screen.name === 'privacy' ? (
+        <screen.Page arrived={screen.arrived} />
+      ) : null}
     </>
   )
 }

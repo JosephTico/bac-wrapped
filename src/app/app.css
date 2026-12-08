@@ -339,7 +339,7 @@
   }
 
   /* The product's name is one object on every screen. */
-  html:active-view-transition-type(start, board, back) :is(.upload-wordmark, .working-wordmark, .player-wordmark-name) {
+  html:active-view-transition-type(start, board, back) :is(.upload-wordmark, .working-wordmark, .player-wordmark-name, .policy-mark) {
     view-transition-name: wordmark;
   }
 
