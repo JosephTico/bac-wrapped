@@ -1,0 +1,284 @@
+/* Story kit. Everything is sized from the story frame (cqi / cqb) through the tokens. */
+
+.kit-story {
+  position: relative;
+  block-size: 100%;
+  font-family: var(--font-body);
+  font-size: var(--story-text-body);
+  line-height: var(--leading-snug);
+}
+
+.kit-story[data-align='center'] {
+  text-align: center;
+}
+
+.kit-story :where(p) {
+  margin: 0;
+}
+
+/* ── Type sizes shared by every part ─────────────────────────────── */
+
+[data-size='note'] { --kit-size: var(--story-text-note); }
+[data-size='body'] { --kit-size: var(--story-text-body); }
+[data-size='lead'] { --kit-size: var(--story-text-lead); }
+[data-size='title'] { --kit-size: var(--story-text-title); }
+[data-size='headline'] { --kit-size: var(--story-text-headline); }
+[data-size='figure'] { --kit-size: var(--story-text-figure); }
+[data-size='mega'] { --kit-size: var(--story-text-mega); }
+
+/* ── Placement on the storyboard grid ────────────────────────────── */
+
+.kit-at {
+  position: absolute;
+  inset-block-start: calc(var(--at-y) * 1cqb);
+  inset-inline: calc(var(--at-x) * 1cqi) calc((100 - var(--at-to)) * 1cqi);
+  block-size: calc(var(--at-h) * 1cqb);
+}
+
+/* ── Fitted block ────────────────────────────────────────────────── */
+
+.kit-fit {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  gap: var(--fit-gap, 2.2cqi);
+  font-family: var(--font-display);
+  font-weight: var(--weight-poster);
+  letter-spacing: var(--tracking-display);
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+}
+
+.kit-fit[data-align='center'] {
+  justify-items: center;
+}
+
+.kit-fit-line {
+  display: block;
+  inline-size: max-content;
+  white-space: nowrap;
+  font-size: calc(var(--kit-size) * var(--fit-scale, 1));
+  line-height: var(--leading-tight);
+  /* `--stretch-in` runs 0 → 1 while the line stretches from 50% to its fitted width. */
+  font-stretch: calc((50 + (var(--fit, 100) - 50) * var(--stretch-in, 1)) * 1%);
+}
+
+/* Each line hugs its capitals, so the gap between lines is the same whatever their size. */
+@supports (text-box: trim-both cap alphabetic) {
+  .kit-fit-line {
+    text-box: trim-both cap alphabetic;
+  }
+}
+
+@supports not (text-box: trim-both cap alphabetic) {
+  .kit-fit {
+    gap: 0;
+  }
+}
+
+/* The ruler holds each line, a space and each word, measured at five stretches. */
+.kit-fit-ruler,
+.kit-counter-ruler {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  visibility: hidden;
+  pointer-events: none;
+  white-space: pre;
+}
+
+.kit-fit-ruler > div {
+  inline-size: max-content;
+  font-size: var(--kit-size);
+}
+
+.kit-fit-ruler span {
+  display: inline-block;
+}
+
+/* ── Teaser ──────────────────────────────────────────────────────── */
+
+.kit-teaser {
+  position: absolute;
+  inset-block-start: 30cqb;
+  inset-inline: var(--story-gutter);
+  --fit-gap: 3.6cqi;
+}
+
+.kit-teaser .kit-fit {
+  font-weight: var(--weight-display);
+}
+
+/* Reduced motion: the teaser stays, as one line above the settled composition. */
+.kit-teaser-line {
+  position: absolute;
+  inset-block-start: 14cqb;
+  inset-inline: var(--story-gutter);
+  font-size: var(--story-text-note);
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-snug);
+  text-wrap: balance;
+}
+
+/* ── Livery ──────────────────────────────────────────────────────── */
+
+.kit-livery {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  max-width: none;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.kit-livery path {
+  fill: none;
+  stroke: var(--color-stripe-a);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  /* With `pathLength="1"`: offset 1 hides the band, 0 shows all of it. */
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 0;
+}
+
+.kit-livery path[data-stripe='b'] {
+  stroke: var(--color-stripe-b);
+}
+
+@keyframes kit-livery-drift {
+  from {
+    translate: calc(var(--livery-dx) * -2cqi) calc(var(--livery-dy) * -2cqi);
+  }
+  to {
+    translate: calc(var(--livery-dx) * 2cqi) calc(var(--livery-dy) * 2cqi);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kit-livery-drift {
+    animation: kit-livery-drift calc(var(--duration-drift) / 2) linear infinite alternate;
+    animation-play-state: paused;
+  }
+
+  /* Drift runs only on the story on screen, and stops with the player. */
+  [data-playing] [data-active] .kit-livery-drift {
+    animation-play-state: running;
+  }
+}
+
+/* ── Placard ─────────────────────────────────────────────────────── */
+
+.kit-placard {
+  position: relative;
+  display: grid;
+  align-content: center;
+  block-size: 100%;
+  padding: 4cqi;
+  border-radius: var(--story-radius-board);
+  background: var(--placard-bg, var(--color-surface));
+  color: var(--placard-fg, var(--color-on-surface));
+}
+
+[data-tone='accent'] { --placard-bg: var(--color-accent); --placard-fg: var(--color-on-accent); }
+[data-tone='ground'] { --placard-bg: var(--color-bg); --placard-fg: var(--color-fg); }
+[data-tone='cream'] { --placard-bg: var(--vinyl-cream); --placard-fg: var(--vinyl-ink); }
+[data-tone='fluor'] { --placard-bg: var(--vinyl-fluor); --placard-fg: var(--vinyl-ink); }
+[data-tone='mandarin'] { --placard-bg: var(--vinyl-mandarin); --placard-fg: var(--vinyl-ink); }
+[data-tone='guava'] { --placard-bg: var(--vinyl-guava); --placard-fg: var(--vinyl-plum); }
+[data-tone='sky'] { --placard-bg: var(--vinyl-sky); --placard-fg: var(--vinyl-ink); }
+[data-tone='sun'] { --placard-bg: var(--vinyl-sun); --placard-fg: var(--vinyl-ink); }
+[data-tone='ink'] { --placard-bg: var(--vinyl-ink); --placard-fg: var(--vinyl-fluor); }
+[data-tone='cobalt'] { --placard-bg: var(--vinyl-cobalt); --placard-fg: var(--vinyl-cream); }
+[data-tone='tomato'] { --placard-bg: var(--vinyl-tomato); --placard-fg: var(--vinyl-cream); }
+[data-tone='jade'] { --placard-bg: var(--vinyl-jade); --placard-fg: var(--vinyl-cream); }
+[data-tone='ink-on-board'] { --placard-bg: var(--color-fg); --placard-fg: var(--color-bg); }
+
+/* Two holes at the top corners show the board behind. */
+.kit-placard[data-holes]::before,
+.kit-placard[data-holes]::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 2.2cqi;
+  inline-size: 2cqi;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--color-bg);
+}
+
+.kit-placard[data-holes]::before { inset-inline-start: 2.2cqi; }
+.kit-placard[data-holes]::after { inset-inline-end: 2.2cqi; }
+
+/* ── Fare sticker, tag, line ─────────────────────────────────────── */
+
+.kit-sticker {
+  display: inline-block;
+  padding: 0.28em 0.7em 0.22em;
+  border-radius: var(--radius-pill);
+  background: var(--placard-bg);
+  color: var(--placard-fg);
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-stretch: var(--wdth-narrow);
+  font-size: var(--kit-size);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.kit-tag {
+  font-family: var(--font-mono);
+  font-size: var(--story-text-note);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums slashed-zero;
+  letter-spacing: var(--tracking-label);
+  line-height: 1.2;
+}
+
+.kit-line {
+  font-size: var(--kit-size);
+  line-height: var(--leading-snug);
+  text-wrap: balance;
+}
+
+/* ── Counter cells ───────────────────────────────────────────────── */
+
+.kit-counter {
+  position: relative;
+  display: flex;
+  block-size: 100%;
+  font-family: var(--font-display);
+  font-weight: var(--weight-poster);
+  font-size: var(--kit-size);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.kit-cell {
+  flex: 1;
+  display: grid;
+  align-content: center;
+  padding-inline: 1.6cqi;
+  overflow: clip;
+  /* The cell is one digit tall; the strip behind it holds the whole roll. */
+  block-size: 100%;
+}
+
+.kit-cell + .kit-cell {
+  border-inline-start: var(--stroke-hair) solid color-mix(in oklch, currentColor 22%, transparent);
+}
+
+.kit-cell-strip {
+  display: grid;
+  grid-auto-rows: 1em;
+  block-size: 1em;
+  justify-items: center;
+  font-size: calc(var(--kit-size) * var(--fit-scale, 1));
+  font-stretch: calc(var(--fit, 100) * 1%);
+}
+
+.kit-defs {
+  position: absolute;
+  inline-size: 0;
+  block-size: 0;
+}

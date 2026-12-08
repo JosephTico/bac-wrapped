@@ -1,39 +1,44 @@
 import { useCallback, useReducer, useRef } from 'react'
+import type { ParsedStatement } from '../domain/types'
 import type { WrappedData } from '../insights/types'
 import type { PipelineOptions } from './pipeline'
 import { initialPipelineState, pipelineReducer, type PipelineEvent } from './pipeline-state'
 
-/** Starts fetching the pipeline chunk (pdf.js included) ahead of use. */
-export function preloadPipeline(): void {
-  void import('./pipeline')
-}
-
 export function usePipeline() {
   const [state, dispatch] = useReducer(pipelineReducer, initialPipelineState)
-  const run = useRef(0)
+  const current = useRef(0)
 
-  /** Resolves to null when nothing could be read, the run crashed or it was cancelled. */
-  const start = useCallback(async (files: readonly File[], options: PipelineOptions): Promise<WrappedData | null> => {
-    const id = ++run.current
-    const send = (event: PipelineEvent) => {
-      if (run.current === id) dispatch(event)
-    }
-    try {
-      // Code-split on purpose: pdf.js must not load with the landing page.
-      const { runPipeline } = await import('./pipeline')
-      const result = await runPipeline(files, options, send)
-      return run.current === id ? result : null
-    } catch (error) {
-      console.error(error)
-      send({ type: 'failed', failure: 'crashed' })
-      return null
-    }
-  }, [])
+  /**
+   * Waits for the files still being read, then builds the Wrapped. Resolves
+   * to null when nothing usable came out or the run was reset meanwhile.
+   */
+  const run = useCallback(
+    async (statements: () => Promise<ParsedStatement[]>, options: PipelineOptions): Promise<WrappedData | null> => {
+      const id = ++current.current
+      const send = (event: PipelineEvent) => {
+        if (current.current === id) dispatch(event)
+      }
+      send({ type: 'start', ai: options.ai })
+      try {
+        const read = await statements()
+        // Code-split on purpose: pdf.js and the insights engine must not load with the upload page.
+        const { buildFromStatements } = await import('./pipeline')
+        const result = read.length > 0 ? await buildFromStatements(read, options, send) : null
+        if (!result) send({ type: 'failed' })
+        return current.current === id ? result : null
+      } catch (error) {
+        console.error(error)
+        send({ type: 'failed' })
+        return null
+      }
+    },
+    [],
+  )
 
   const reset = useCallback(() => {
-    run.current++
+    current.current++
     dispatch({ type: 'reset' })
   }, [])
 
-  return { state, start, reset }
+  return { state, run, reset }
 }

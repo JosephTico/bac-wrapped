@@ -1,0 +1,59 @@
+/* The four reaction words share one band; each is louder than the last. */
+.total-reactions,
+.total-figure {
+  display: grid;
+  place-items: center;
+}
+
+.total-reaction {
+  grid-area: 1 / 1;
+  font-family: var(--font-display);
+  font-weight: var(--weight-poster);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.total-reaction[data-level='1'] {
+  font-stretch: var(--wdth-condensed);
+  font-size: var(--story-text-title);
+}
+
+.total-reaction[data-level='2'] {
+  font-stretch: 85%;
+  font-size: var(--story-text-headline);
+  rotate: -2deg;
+}
+
+.total-reaction[data-level='3'] {
+  font-stretch: var(--wdth-wide);
+  font-size: calc(var(--story-text-headline) * 1.25);
+  rotate: var(--story-tilt);
+}
+
+/* The last word is fitted edge to edge on a sun board that drops in behind it. */
+.total-reaction[data-level='4'] {
+  position: relative;
+  justify-self: stretch;
+  padding: 3cqi 4cqi;
+  color: var(--color-on-accent);
+}
+
+.total-reaction-board {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+}
+
+.total-reaction[data-level='4'] .kit-fit {
+  position: relative;
+}
+
+.total-figure .kit-fit {
+  inline-size: 100%;
+}
+
+.total-stickers {
+  display: flex;
+  justify-content: center;
+  gap: 2cqi;
+}

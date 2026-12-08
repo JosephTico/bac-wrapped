@@ -1,27 +1,30 @@
 /**
- * Story contract. A story is a `StoryDefinition` listed in `registry.ts`;
- * the player mounts its `Component` inside a 9:16 slot and drives it.
+ * Story contract. A story is a folder under `src/stories/` whose `index.ts`
+ * default-exports a `StoryDefinition`; `registry.ts` discovers it. The player
+ * mounts its `Component` inside the story frame and drives it.
  *
  * Authoring rules:
- * - The slot is a size container (`container-type: size`). Size type and
- *   layout with `cqi` / `cqb` or the design tokens, never the viewport.
- * - Read colours, type and motion from the tokens in `src/styles/tokens.css`;
- *   the slot carries `data-theme={definition.theme}`.
- * - Put every entrance in the timeline from `useStory()`. The player starts,
- *   pauses, restarts and, under reduced motion, jumps it to its end, so the
- *   end state must be the complete, readable composition.
+ * - The frame is a size container (`container-type: size`). Size type and
+ *   layout with `cqi` / `cqb` or the `--story-*` tokens, never the viewport.
+ * - Read colours, type and motion from `src/styles/tokens.css`; the frame
+ *   carries the story's `[data-theme]`.
+ * - Build with the kit (`src/stories/kit`): `useStoryTimeline` gives the
+ *   standard teaser → reveal → settle timeline and calls `useStory` for you.
+ *   The player starts, pauses and restarts the timeline and, under reduced
+ *   motion, jumps it to its end, so the end state must be the complete,
+ *   readable composition.
  * - Native controls (`button`, `a`, `input`, `select`, `label`) and anything
  *   inside `[data-interactive]` receive taps and keys without navigating.
- * - Layout per story, as in `cover/`: `index.ts` exports the definition,
- *   the component lives in its own `.tsx` (Fast Refresh), shared copy in a
- *   plain module so `describe` and `poster` reuse the component's text.
+ * - Folder layout, as in `movements/`: `index.ts` (definition, default
+ *   export), `<Name>.tsx` (component), `copy.ts` (strings shared by the
+ *   component, `describe` and `poster`), `poster.ts`, `<name>.css`.
  */
 
 import { useGSAP } from '@gsap/react'
 import gsap from 'gsap'
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, type ComponentType, type RefObject } from 'react'
 import type { WrappedData } from '../insights/types'
-import type { Poster } from '../share/poster'
+import type { Poster, PosterOptions } from '../share/poster'
 import type { StoryId } from './ids'
 
 gsap.registerPlugin(useGSAP)
@@ -30,60 +33,106 @@ export interface StoryProps {
   data: WrappedData
 }
 
+/** A tap, key or swipe that asks for the next or the previous thing. */
+export type StepDirection = 'next' | 'previous'
+
 export interface StoryDefinition {
   id: StoryId
-  /** Seconds the story stays on screen before auto-advancing. */
+  /** Short name read after the position: `3 de 21: Total gastado`. */
+  title: string
+  /**
+   * Seconds on screen before auto-advancing, counted from the story becoming
+   * current. `Infinity` for a story that never advances (`summary`).
+   */
   duration: number
   /**
-   * A `[data-theme]` palette from `tokens.css`: `ticket`, `fluor`, `tomato`,
-   * `cobalt`, `mandarin`, `guava`, `jade` or `night`.
+   * A `[data-theme]` palette from `tokens.css`: `fluor`, `tomato`, `cobalt`,
+   * `mandarin`, `guava`, `jade` or `night`. The player may swap it when the
+   * story lands next to one with the same theme (`resolveThemes`).
    */
   theme: string
-  /** False when `data` cannot support the story; the player skips it. */
+  /** False when the data the story reads is missing; the player skips it. */
   available(data: WrappedData): boolean
   /**
-   * The story's full text as one or more plain Spanish sentences, every
-   * figure included. Assistive tech reads it in place of the visuals, and
-   * sharing uses it as the share text. Called only when `available` is true.
+   * A storyboard rule that skips the story although its data exists
+   * (`top-merchants` with fewer than three merchants). Called only when
+   * `available` is true.
+   */
+  skip?(data: WrappedData): boolean
+  /**
+   * The story's text alternative: plain Spanish sentences with every figure.
+   * Read by assistive tech in place of the visuals and sent as the share
+   * text. Called only when the story plays.
    */
   describe(data: WrappedData): string
   Component: ComponentType<StoryProps>
   /**
-   * The story's controls are meant to be operated by assistive tech too
-   * (a quiz, a card to flip). When unset, the player hides the visual layer
-   * from assistive tech and exposes `describe()` alone.
+   * The story has controls of its own (a quiz, a card to turn). When unset,
+   * the player hides the visual layer from assistive tech and exposes
+   * `describe()` alone.
    */
   interactive?: boolean
   /**
-   * Draws the share image on a 1080×1920 surface. Share and download controls
-   * appear only on stories that define it. Called only when `available` is true.
+   * Draws the share image on the 1080×1920 poster. `options` carries the
+   * share sheet's switches; print amounts through `poster.money()` so
+   * `Ocultar montos` masks them.
    */
-  poster?(poster: Poster, data: WrappedData): void | Promise<void>
+  poster?(poster: Poster, data: WrappedData, options: PosterOptions): void | Promise<void>
+  /**
+   * False hides the player's share bar: `cover` has none, `summary` brings
+   * its own buttons (`useStory().actions.share()`). `S` still shares.
+   */
+  shareBar?: boolean
+  /** The poster prints text the user typed; the share sheet adds `Ocultar descripciones`. */
+  hidesDescriptions?: boolean
 }
 
-/** What the player tells the story slot it renders. Internal to the player. */
+/** What a story can ask the player to do. */
+export interface StoryActions {
+  /** Opens the share sheet for this story. */
+  share(): void
+  /** Rolls to another story (`summary`'s `Ver de nuevo` goes to `cover`). */
+  goTo(id: StoryId): void
+  /** Back to the upload page with the file list cleared. */
+  startOver(): void
+  close(): void
+}
+
+/** What the player tells the story frame it renders. Internal to the player. */
 export interface StorySlotState {
   /** The story is on screen. Neighbours stay mounted but inactive. */
   active: boolean
-  /** False while held, paused or with the tab hidden. */
+  /** False while held, paused, sharing or with the tab hidden. */
   playing: boolean
   reducedMotion: boolean
   /** Changes every time the story becomes current, including a restart. */
   epoch: number
   /** Stops or resumes the auto-advance clock. Ignored unless `active`. */
   setWaiting(waiting: boolean): void
+  /** The composition is final: the share bar may appear. */
+  setSettled(): void
+  /** Registers the story's handler for next/previous, or clears it with null. */
+  setStepHandler(handler: ((direction: StepDirection) => boolean) | null): void
+  actions: StoryActions
 }
 
 export const StorySlotContext = createContext<StorySlotState | null>(null)
 
 export interface UseStoryOptions {
   /**
-   * While true and the story is current, the progress bar stops and the
+   * While true and the story is current, the route line stops and the
    * player does not auto-advance: use it while the story waits for the user
-   * (an unanswered quiz). The clock resumes where it stopped once it turns
-   * false. Tap, keyboard and hold navigation keep working.
+   * (an unanswered quiz, a card showing its back). The clock resumes where
+   * it stopped once it turns false. Navigation keeps working.
    */
   waiting?: boolean
+  /**
+   * Internal steps. Called on every next/previous tap or key before the
+   * player changes story; return true to consume it (`observations` shows
+   * its next board). The clock running out never calls it: keep `waiting`
+   * true while steps remain if the story must not be left by the clock.
+   */
+  onStep?(direction: StepDirection): boolean
   /** Rebuild the timeline when these change. */
   dependencies?: unknown[]
 }
@@ -92,9 +141,16 @@ export interface StoryRuntime {
   /** Attach to the story's root element; `build` selectors are scoped to it. */
   scope: RefObject<HTMLDivElement | null>
   active: boolean
+  playing: boolean
   reducedMotion: boolean
+  actions: StoryActions
   /** The current timeline, or null before the first layout. */
   timeline(): gsap.core.Timeline | null
+  /**
+   * Tells the player the composition is final. Put it on the timeline at
+   * `T_settle` (`tl.call(story.settled, [], 5.4)`); `useStoryTimeline` does.
+   */
+  settled(): void
   /**
    * Wraps an event handler so tweens it creates are reverted with the story.
    * Check `reducedMotion` in the handler and `progress(1)` instead of playing.
@@ -104,40 +160,39 @@ export interface StoryRuntime {
 
 /**
  * The story's animation runtime. `build` receives a paused timeline to fill
- * with tweens (scoped to `scope`); the player owns playback:
+ * with tweens (selectors are scoped to `scope`), plus the story's root element
+ * and the `settled` callback; the player owns playback:
  * - becomes current: plays from the start, or jumps to the end under reduced motion;
- * - held, paused or tab hidden: pauses; released: resumes;
- * - no longer current: returns to the start, so revisiting replays it.
+ * - held, paused, sharing or tab hidden: pauses; released: resumes;
+ * - no longer current: freezes where it is while it rolls away; coming back replays it.
  *
- * ```tsx
- * function Total({ data }: StoryProps) {
- *   const { scope } = useStory((tl) => {
- *     tl.from('[data-line]', { yPercent: 100, opacity: 0, stagger: 0.12 })
- *   })
- *   return <div ref={scope}>…</div>
- * }
- * ```
+ * Most stories call `useStoryTimeline` from the kit instead of this.
  */
-export function useStory(build?: (timeline: gsap.core.Timeline) => void, options: UseStoryOptions = {}): StoryRuntime {
+export function useStory(
+  build?: (timeline: gsap.core.Timeline, story: { root: HTMLDivElement; settled(): void }) => void,
+  options: UseStoryOptions = {},
+): StoryRuntime {
   const slot = useContext(StorySlotContext)
   if (!slot) throw new Error('useStory() must run inside the story player')
-  const { active, playing, reducedMotion, epoch, setWaiting } = slot
+  const { active, playing, reducedMotion, epoch, setWaiting, setStepHandler } = slot
   const waiting = options.waiting ?? false
 
   const scope = useRef<HTMLDivElement>(null)
   const timelineRef = useRef<gsap.core.Timeline | null>(null)
   const stateRef = useRef(slot)
+  const stepRef = useRef(options.onStep)
   // Declared before useGSAP so the build sees the latest slot state.
   useLayoutEffect(() => {
     stateRef.current = slot
+    stepRef.current = options.onStep
   })
 
   const { contextSafe } = useGSAP(
     () => {
       const timeline = gsap.timeline({ paused: true })
-      build?.(timeline)
+      if (scope.current) build?.(timeline, { root: scope.current, settled: () => stateRef.current.setSettled() })
       timelineRef.current = timeline
-      settle(timeline, stateRef.current, true)
+      sync(timeline, stateRef.current, true)
       return () => {
         timelineRef.current = null
       }
@@ -145,34 +200,45 @@ export function useStory(build?: (timeline: gsap.core.Timeline) => void, options
     { scope, dependencies: options.dependencies ?? [], revertOnUpdate: true },
   )
 
-  // Start or reset on activation; `epoch` makes a restart of the same story count.
+  // Start on activation; `epoch` makes a restart of the same story count.
   const startKey = active ? epoch : -1
   useLayoutEffect(() => {
     const timeline = timelineRef.current
-    if (timeline) settle(timeline, stateRef.current, true)
+    if (timeline) sync(timeline, stateRef.current, true)
   }, [startKey, reducedMotion])
 
   useLayoutEffect(() => {
     const timeline = timelineRef.current
-    if (timeline) settle(timeline, stateRef.current, false)
+    if (timeline) sync(timeline, stateRef.current, false)
   }, [playing])
 
   useEffect(() => {
     if (active) setWaiting(waiting)
   }, [active, epoch, waiting, setWaiting])
 
+  const hasSteps = options.onStep !== undefined
+  useEffect(() => {
+    if (!active || !hasSteps) return
+    setStepHandler((direction) => stepRef.current?.(direction) ?? false)
+    return () => setStepHandler(null)
+  }, [active, hasSteps, setStepHandler])
+
   return {
     scope,
     active,
+    playing,
     reducedMotion,
+    actions: slot.actions,
     timeline: () => timelineRef.current,
+    settled: () => stateRef.current.setSettled(),
     contextSafe: contextSafe as StoryRuntime['contextSafe'],
   }
 }
 
-function settle(timeline: gsap.core.Timeline, state: StorySlotState, restart: boolean): void {
+function sync(timeline: gsap.core.Timeline, state: StorySlotState, restart: boolean): void {
   if (!state.active) {
-    timeline.pause(0)
+    // Keep the frame it reached: the panel is rolling away, or waiting its turn at 0.
+    timeline.pause()
   } else if (state.reducedMotion) {
     timeline.progress(1).pause()
   } else if (restart) {

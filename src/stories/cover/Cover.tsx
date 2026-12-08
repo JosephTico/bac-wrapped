@@ -1,24 +1,31 @@
+import { At, FittedBlock, Line, Story, Tag, useStoryTimeline } from '../kit'
 import type { StoryProps } from '../types'
-import { useStory } from '../types'
-import { headline, subline } from './copy'
+import { blockLines, HINT, line, tag } from './copy'
 import './cover.css'
 
 export function Cover({ data }: StoryProps) {
-  const { scope } = useStory((tl) => {
-    tl.from('[data-line]', { yPercent: 40, opacity: 0, duration: 0.6, ease: 'power3.out', stagger: 0.12 })
+  const story = useStoryTimeline({ teaser: false, settle: 2.2 }, (_, at) => {
+    at.land('.cover-block [data-fit-line]', 0.4)
+    at.fadeUp('.cover-line', 1.5)
+    at.fadeUp('.cover-tag', 1.8)
+    at.fadeUp('.cover-hint', 3)
   })
+  const [first, second, year] = blockLines(data)
 
   return (
-    <div ref={scope} className="cover">
-      <p className="cover-kicker" data-line>
-        BAC Wrapped {data.year}
-      </p>
-      <h2 className="cover-headline" data-line>
-        {headline(data)}
-      </h2>
-      <p className="cover-subline" data-line>
-        {subline(data)}
-      </p>
-    </div>
+    <Story story={story} livery="sweep">
+      <At y={20} className="cover-block">
+        <FittedBlock lines={[first, second, { text: year, size: 'mega' }]} />
+      </At>
+      <At y={62} className="cover-line">
+        <Line>{line(data)}</Line>
+      </At>
+      <At y={67} className="cover-tag">
+        <Tag>{tag(data)}</Tag>
+      </At>
+      <At y={89} className="cover-hint">
+        <Line size="body">{HINT}</Line>
+      </At>
+    </Story>
   )
 }

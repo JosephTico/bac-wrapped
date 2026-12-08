@@ -1,8 +1,14 @@
-import { cover } from './cover'
-import { STORY_IDS } from './ids'
+import { STORY_IDS, type StoryId } from './ids'
 import type { StoryDefinition } from './types'
 
-const ORDER = new Map<string, number>(STORY_IDS.map((id, index) => [id, index]))
+/**
+ * Stories register themselves: every `src/stories/<folder>/index.ts` that
+ * default-exports a `StoryDefinition` is picked up. No shared file changes
+ * when a story is added.
+ */
+const modules = import.meta.glob<{ default: StoryDefinition }>(['./*/index.ts', '!./kit/index.ts'], { eager: true })
 
-/** Every story definition, sorted into `STORY_IDS` order. Add new stories to the array. */
-export const STORIES: readonly StoryDefinition[] = [cover].sort((a, b) => ORDER.get(a.id)! - ORDER.get(b.id)!)
+const byId = new Map<StoryId, StoryDefinition>(Object.values(modules).map((module) => [module.default.id, module.default]))
+
+/** Every story found, in `STORY_IDS` order. An id without a folder is simply absent. */
+export const STORIES: readonly StoryDefinition[] = STORY_IDS.flatMap((id) => byId.get(id) ?? [])

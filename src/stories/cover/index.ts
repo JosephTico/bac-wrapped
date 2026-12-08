@@ -1,28 +1,19 @@
 import type { StoryDefinition } from '../types'
-import { headline, subline } from './copy'
+import { describe } from './copy'
 import { Cover } from './Cover'
+import { poster } from './poster'
 
-export const cover: StoryDefinition = {
+const cover: StoryDefinition = {
   id: 'cover',
-  duration: 5,
+  title: 'Portada',
+  duration: 6,
   theme: 'fluor',
   available: () => true,
-  describe: (data) => `${headline(data)}. ${subline(data)}`,
+  describe,
   Component: Cover,
-  poster(poster, data) {
-    poster.background()
-    const gutter = 96
-    poster.text(`BAC Wrapped ${data.year}`, { x: gutter, y: 160, size: 48, font: 'mono', weight: 700 })
-    const title = poster.text(headline(data), {
-      x: gutter,
-      y: 560,
-      size: 200,
-      minSize: 96,
-      maxLines: 4,
-      font: 'display',
-      weight: 900,
-      lineHeight: 0.95,
-    })
-    poster.text(subline(data), { x: gutter, y: title.bottom + 64, size: 56, minSize: 40, maxLines: 4, lineHeight: 1.3 })
-  },
+  poster,
+  // The storyboard gives the cover no share bar; `S` still opens the sheet.
+  shareBar: false,
 }
+
+export default cover

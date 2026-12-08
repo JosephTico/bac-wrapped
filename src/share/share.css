@@ -1,0 +1,269 @@
+/* Share sheet: a bottom panel on the pale ticket theme, the one lifted surface of the player. */
+
+.share-sheet {
+  inset-block: auto 0;
+  inline-size: min(100%, 30rem);
+  max-inline-size: none;
+  max-block-size: min(100dvh - var(--space-xl), 44rem);
+  margin-block: 0;
+  padding: 0;
+  border: 0;
+  border-start-start-radius: var(--radius-lg);
+  border-start-end-radius: var(--radius-lg);
+  background: var(--color-bg);
+  color: var(--color-fg);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  box-shadow: var(--shadow-lift);
+  overflow: auto;
+  overscroll-behavior: contain;
+  opacity: 0;
+  transition:
+    opacity var(--duration-medium) var(--ease-out),
+    translate var(--duration-medium) var(--ease-out),
+    display var(--duration-medium) allow-discrete,
+    overlay var(--duration-medium) allow-discrete;
+}
+
+.share-sheet::backdrop {
+  background: color-mix(in oklch, var(--vinyl-ink) 55%, transparent);
+  overflow: hidden;
+  overscroll-behavior: contain;
+  opacity: 0;
+  transition:
+    opacity var(--duration-medium) var(--ease-out),
+    display var(--duration-medium) allow-discrete,
+    overlay var(--duration-medium) allow-discrete;
+}
+
+.share-sheet[open] {
+  opacity: 1;
+  transition-duration: var(--duration-slow);
+}
+
+.share-sheet[open]::backdrop {
+  opacity: 1;
+  transition-duration: var(--duration-slow);
+}
+
+@starting-style {
+  .share-sheet[open],
+  .share-sheet[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .share-sheet {
+    translate: 0 100%;
+  }
+
+  .share-sheet[open] {
+    translate: 0 0;
+  }
+
+  @starting-style {
+    .share-sheet[open] {
+      translate: 0 100%;
+    }
+  }
+}
+
+.share-sheet-body {
+  position: relative;
+  display: grid;
+  grid-template-columns: 40% 1fr;
+  gap: var(--space-lg);
+  align-items: start;
+  padding: var(--space-lg);
+  padding-block-end: calc(var(--space-lg) + env(safe-area-inset-bottom, 0px));
+}
+
+.share-preview {
+  aspect-ratio: 9 / 16;
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  overflow: clip;
+}
+
+.share-preview img {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.share-controls {
+  display: grid;
+  gap: var(--space-sm);
+  /* Clears the close button. */
+  padding-block-start: var(--tap-target);
+}
+
+.share-actions {
+  display: grid;
+  gap: var(--space-xs);
+  margin-block-end: var(--space-xs);
+}
+
+.share-button {
+  display: grid;
+  place-items: center;
+  min-block-size: 3rem;
+  padding-inline: var(--space-lg);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-wash);
+  color: var(--color-fg);
+  font: inherit;
+  font-weight: var(--weight-strong);
+  cursor: pointer;
+}
+
+.share-button > * {
+  grid-area: 1 / 1;
+}
+
+.share-button-primary {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+/* Text swap: the two labels share one cell and trade places. */
+.share-swap {
+  opacity: 0;
+  translate: 0 var(--distance-small);
+}
+
+.share-swap[data-shown] {
+  opacity: 1;
+  translate: 0 0;
+}
+
+.share-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  min-block-size: var(--tap-target);
+  cursor: pointer;
+}
+
+.share-switch input {
+  appearance: none;
+  flex: none;
+  position: relative;
+  inline-size: 3rem;
+  block-size: 1.75rem;
+  margin: 0;
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklch, var(--color-fg) 35%, var(--color-bg));
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.share-switch input::before {
+  content: '';
+  position: absolute;
+  inset-block: 0.1875rem;
+  inset-inline-start: 0.1875rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--color-surface);
+}
+
+.share-switch input:checked {
+  background: var(--color-accent);
+}
+
+.share-switch input:checked::before {
+  translate: 1.25rem 0;
+}
+
+.share-switch input:checked:dir(rtl)::before {
+  translate: -1.25rem 0;
+}
+
+.share-status {
+  margin: 0;
+  min-block-size: 1lh;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.share-close {
+  position: absolute;
+  inset-block-start: var(--space-xs);
+  inset-inline-end: var(--space-xs);
+  margin: 0;
+}
+
+.share-icon-button {
+  display: grid;
+  place-items: center;
+  inline-size: var(--tap-target);
+  block-size: var(--tap-target);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.share-icon-button svg {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+:is(.share-button, .share-icon-button, .share-switch input):focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .share-button:hover {
+    background: color-mix(in oklch, var(--color-fg) 14%, transparent);
+  }
+
+  .share-button-primary:hover {
+    background: var(--color-accent-hover);
+  }
+
+  .share-icon-button:hover {
+    background: var(--color-wash);
+  }
+}
+
+.share-button:active {
+  scale: var(--scale-medium);
+}
+
+.share-button-primary:active {
+  background: var(--color-accent-press);
+}
+
+.share-icon-button:active {
+  scale: var(--scale-large);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.share-button, .share-icon-button) {
+    transition: scale var(--duration-micro) var(--ease-out);
+  }
+
+  .share-swap {
+    transition:
+      opacity var(--duration-quick) var(--ease-out),
+      translate var(--duration-quick) var(--ease-out);
+  }
+
+  .share-switch input,
+  .share-switch input::before {
+    transition:
+      background-color var(--duration-quick) var(--ease-out),
+      translate var(--duration-quick) var(--ease-out);
+  }
+}

@@ -1,41 +1,38 @@
+/* The page behind the frame takes the story's board colour. */
 .player {
   position: fixed;
   inset: 0;
   display: grid;
   place-items: center;
-  background: var(--player-backdrop, oklch(0.16 0 none));
+  background: var(--color-bg);
+  overflow: clip;
 }
 
-/* Phones: the stage is the screen. Chrome pads itself clear of the notch. */
+/* Phones: the frame is the screen. */
 .player-stage {
-  --player-inset-top: env(safe-area-inset-top, 0px);
-  --player-inset-bottom: env(safe-area-inset-bottom, 0px);
-  --player-inset-inline: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
-
+  container-type: size;
   position: relative;
   display: grid;
   inline-size: 100%;
   block-size: 100dvh;
   overflow: clip;
-  background: var(--color-bg, Canvas);
-  color: var(--color-fg, CanvasText);
-  touch-action: manipulation;
+  background: var(--color-bg);
+  color: var(--color-fg);
+  /* Vertical drags are ours (swipe down closes); pinch zoom stays the browser's. */
+  touch-action: pinch-zoom;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
+  translate: 0 var(--drag, 0px);
 }
 
-/* Wider screens: a centred 9:16 frame. */
+/* Wider screens: a centred 9:16 frame with nothing beside it. */
 @media (min-width: 40rem) {
   .player-stage {
-    --player-inset-top: 0px;
-    --player-inset-bottom: 0px;
-    --player-inset-inline: 0px;
+    --frame-inline: min(100vw - 2 * var(--space-lg), (100dvh - 2 * var(--space-lg)) * 9 / 16);
 
-    inline-size: min(100vw - 2 * var(--space-lg, 1.5rem), (100dvh - 2 * var(--space-lg, 1.5rem)) * 9 / 16);
-    block-size: auto;
-    aspect-ratio: 9 / 16;
-    border-radius: var(--radius-lg, 1.5rem);
+    inline-size: var(--frame-inline);
+    block-size: calc(var(--frame-inline) * 16 / 9);
   }
 }
 
@@ -43,11 +40,13 @@
   grid-area: 1 / 1;
 }
 
+/* ── Story panels and the roll between them ─────────────────────── */
+
 .player-slot {
   container-type: size;
   display: grid;
-  background: var(--color-bg, Canvas);
-  color: var(--color-fg, CanvasText);
+  background: var(--color-bg);
+  color: var(--color-fg);
   overflow: clip;
 }
 
@@ -57,140 +56,343 @@
 
 .player-story {
   display: grid;
-  padding-block: var(--player-inset-top) var(--player-inset-bottom);
-  padding-inline: var(--player-inset-inline);
 }
 
 .player-story > * {
   min-block-size: 0;
 }
 
+.player-slot ::selection {
+  background: var(--color-selection-bg);
+  color: var(--color-selection-fg);
+}
+
+/* The blind: the panel leaving and the one arriving travel together. */
+@keyframes player-roll-in-up {
+  from {
+    translate: 0 100%;
+  }
+}
+
+@keyframes player-roll-out-up {
+  from {
+    visibility: visible;
+  }
+  to {
+    translate: 0 -100%;
+    visibility: visible;
+  }
+}
+
+@keyframes player-roll-in-down {
+  from {
+    translate: 0 -100%;
+  }
+}
+
+@keyframes player-roll-out-down {
+  from {
+    visibility: visible;
+  }
+  to {
+    translate: 0 100%;
+    visibility: visible;
+  }
+}
+
+@keyframes player-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.player-stage:not([data-reduced-motion]) {
+  .player-slot[data-roll='in-up'] {
+    animation: player-roll-in-up var(--duration-roll) var(--ease-roll);
+  }
+
+  /* No fill: once it has left, the panel goes back to hidden at rest. */
+  .player-slot[data-roll='out-up'] {
+    animation: player-roll-out-up var(--duration-roll) var(--ease-roll);
+  }
+
+  .player-slot[data-roll='in-down'] {
+    animation: player-roll-in-down var(--duration-roll) var(--ease-roll);
+  }
+
+  .player-slot[data-roll='out-down'] {
+    animation: player-roll-out-down var(--duration-roll) var(--ease-roll);
+  }
+
+  /* A released drag settles back; a drag in progress follows the finger. */
+  &:not([data-dragging]) {
+    transition: translate var(--duration-fast) var(--ease-out);
+  }
+}
+
+/* Reduced motion: no roll, a 150 ms fade to the settled composition. */
+.player-stage[data-reduced-motion] .player-slot[data-active] {
+  animation: player-fade-in var(--duration-quick) linear both;
+}
+
+/* ── Chrome: one layer above the story, drawn in the story's ink only ── */
+
 .player-chrome {
-  align-self: start;
-  display: grid;
-  gap: var(--space-xs, 0.5rem);
-  padding-block-start: calc(var(--space-sm, 0.75rem) + var(--player-inset-top));
-  padding-inline: calc(var(--space-sm, 0.75rem) + var(--player-inset-inline));
+  position: relative;
+  z-index: 1;
+  color: var(--color-fg);
+  font-family: var(--font-body);
   pointer-events: none;
 }
 
-.player-chrome > * {
+.player-chrome :is(button, [role='alert']) {
   pointer-events: auto;
 }
 
-.player-progress {
-  display: flex;
-  gap: var(--space-2xs, 0.25rem);
-  pointer-events: none;
+/* The ink changes as the new panel's top edge reaches the chrome, late in the roll. */
+.player-stage:not([data-reduced-motion]) :is(.player-chrome, .player-sticker) {
+  transition:
+    color var(--duration-quick) linear calc(var(--duration-roll) * 0.55),
+    background-color var(--duration-quick) linear calc(var(--duration-roll) * 0.55);
 }
 
-.player-segment {
+.player-route {
+  position: absolute;
+  inset-block-start: 3cqb;
+  inset-inline: 6cqi;
+  display: flex;
+  gap: var(--stroke-route);
+}
+
+.player-leg {
   flex: 1;
-  block-size: var(--stroke-route, 3px);
-  border-radius: var(--radius-pill, 999px);
-  background: color-mix(in oklch, var(--color-route, currentColor) 30%, transparent);
+  block-size: var(--stroke-route);
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklch, currentColor 28%, transparent);
   overflow: clip;
 }
 
-.player-fill {
+.player-leg-fill {
   display: block;
   block-size: 100%;
-  background: var(--color-route, currentColor);
+  border-radius: inherit;
+  background: currentColor;
   transform-origin: left center;
   transform: scaleX(0);
 }
 
-.player-fill:dir(rtl) {
+.player-leg-fill:dir(rtl) {
   transform-origin: right center;
 }
 
-.player-actions {
-  display: flex;
-  justify-content: end;
-  gap: var(--space-2xs, 0.25rem);
-  justify-self: end;
-}
-
-.player-icon-button,
-.player-share-button {
-  display: inline-grid;
-  place-items: center;
-  min-inline-size: var(--tap-target, 44px);
-  min-block-size: var(--tap-target, 44px);
-  border: 0;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-
-.player-icon-button {
-  padding: 0;
-  border-radius: var(--radius-pill, 999px);
-  background: transparent;
-}
-
-.player-icon-button svg {
-  inline-size: 1.5rem;
-  block-size: 1.5rem;
-  fill: currentColor;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-}
-
-.player-share {
-  align-self: end;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: var(--space-xs, 0.5rem);
-  padding-block-end: calc(var(--space-md, 1rem) + var(--player-inset-bottom));
-  padding-inline: calc(var(--space-md, 1rem) + var(--player-inset-inline));
-  pointer-events: none;
-}
-
-.player-share > * {
-  pointer-events: auto;
-}
-
-.player-share-button {
-  padding-inline: var(--space-lg, 1.5rem);
-  border-radius: var(--radius-pill, 999px);
-  background: var(--color-surface, CanvasText);
-  color: var(--color-on-surface, Canvas);
-  font-weight: var(--weight-strong, 700);
-}
-
-.player-share-button:disabled {
-  cursor: progress;
-  opacity: 0.6;
-}
-
-.player-share-error {
-  flex-basis: 100%;
-  margin: 0;
-  text-align: center;
-}
-
-:is(.player-icon-button, .player-share-button):focus-visible {
-  outline: var(--stroke-rule, 2px) solid var(--color-focus, currentColor);
-  outline-offset: 2px;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .player-icon-button:hover {
-    background: color-mix(in oklch, currentColor 12%, transparent);
+@keyframes player-leg-wait {
+  to {
+    opacity: 0.55;
   }
 }
 
-:is(.player-icon-button, .player-share-button):active:not(:disabled) {
-  scale: var(--scale-large, 0.96);
+/* An interactive story waiting for the user: the current leg pulses. */
+.player-stage:not([data-reduced-motion]) .player-leg[data-waiting] {
+  animation: player-leg-wait 1.2s var(--ease-in-out) infinite alternate;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  :is(.player-icon-button, .player-share-button) {
-    transition: scale var(--duration-quick, 150ms) var(--ease-out, ease-out);
+.player-wordmark {
+  position: absolute;
+  inset-block-start: 5.5cqb;
+  inset-inline-start: 6cqi;
+  block-size: 3cqb;
+  display: flex;
+  align-items: center;
+  gap: 2cqi;
+  margin: 0;
+}
+
+.player-wordmark-name {
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-stretch: var(--wdth-narrow);
+  font-size: var(--story-text-note);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* Fare sticker: ink ground, board-coloured text. */
+.player-sticker {
+  margin: 0;
+  padding: 0.3em 0.75em 0.22em;
+  border-radius: var(--radius-pill);
+  background: var(--color-fg);
+  color: var(--color-bg);
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-size: clamp(0.6875rem, 2.9cqi, 2rem);
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.player-close {
+  position: absolute;
+  /* A 44px target centred on the wordmark band, its icon ending at the gutter. */
+  inset-block-start: calc(7cqb - var(--tap-target) / 2);
+  inset-inline-end: calc(6cqi - (var(--tap-target) - 1.5rem) / 2);
+  display: grid;
+  place-items: center;
+  inline-size: var(--tap-target);
+  block-size: var(--tap-target);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+:is(.player-close, .player-download) svg {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.player-keys {
+  position: absolute;
+  inset-block-start: 10cqb;
+  inset-inline-end: 6cqi;
+  display: flex;
+  gap: var(--space-2xs);
+}
+
+.player-key {
+  min-block-size: var(--tap-target);
+  padding-inline: var(--space-md);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-fg);
+  color: var(--color-bg);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
+  cursor: pointer;
+}
+
+.player-paused {
+  position: absolute;
+  inset-block-start: 50cqb;
+  inset-inline-start: 50%;
+  translate: -50% -50%;
+  font-size: var(--story-text-lead);
+}
+
+.player-paused:dir(rtl) {
+  translate: 50% -50%;
+}
+
+@starting-style {
+  .player-paused {
+    opacity: 0;
+    scale: 0.95;
+  }
+}
+
+/* ── Share bar: arrives when the story settles ───────────────────── */
+
+.player-share {
+  position: absolute;
+  inset-block-start: 88cqb;
+  inset-inline: 6cqi;
+  block-size: max(7cqb, var(--tap-target));
+  display: flex;
+  align-items: stretch;
+  gap: 2cqi;
+  opacity: 0;
+}
+
+.player-share[data-shown] {
+  opacity: 1;
+}
+
+.player-share-button,
+.player-download {
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-pill);
+  font: inherit;
+  cursor: pointer;
+}
+
+.player-share-button {
+  flex: 1;
+  padding-inline: var(--space-lg);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: var(--story-text-body);
+  font-weight: var(--weight-strong);
+}
+
+.player-download {
+  flex: none;
+  aspect-ratio: 1;
+  min-inline-size: var(--tap-target);
+  padding: 0;
+  /* A tint of the ink cut against the board, so it stays in the board's light. */
+  background: color-mix(in oklch, var(--color-fg) 16%, var(--color-bg));
+  color: var(--color-fg);
+}
+
+.player-share-error {
+  position: absolute;
+  inset-block-end: calc(100% + var(--space-xs));
+  inset-inline: 0;
+  margin: 0;
+  font-size: var(--story-text-note);
+  font-weight: var(--weight-strong);
+  text-align: center;
+}
+
+:is(.player-close, .player-key, .player-share-button, .player-download):focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .player-close:hover {
+    background: color-mix(in oklch, currentColor 12%, transparent);
+  }
+
+  .player-share-button:hover {
+    background: var(--color-accent-hover);
+  }
+
+  .player-download:hover {
+    background: color-mix(in oklch, var(--color-fg) 24%, var(--color-bg));
+  }
+}
+
+.player-share-button:active {
+  background: var(--color-accent-press);
+  scale: var(--scale-medium);
+}
+
+:is(.player-close, .player-download, .player-key):active {
+  scale: var(--scale-large);
+}
+
+.player-stage:not([data-reduced-motion]) {
+  :is(.player-close, .player-download, .player-key, .player-share-button) {
+    transition: scale var(--duration-micro) var(--ease-out);
+  }
+
+  .player-share {
+    transition: opacity var(--duration-fast) var(--ease-out);
+  }
+
+  .player-paused {
+    transition:
+      opacity var(--duration-quick) var(--ease-out),
+      scale var(--duration-quick) var(--ease-out);
   }
 }

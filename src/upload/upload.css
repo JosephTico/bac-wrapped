@@ -1,103 +1,478 @@
-.landing-header {
+/* Upload page: one column hung from the start edge, on the ticket. */
+
+.upload-header {
+  container-type: inline-size;
   display: grid;
-  gap: var(--space-xs, 0.5rem);
+  gap: var(--space-lg);
 }
 
-.landing-title {
+/* Short screens: the sticker sits in the room `BAC` leaves on the first line. */
+.upload-masthead {
+  position: relative;
+  inline-size: min(100%, 34rem);
+}
+
+.upload-wordmark {
   margin: 0;
-  font-family: var(--font-display, system-ui, sans-serif);
-  font-weight: var(--weight-poster, 900);
-  font-size: var(--text-mega, 4rem);
-  line-height: var(--leading-tight, 0.92);
+  font-family: var(--font-display);
+  font-weight: var(--weight-poster);
+  font-size: var(--text-mega);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-display);
 }
 
-.landing-lead {
+/* Each line's box is its capitals, so the gap between lines is the same above and below. */
+@supports (text-box: trim-both cap alphabetic) {
+  .upload-wordmark .fitted {
+    gap: 0.12em;
+  }
+
+  .upload-wordmark .fitted-line {
+    text-box: trim-both cap alphabetic;
+  }
+}
+
+.upload-unofficial {
+  position: absolute;
+  inset-block-start: var(--space-2xs);
+  inset-inline-end: 0;
+}
+
+/* Room beside the block: the sticker stands next to the last line. */
+@container (inline-size >= 44rem) {
+  .upload-masthead {
+    display: flex;
+    align-items: end;
+    gap: var(--space-md);
+    inline-size: auto;
+  }
+
+  .upload-wordmark {
+    flex: 0 0 34rem;
+  }
+
+  .upload-unofficial {
+    position: static;
+  }
+}
+
+.upload-lead {
+  max-inline-size: var(--measure);
   margin: 0;
-  font-size: var(--text-xl, 1.5rem);
+  font-size: var(--text-lg);
+  line-height: var(--leading-snug);
 }
 
-.upload-zone {
-  display: grid;
-  justify-items: start;
-  gap: var(--space-sm, 0.75rem);
-  padding: var(--space-xl, 2rem);
-  border: var(--stroke-rule, 2px) dashed currentColor;
-  border-radius: var(--radius-lg, 1.5rem);
-}
-
-.upload-zone[data-dragging] {
-  border-style: solid;
-  background: color-mix(in oklch, var(--color-accent, currentColor) 12%, transparent);
-}
-
-.upload-title {
-  margin: 0;
-  font-size: var(--text-xl, 1.5rem);
-}
-
-.upload-hint {
-  margin: 0;
+.upload-files,
+.upload-choices,
+.upload-actions,
+.upload-footer {
+  inline-size: min(100%, var(--measure));
 }
 
 .upload-files {
   display: grid;
-  gap: var(--space-2xs, 0.25rem);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  gap: var(--space-sm);
 }
 
-.upload-file {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-sm, 0.75rem);
-}
+/* ── Drop area ─────────────────────────────────────────────────── */
 
-.upload-file-name {
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: var(--text-sm, 0.875rem);
-  overflow-wrap: anywhere;
-}
-
-.upload-ai {
+.drop {
+  position: relative;
   display: grid;
-  gap: var(--space-xs, 0.5rem);
-}
-
-.upload-ai-label {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm, 0.75rem);
-  min-block-size: var(--tap-target, 44px);
-  font-weight: var(--weight-strong, 700);
+  justify-items: start;
+  gap: var(--space-sm);
+  padding: var(--space-xl) var(--space-lg);
+  border: var(--stroke-rule) dashed var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-on-surface);
   cursor: pointer;
 }
 
-.upload-ai-label input {
-  flex: none;
+.drop[data-dragging] {
+  border-style: solid;
+  border-color: var(--color-accent);
+  box-shadow: var(--shadow-lift);
+}
+
+.drop-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-size: var(--text-2xl);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-display);
+}
+
+.drop-line {
+  margin: 0;
+}
+
+.drop-pick {
+  margin-block-start: var(--space-xs);
+}
+
+/* The whole area opens the picker, through its one real button. */
+.drop-pick::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-lg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .drop:hover:not([data-dragging]) {
+    border-color: color-mix(in oklch, var(--color-fg) 55%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .drop {
+    transition:
+      border-color var(--duration-quick) var(--ease-out),
+      box-shadow var(--duration-quick) var(--ease-out);
+  }
+}
+
+.upload-privacy {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+/* ── File list ─────────────────────────────────────────────────── */
+
+.files {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--space-sm);
+  margin-block-start: var(--space-sm);
+}
+
+.files-list {
+  margin: 0;
+  padding: 0;
+  border-block-start: var(--stroke-hair) solid var(--color-line);
+  list-style: none;
+}
+
+.file {
+  border-block-end: var(--stroke-hair) solid var(--color-line);
+}
+
+.file-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'name remove'
+    'read remove';
+  align-items: center;
+  column-gap: var(--space-sm);
+  padding-block: var(--space-xs);
+  font-size: var(--text-sm);
+}
+
+@container (inline-size >= 32rem) {
+  .file-row {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: 'name read remove';
+    column-gap: var(--space-md);
+    padding-block: 0;
+  }
+}
+
+/* The end of the name is plain text after the part that gives way, so the cut falls in the middle. */
+.file-name {
+  grid-area: name;
+  display: flex;
+  color: var(--color-muted);
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+
+.file-name-head {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.file-read {
+  grid-area: read;
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  font-weight: var(--weight-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.file-read .icon {
+  inline-size: 1.15em;
+  block-size: 1.15em;
+}
+
+.file[data-status='queued'] .file-read,
+.file[data-status='reading'] .file-read {
+  color: var(--color-muted);
+  font-weight: var(--weight-body);
+}
+
+.file[data-status='error'] .file-read {
+  color: var(--color-danger);
+}
+
+.file-remove {
+  grid-area: remove;
+  margin-inline-end: calc(var(--space-xs) * -1);
+}
+
+.swap {
+  position: relative;
+  display: inline-grid;
+}
+
+.swap > * {
+  grid-area: 1 / 1;
+}
+
+.swap-out {
+  display: none;
+}
+
+.file-separator {
+  font-family: var(--font-mono);
+}
+
+.files-summary {
+  display: grid;
+  gap: var(--space-2xs);
+}
+
+.files-summary p {
+  margin: 0;
+}
+
+.files-count {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums slashed-zero;
+  letter-spacing: var(--tracking-label);
+}
+
+.files-missing {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Rows rise in, one after another. */
+  .file {
+    animation: file-in var(--duration-very-slow) var(--ease-smooth-out) backwards;
+    animation-delay: calc(var(--order) * var(--duration-stagger));
+  }
+
+  /* A file that could not be used shakes once. */
+  .file[data-status='error'] .file-row {
+    animation: file-shake calc(4 * var(--duration-micro)) linear;
+  }
+
+  /* What a file was read as swaps in place. */
+  .swap-out {
+    display: block;
+    justify-self: start;
+    white-space: nowrap;
+    animation: swap-out var(--duration-quick) var(--ease-in-out) forwards;
+  }
+
+  .swap-in[data-swapped] {
+    animation: swap-in var(--duration-quick) var(--ease-in-out) var(--duration-quick) backwards;
+  }
+}
+
+@keyframes file-in {
+  from {
+    opacity: 0;
+    translate: 0 var(--distance-medium);
+    filter: blur(var(--blur-medium));
+  }
+}
+
+@keyframes file-shake {
+  0% {
+    translate: 0;
+    animation-timing-function: var(--ease-smooth-out);
+  }
+
+  25% {
+    translate: var(--distance-small);
+    animation-timing-function: var(--ease-smooth-out);
+  }
+
+  50% {
+    translate: calc(-1 * var(--distance-small));
+    animation-timing-function: var(--ease-smooth-out);
+  }
+
+  75% {
+    translate: var(--distance-micro);
+    animation-timing-function: var(--ease-smooth-out);
+  }
+
+  100% {
+    translate: 0;
+  }
+}
+
+@keyframes swap-out {
+  to {
+    opacity: 0;
+    translate: 0 calc(-1 * var(--distance-micro));
+    filter: blur(var(--blur-small));
+  }
+}
+
+@keyframes swap-in {
+  from {
+    opacity: 0;
+    translate: 0 var(--distance-micro);
+    filter: blur(var(--blur-small));
+  }
+}
+
+/* ── Choice ────────────────────────────────────────────────────── */
+
+.upload-choices {
+  display: grid;
+  gap: var(--space-lg);
+}
+
+.choice {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choice-legend {
+  margin-block-end: var(--space-sm);
+  padding: 0;
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-size: var(--text-xl);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-display);
+}
+
+.choice-rows {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.choice-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--space-sm);
+  padding: var(--space-md);
+  border: var(--stroke-rule) solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  cursor: pointer;
+}
+
+.choice-row:has(:checked) {
+  border-color: var(--color-accent);
+}
+
+/* The ring goes round the row; the radio keeps a transparent one for forced colours. */
+.choice-row:has(:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.choice-row input {
   inline-size: 1.25rem;
   block-size: 1.25rem;
-  margin: 0;
-  accent-color: var(--color-accent, auto);
+  margin: calc((1lh - 1.25rem) / 2) 0 0;
+  cursor: inherit;
 }
 
-.upload-ai-detail {
-  margin: 0;
-  font-size: var(--text-sm, 0.875rem);
+.choice-row input:focus-visible {
+  outline: 3px solid transparent;
 }
 
-.landing-actions {
+.choice-text {
+  display: grid;
+  gap: var(--space-2xs);
+}
+
+.choice-label {
+  font-weight: var(--weight-strong);
+}
+
+.choice-detail {
+  display: grid;
+  gap: var(--space-xs);
+  font-size: var(--text-sm);
+}
+
+.choice-fact strong {
+  font-weight: var(--weight-strong);
+}
+
+/* A follow-up to the choice above it. */
+.choice[data-compact] .choice-legend {
+  font-family: var(--font-body);
+  font-weight: var(--weight-strong);
+  font-size: var(--text-base);
+  letter-spacing: 0;
+}
+
+.choice[data-compact] .choice-rows {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.choice[data-compact] .choice-row {
+  padding: var(--space-sm) var(--space-md);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .choice-row:hover:not(:has(:checked)) {
+    border-color: color-mix(in oklch, var(--color-fg) 55%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .choice-row {
+    transition: border-color var(--duration-quick) var(--ease-out);
+  }
+
+  .choice[data-compact] {
+    transition:
+      opacity var(--duration-fast) var(--ease-smooth-out),
+      translate var(--duration-fast) var(--ease-smooth-out);
+  }
+
+  @starting-style {
+    .choice[data-compact] {
+      opacity: 0;
+      translate: 0 var(--distance-base);
+    }
+  }
+}
+
+/* ── Actions and footer ────────────────────────────────────────── */
+
+.upload-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-sm, 0.75rem);
+  align-items: center;
+  gap: var(--space-sm);
 }
 
-.landing-footer {
+.upload-footer {
   margin-block-start: auto;
-  font-size: var(--text-xs, 0.75rem);
+  color: var(--color-muted);
+  font-size: var(--text-xs);
 }
 
-.landing-footer p {
+.upload-footer p {
   margin: 0;
 }

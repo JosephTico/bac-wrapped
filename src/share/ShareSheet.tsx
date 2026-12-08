@@ -1,0 +1,155 @@
+import { useEffect, useRef, useState } from 'react'
+import type { WrappedData } from '../insights/types'
+import type { StoryDefinition } from '../stories/types'
+import { renderPoster, type PosterOptions } from './poster'
+import { canCopyImages, canShareFiles, copyImage, downloadBlob, posterFileName, shareImage } from './share'
+import './share.css'
+
+interface ShareSheetProps {
+  /** The story to share; null closes the sheet. */
+  story: StoryDefinition | null
+  /** The theme the player shows the story in. */
+  theme: string
+  data: WrappedData
+  onClose(): void
+}
+
+/**
+ * The share sheet: a bottom panel with the poster preview, the share
+ * actions and the switches that change what the poster prints. A native
+ * modal `<dialog>`, so `Esc`, the back gesture and a tap outside close it.
+ */
+export function ShareSheet({ story, theme, data, onClose }: ShareSheetProps) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [options, setOptions] = useState<PosterOptions>({ hideAmounts: false, hideDescriptions: false })
+  const [shown, setShown] = useState<{ story: StoryDefinition; theme: string } | null>(null)
+  const [preview, setPreview] = useState<string | null>(null)
+  const [status, setStatus] = useState<'idle' | 'copied' | 'failed'>('idle')
+  const [shareable] = useState(canShareFiles)
+  const [copyable] = useState(canCopyImages)
+  const blob = useRef<Promise<Blob> | null>(null)
+
+  // Keeps the last story on screen while the panel slides out.
+  if (story && (shown?.story !== story || shown.theme !== theme)) setShown({ story, theme })
+
+  useEffect(() => {
+    const element = dialog.current
+    if (!element) return
+    if (story && !element.open) element.showModal()
+    else if (!story && element.open) element.close()
+  }, [story])
+
+  // Web Share and the clipboard need the click's user activation, which a
+  // long await uses up: render ahead so a click only awaits a settled promise.
+  useEffect(() => {
+    if (!story) return
+    let url: string | null = null
+    let stale = false
+    const rendering = renderPoster(story, data, { ...options, theme })
+    blob.current = rendering
+    rendering.then(
+      (image) => {
+        if (stale) return
+        url = URL.createObjectURL(image)
+        setPreview(url)
+        setStatus('idle')
+      },
+      (error: unknown) => {
+        console.error(error)
+        if (!stale) setStatus('failed')
+      },
+    )
+    return () => {
+      stale = true
+      if (url) URL.revokeObjectURL(url)
+    }
+  }, [story, theme, data, options])
+
+  async function run(action: (image: Promise<Blob>) => Promise<void>, done: 'idle' | 'copied' = 'idle') {
+    if (!blob.current) return
+    try {
+      await action(blob.current)
+      setStatus(done)
+    } catch (error) {
+      console.error(error)
+      setStatus('failed')
+    }
+  }
+
+  const current = shown?.story
+  const fileName = current ? posterFileName(current, data) : ''
+  const toggle = (key: keyof PosterOptions) => setOptions((old) => ({ ...old, [key]: !old[key] }))
+
+  return (
+    <dialog
+      ref={dialog}
+      className="share-sheet"
+      data-theme="ticket"
+      aria-label="Compartir"
+      onClose={onClose}
+      // Light dismiss where the browser has it; Esc and the back gesture close it everywhere.
+      {...{ closedby: 'any' }}
+    >
+      <div className="share-sheet-body">
+        <div className="share-preview" data-theme={shown?.theme} aria-busy={preview === null}>
+          {preview && <img src={preview} alt={current ? current.describe(data) : ''} width={1080} height={1920} />}
+        </div>
+
+        <div className="share-controls">
+          <div className="share-actions">
+            {shareable && current && (
+              <button
+                type="button"
+                className="share-button share-button-primary"
+                autoFocus
+                onClick={() => run(async (image) => shareImage(await image, fileName, current.describe(data)))}
+              >
+                Compartir
+              </button>
+            )}
+            <button
+              type="button"
+              className={shareable ? 'share-button' : 'share-button share-button-primary'}
+              onClick={() => run(async (image) => downloadBlob(await image, fileName))}
+            >
+              Descargar
+            </button>
+            {copyable && (
+              <button type="button" className="share-button" onClick={() => run(copyImage, 'copied')}>
+                <span className="share-swap" data-shown={status !== 'copied' || undefined}>
+                  Copiar imagen
+                </span>
+                <span className="share-swap" data-shown={status === 'copied' || undefined} aria-hidden={status !== 'copied'}>
+                  Copiada
+                </span>
+              </button>
+            )}
+          </div>
+
+          <label className="share-switch">
+            <span>Ocultar montos</span>
+            <input type="checkbox" role="switch" checked={options.hideAmounts} onChange={() => toggle('hideAmounts')} />
+          </label>
+          {current?.hidesDescriptions && (
+            <label className="share-switch">
+              <span>Ocultar descripciones</span>
+              <input type="checkbox" role="switch" checked={options.hideDescriptions} onChange={() => toggle('hideDescriptions')} />
+            </label>
+          )}
+
+          <p className="share-status" role="status">
+            {status === 'failed' ? 'No se pudo crear la imagen. Probá de nuevo.' : status === 'copied' ? 'Imagen copiada.' : ''}
+          </p>
+        </div>
+
+        <form method="dialog" className="share-close">
+          <button type="submit" className="share-icon-button" aria-label="Cerrar">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </form>
+      </div>
+    </dialog>
+  )
+}

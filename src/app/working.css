@@ -1,0 +1,182 @@
+/* Working states: a vertical route with one stop per phase. */
+
+.working {
+  justify-content: center;
+  padding-block-end: 34svh;
+}
+
+.working-title {
+  max-inline-size: 20ch;
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-size: var(--text-3xl);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-display);
+}
+
+.route {
+  --mark: 1.75rem;
+  --stop-gap: var(--space-xl);
+
+  display: grid;
+  gap: var(--stop-gap);
+  inline-size: min(100%, 34rem + var(--mark) + var(--space-md));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.route-stop {
+  --label-size: var(--text-lg);
+
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--mark) minmax(0, 1fr);
+  column-gap: var(--space-md);
+  align-items: start;
+}
+
+.route-stop[data-status='current'] {
+  --label-size: var(--text-3xl);
+}
+
+/* The leg to the next stop: a track, and over it the part already travelled. */
+.route-stop:not(:last-child)::before,
+.route-stop:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  inset-block: calc(max(var(--mark), var(--label-size)) + var(--space-2xs)) calc(var(--space-2xs) - var(--stop-gap));
+  inset-inline-start: calc((var(--mark) - var(--stroke-route)) / 2);
+  inline-size: var(--stroke-route);
+  border-radius: var(--radius-pill);
+  background: var(--color-route-track);
+}
+
+.route-stop:not(:last-child)::after {
+  background: var(--color-route);
+  transform-origin: center top;
+  scale: 1 var(--progress);
+}
+
+/* The mark and the label share a centre line, whichever is taller. */
+.route-mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: var(--mark);
+  block-size: var(--mark);
+  margin-block-start: max(0px, (var(--label-size) - var(--mark)) / 2);
+  border-radius: 50%;
+  color: var(--color-bg);
+}
+
+.route-mark > * {
+  grid-area: 1 / 1;
+}
+
+.route-mark .icon {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+}
+
+.route-ring {
+  inline-size: 100%;
+  block-size: 100%;
+  rotate: -90deg;
+  fill: none;
+  stroke-width: var(--stroke-route);
+}
+
+.route-ring-track {
+  stroke: var(--color-route-track);
+}
+
+/* The ring fills with the phase. */
+.route-ring-fill {
+  stroke: var(--color-route);
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--progress));
+}
+
+.route-stop[data-status='later'] .route-ring-fill {
+  stroke: none;
+}
+
+/* A phase with nothing to count: a quarter of the ring goes round. */
+.route-stop[data-indeterminate] .route-ring-fill {
+  stroke-dashoffset: 0.75;
+}
+
+.route-stop[data-status='passed'] .route-mark {
+  background: var(--color-route);
+}
+
+.route-stop[data-status='passed'] .route-ring {
+  visibility: hidden;
+}
+
+.route-label {
+  margin: 0;
+  margin-block-start: max(0px, (var(--mark) - var(--label-size)) / 2);
+  color: var(--color-muted);
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-size: var(--label-size);
+  line-height: 1;
+  letter-spacing: var(--tracking-display);
+}
+
+.route-stop[data-status='current'] .route-label {
+  color: var(--color-fg);
+}
+
+.route-detail {
+  margin: var(--space-xs) 0 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums slashed-zero;
+  letter-spacing: var(--tracking-label);
+}
+
+.route-note {
+  margin: var(--space-xs) 0 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .route-stop:not(:last-child)::after {
+    transition: scale var(--duration-fast) var(--ease-smooth-out);
+  }
+
+  .route-ring-fill {
+    transition: stroke-dashoffset var(--duration-fast) var(--ease-smooth-out);
+  }
+
+  .route-stop[data-indeterminate] .route-ring {
+    animation: route-turn 1.2s linear infinite;
+  }
+
+  /* The label of the stop just reached opens from its narrowest width to its fit. */
+  .route-stop[data-status='current'] .fitted-line {
+    animation: route-stretch var(--duration-beat) var(--ease-detent) backwards;
+  }
+}
+
+@keyframes route-turn {
+  from {
+    rotate: -90deg;
+  }
+
+  to {
+    rotate: 270deg;
+  }
+}
+
+@keyframes route-stretch {
+  from {
+    font-stretch: 50%;
+  }
+}

@@ -1,5 +1,9 @@
 import type { WrappedData } from '../insights/types'
+import { SITE_HOST } from '../site'
+import { fitBlock, type MeasuredLine } from '../stories/kit/fit'
+import { liveryGeometry, type BandKind, type LiveryPattern } from '../stories/kit/livery-paths'
 import type { StoryDefinition } from '../stories/types'
+import { maskAmount } from './mask'
 import { fitText, type FitOptions } from './text'
 
 export const POSTER_WIDTH = 1080
@@ -7,23 +11,71 @@ export const POSTER_HEIGHT = 1920
 
 export type PosterFont = 'display' | 'body' | 'mono'
 
+/** The share sheet's switches, as the poster receives them. */
+export interface PosterOptions {
+  /** `Ocultar montos`: every amount prints as `₡ •••`; bars keep their proportions. */
+  hideAmounts: boolean
+  /** `Ocultar descripciones`: text the user typed (SINPE memos) is left out. */
+  hideDescriptions: boolean
+}
+
+export const DEFAULT_POSTER_OPTIONS: PosterOptions = { hideAmounts: false, hideDescriptions: false }
+
 const FONT_TOKENS: Record<PosterFont, [token: string, fallback: string]> = {
   display: ['--font-display', 'system-ui, sans-serif'],
   body: ['--font-body', 'system-ui, sans-serif'],
   mono: ['--font-mono', 'ui-monospace, monospace'],
 }
 
-export interface TextOptions extends Omit<FitOptions, 'maxWidth'> {
-  x: number
-  /** Top of the first line. */
+/** The story type scale in cqi, as in `--story-text-*`. */
+const SIZES = { note: 3.4, body: 4.4, lead: 5.6, title: 8, headline: 12, figure: 20, mega: 30 } as const
+export type PosterSize = keyof typeof SIZES | number
+
+/** Board tones and their paired inks, as in the kit's `[data-tone]`. */
+const TONES = {
+  surface: ['--color-surface', '--color-on-surface'],
+  accent: ['--color-accent', '--color-on-accent'],
+  ground: ['--color-bg', '--color-fg'],
+  'ink-on-board': ['--color-fg', '--color-bg'],
+  cream: ['--vinyl-cream', '--vinyl-ink'],
+  fluor: ['--vinyl-fluor', '--vinyl-ink'],
+  mandarin: ['--vinyl-mandarin', '--vinyl-ink'],
+  guava: ['--vinyl-guava', '--vinyl-plum'],
+  sky: ['--vinyl-sky', '--vinyl-ink'],
+  sun: ['--vinyl-sun', '--vinyl-ink'],
+  ink: ['--vinyl-ink', '--vinyl-fluor'],
+  cobalt: ['--vinyl-cobalt', '--vinyl-cream'],
+  tomato: ['--vinyl-tomato', '--vinyl-cream'],
+  jade: ['--vinyl-jade', '--vinyl-cream'],
+} as const
+export type PosterTone = keyof typeof TONES
+
+/** The widths a canvas can ask a font for: `fontStretch` takes keywords only. */
+const WIDTH_STOPS: readonly [number, CanvasFontStretch][] = [
+  [50, 'ultra-condensed'],
+  [62.5, 'extra-condensed'],
+  [75, 'condensed'],
+  [87.5, 'semi-condensed'],
+  [100, 'normal'],
+  [112.5, 'semi-expanded'],
+  [125, 'expanded'],
+  [150, 'extra-expanded'],
+]
+const STOPS = WIDTH_STOPS.map(([stop]) => stop)
+
+export interface TextOptions extends Omit<FitOptions, 'maxWidth' | 'size'> {
+  /** Px from the start edge. Default the gutter (6cqi). */
+  x?: number
+  /** Top of the first line, px. */
   y: number
-  /** Defaults to the poster width minus `x` on both sides. */
+  /** Default: from `x` to the end gutter. */
   maxWidth?: number
+  size?: PosterSize
   font?: PosterFont
   weight?: number
-  /** Line height as a multiple of the fitted size. Default 1.1. */
+  /** Line height as a multiple of the size. Default 1.12. */
   lineHeight?: number
-  align?: CanvasTextAlign
+  align?: 'start' | 'center' | 'end'
   /** A colour token such as `--color-fg`, or any CSS colour. Default `--color-fg`. */
   color?: string
 }
@@ -35,20 +87,75 @@ export interface DrawnText {
   bottom: number
 }
 
+export interface PosterLine {
+  text: string
+  size?: PosterSize
+  /** Widest stretch, 50–150. */
+  max?: number
+}
+
+export interface FittedOptions {
+  /** Top of the first line's capitals, px. */
+  y: number
+  x?: number
+  /** Width every line spans. Default: gutter to gutter. */
+  width?: number
+  size?: PosterSize
+  weight?: number
+  color?: string
+  /** A sentence: break it where it reads best. */
+  free?: boolean
+  align?: 'start' | 'center'
+  /** Gap between lines, px. Default 2.2cqi, as in the story. */
+  gap?: number
+}
+
+export interface Box {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
 /**
- * A 1080×1920 drawing surface for share images. Colours and fonts come from
- * the design tokens of the story's `[data-theme]`; draw with `ctx` directly
- * for anything the helpers do not cover.
+ * The 1080×1920 share image. It is the story's settled composition drawn
+ * again with the same tokens: positions are the storyboard's percentages
+ * through `cqi()` / `cqb()`, colours and fonts resolve under the story's
+ * theme. Draw with `ctx` directly for anything the helpers do not cover.
  */
 export class Poster {
   readonly width = POSTER_WIDTH
   readonly height = POSTER_HEIGHT
+  /** The gutter, 6cqi. */
+  readonly gutter = POSTER_WIDTH * 0.06
   readonly ctx: CanvasRenderingContext2D
+  readonly options: PosterOptions
+  readonly year: number
   readonly #probe: HTMLElement
+  /** False where the canvas cannot ask for a font width: lines are scaled instead. */
+  readonly #widthAxis: boolean
 
-  constructor(ctx: CanvasRenderingContext2D, probe: HTMLElement) {
+  constructor(ctx: CanvasRenderingContext2D, probe: HTMLElement, options: PosterOptions, year: number) {
     this.ctx = ctx
+    this.options = options
+    this.year = year
     this.#probe = probe
+    this.#widthAxis = 'fontStretch' in ctx
+  }
+
+  /** `n`% of the poster's inline size, in px: the storyboard's x and every cqi length. */
+  cqi(value: number): number {
+    return (this.width * value) / 100
+  }
+
+  /** `n`% of the poster's block size, in px: the storyboard's y. */
+  cqb(value: number): number {
+    return (this.height * value) / 100
+  }
+
+  /** A step of the story type scale, in px. */
+  size(size: PosterSize): number {
+    return typeof size === 'number' ? size : this.cqi(SIZES[size])
   }
 
   /** Resolves a colour token (`--color-accent`) or any CSS colour to a canvas colour. */
@@ -63,39 +170,223 @@ export class Poster {
     return getComputedStyle(this.#probe).getPropertyValue(token).trim() || fallback
   }
 
-  /** Fills the whole surface; defaults to the theme background. */
+  /** A formatted amount, or its mask when `Ocultar montos` is on. Every amount goes through here. */
+  money(formatted: string): string {
+    return maskAmount(formatted, this.options.hideAmounts)
+  }
+
+  /** Fills the whole surface; defaults to the theme's board colour. */
   background(color = '--color-bg'): void {
     this.ctx.fillStyle = this.color(color)
     this.ctx.fillRect(0, 0, this.width, this.height)
   }
 
-  /** Fits, wraps and draws text from its top edge. */
+  /** The livery, fully drawn. `bands` limits it to some of thick, medium, pin. */
+  livery(pattern: LiveryPattern, options: { sets?: 1 | 2; bands?: readonly BandKind[] } = {}): void {
+    const { ctx } = this
+    ctx.save()
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
+    for (const band of liveryGeometry(pattern, this.width, this.height, options.sets).bands) {
+      if (options.bands && !options.bands.includes(band.kind)) continue
+      ctx.lineWidth = band.width
+      ctx.strokeStyle = this.color(band.stripe === 'a' ? '--color-stripe-a' : '--color-stripe-b')
+      ctx.stroke(new Path2D(band.d))
+    }
+    ctx.restore()
+  }
+
+  /**
+   * The fitted block: every line spans `width`. Uses the font's real width
+   * axis where the canvas has `fontStretch` (eight stops between 50% and
+   * 150%) and closes the remainder with a horizontal scale of a few percent;
+   * without it the whole fit is a horizontal scale.
+   */
+  fitted(lines: readonly (string | PosterLine)[], options: FittedOptions): { bottom: number } {
+    const { ctx } = this
+    const { x = this.gutter, width = this.width - 2 * x, size = 'headline', weight = 900, color = '--color-fg', align = 'start' } = options
+    const gap = options.gap ?? this.cqi(2.2)
+    const family = this.family('display')
+    const specs = lines.map((line) => (typeof line === 'string' ? { text: line } : line))
+    const px = (spec: PosterLine) => this.size(spec.size ?? size)
+    const measure = (text: string, fontSize: number, stop: number) => {
+      this.#font(weight, fontSize, family, this.#widthAxis ? stop : 100, true)
+      const natural = ctx.measureText(text).width
+      return this.#widthAxis ? natural : (natural * stop) / 100
+    }
+    const widths = (text: string, fontSize: number) => STOPS.map((stop) => measure(text, fontSize, stop))
+    const measured = specs.map((spec): MeasuredLine => {
+      const fontSize = px(spec)
+      return {
+        text: spec.text,
+        widths: widths(spec.text, fontSize),
+        words: spec.text.split(' ').map((word) => ({ text: word, widths: widths(word, fontSize) })),
+        space: widths(' ', fontSize),
+        free: options.free,
+        max: spec.max,
+      }
+    })
+
+    ctx.save()
+    ctx.fillStyle = this.color(color)
+    ctx.textAlign = 'left'
+    ctx.textBaseline = 'alphabetic'
+    let top = options.y
+    for (const line of fitBlock(measured, width, STOPS)) {
+      const fontSize = px(specs[line.source]) * line.scale
+      // The nearest width the canvas can ask for, then a small scale to the exact edge.
+      const stop = STOPS.reduce((best, candidate) => (Math.abs(candidate - line.stretch) < Math.abs(best - line.stretch) ? candidate : best))
+      const natural = measure(line.text, fontSize, stop)
+      this.#font(weight, fontSize, family, this.#widthAxis ? stop : 100, true)
+      const cap = ctx.measureText('H').actualBoundingBoxAscent
+      const drawn = this.#widthAxis ? natural : (natural * 100) / stop
+      const scale = line.fit === 'short' ? natural / drawn : width / drawn
+      const lineWidth = drawn * scale
+      const start = align === 'center' ? x + (width - lineWidth) / 2 : x
+      ctx.save()
+      ctx.translate(start, top + cap)
+      ctx.scale(scale, 1)
+      ctx.fillText(line.text, 0, 0)
+      ctx.restore()
+      top += cap + gap
+    }
+    ctx.restore()
+    this.#resetFont()
+    return { bottom: top - gap }
+  }
+
+  /** Wraps and draws a sentence from its top edge. Body font unless told otherwise. */
   text(text: string, options: TextOptions): DrawnText {
-    const { x, y, font = 'body', weight = 400, lineHeight = 1.1, align = 'left', color = '--color-fg' } = options
-    const maxWidth = options.maxWidth ?? this.width - x * 2
+    const { x = this.gutter, y, font = 'body', weight = 400, lineHeight = 1.12, align = 'start', color = '--color-fg' } = options
+    const maxWidth = options.maxWidth ?? this.width - x - this.gutter
     const family = this.family(font)
     const ctx = this.ctx
     const measure = (line: string, size: number) => {
       ctx.font = `${weight} ${size}px ${family}`
       return ctx.measureText(line).width
     }
-    const { lines, size } = fitText(text, measure, { ...options, maxWidth })
+    const { lines, size } = fitText(text, measure, { ...options, size: this.size(options.size ?? 'lead'), maxWidth })
     ctx.font = `${weight} ${size}px ${family}`
     ctx.fillStyle = this.color(color)
-    ctx.textAlign = align
+    ctx.textAlign = align === 'center' ? 'center' : align === 'end' ? 'right' : 'left'
     ctx.textBaseline = 'top'
-    const anchor = align === 'center' ? x + maxWidth / 2 : align === 'right' || align === 'end' ? x + maxWidth : x
+    const anchor = align === 'center' ? x + maxWidth / 2 : align === 'end' ? x + maxWidth : x
     const step = size * lineHeight
     lines.forEach((line, index) => ctx.fillText(line, anchor, y + index * step))
     return { lines, size, bottom: y + lines.length * step }
   }
+
+  /** The tag under a figure: one Overpass Mono line at note size. */
+  tag(text: string, options: Omit<TextOptions, 'font' | 'size' | 'weight'>): DrawnText {
+    return this.text(text, { ...options, font: 'mono', weight: 500, size: 'note', maxLines: 1, minSize: this.size('note') * 0.7 })
+  }
+
+  /** A board: flat tone, the kit's corner radius. Returns the ink that pairs with it. */
+  placard(box: Box, tone: PosterTone = 'surface'): { ink: string } {
+    const [ground, ink] = TONES[tone]
+    const { ctx } = this
+    ctx.fillStyle = this.color(ground)
+    ctx.beginPath()
+    ctx.roundRect(box.x, box.y, box.width, box.height, this.cqi(3.2))
+    ctx.fill()
+    return { ink }
+  }
+
+  /**
+   * A fare sticker: a pill with one amount, rank or unit in Anybody 800.
+   * `x` is its start edge, or its centre with `align: 'center'`. Returns its box.
+   */
+  sticker(text: string, options: { x: number; y: number; size?: PosterSize; tone?: PosterTone; align?: 'start' | 'center' }): Box {
+    const { ctx } = this
+    const { tone = 'ink-on-board', align = 'start' } = options
+    const size = this.size(options.size ?? 'body')
+    const [ground, ink] = TONES[tone]
+    this.#font(800, size, this.family('display'), 75, false)
+    const width = ctx.measureText(text).width + size * 1.4
+    const height = size * 1.6
+    const x = align === 'center' ? options.x - width / 2 : options.x
+    ctx.fillStyle = this.color(ground)
+    ctx.beginPath()
+    ctx.roundRect(x, options.y, width, height, height / 2)
+    ctx.fill()
+    ctx.fillStyle = this.color(ink)
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(text, x + width / 2, options.y + height / 2 + size * 0.04)
+    this.#resetFont()
+    return { x, y: options.y, width, height }
+  }
+
+  /** A count as counter cells: one cell per digit, hairlines between, digits fitted to the cells. */
+  counter(value: number, box: Box, color = '--color-on-surface'): void {
+    const { ctx } = this
+    const digits = String(Math.max(0, Math.round(value)))
+    const cell = box.width / digits.length
+    const lines = Array.from(digits, (digit) => digit)
+    lines.forEach((digit, index) => {
+      const x = box.x + index * cell
+      if (index > 0) {
+        ctx.fillStyle = this.color(`color-mix(in oklch, var(${color}) 22%, transparent)`)
+        ctx.fillRect(x, box.y, 2, box.height)
+      }
+      const size = Math.min(this.size('mega'), box.height * 0.9)
+      this.#font(900, size, this.family('display'), 100, false)
+      const metrics = ctx.measureText(digit)
+      const cap = ctx.measureText('0').actualBoundingBoxAscent
+      const scale = Math.min(1.5, (cell - this.cqi(3.2)) / metrics.width)
+      ctx.save()
+      ctx.fillStyle = this.color(color)
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'alphabetic'
+      ctx.translate(x + cell / 2, box.y + (box.height + cap) / 2)
+      ctx.scale(scale, 1)
+      ctx.fillText(digit, 0, 0)
+      ctx.restore()
+    })
+    this.#resetFont()
+  }
+
+  /**
+   * The footer band at y 93–97%: a strip of the board colour, so the credit
+   * stays readable over any livery. Every poster ends with it except
+   * `summary`, whose ticket carries it. Call it last.
+   */
+  footer(): void {
+    const y = this.cqb(94.2)
+    const size = this.size('note')
+    this.ctx.fillStyle = this.color('--color-bg')
+    this.ctx.fillRect(0, this.cqb(93), this.width, this.cqb(4))
+    this.text(`BAC Wrapped ${this.year} · no oficial`, { y, size, weight: 700, maxLines: 1 })
+    this.text(SITE_HOST, { y, size, font: 'mono', weight: 500, align: 'end', maxLines: 1 })
+  }
+
+  #font(weight: number, size: number, family: string, stretch: number, tight: boolean): void {
+    const { ctx } = this
+    ctx.font = `${weight} ${size}px ${family}`
+    if (this.#widthAxis) ctx.fontStretch = WIDTH_STOPS.find(([stop]) => stop === stretch)?.[1] ?? 'normal'
+    if ('letterSpacing' in ctx) ctx.letterSpacing = tight ? `${size * -0.02}px` : '0px'
+  }
+
+  #resetFont(): void {
+    if (this.#widthAxis) this.ctx.fontStretch = 'normal'
+    if ('letterSpacing' in this.ctx) this.ctx.letterSpacing = '0px'
+  }
+}
+
+export interface RenderOptions extends Partial<PosterOptions> {
+  /** The theme the player resolved for the story, when it differs from the definition's. */
+  theme?: string
 }
 
 /** Draws a story's poster and encodes it as a PNG. */
-export async function renderPoster(story: StoryDefinition, data: WrappedData): Promise<Blob> {
+export async function renderPoster(story: StoryDefinition, data: WrappedData, options: RenderOptions = {}): Promise<Blob> {
   if (!story.poster) throw new Error(`Story ${story.id} has no poster`)
+  const posterOptions: PosterOptions = {
+    hideAmounts: options.hideAmounts ?? false,
+    hideDescriptions: options.hideDescriptions ?? false,
+  }
   const probe = document.createElement('div')
-  probe.dataset.theme = story.theme
+  probe.dataset.theme = options.theme ?? story.theme
   probe.hidden = true
   document.body.append(probe)
   try {
@@ -104,9 +395,9 @@ export async function renderPoster(story: StoryDefinition, data: WrappedData): P
     canvas.height = POSTER_HEIGHT
     const ctx = canvas.getContext('2d')
     if (!ctx) throw new Error('Canvas 2D unavailable')
-    const poster = new Poster(ctx, probe)
+    const poster = new Poster(ctx, probe, posterOptions, data.year)
     await loadFonts(poster)
-    await story.poster(poster, data)
+    await story.poster(poster, data, posterOptions)
     return await new Promise<Blob>((resolve, reject) => {
       canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('PNG encoding failed'))), 'image/png')
     })
@@ -118,7 +409,7 @@ export async function renderPoster(story: StoryDefinition, data: WrappedData): P
 /** Canvas never triggers a web font load, so request each token's faces first. */
 async function loadFonts(poster: Poster): Promise<void> {
   const loads = (Object.keys(FONT_TOKENS) as PosterFont[]).flatMap((font) =>
-    [400, 700, 900].map((weight) => document.fonts.load(`${weight} 40px ${poster.family(font)}`).catch(() => [])),
+    [400, 500, 700, 800, 900].map((weight) => document.fonts.load(`${weight} 40px ${poster.family(font)}`).catch(() => [])),
   )
   await Promise.all(loads)
   await document.fonts.ready

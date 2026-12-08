@@ -1,67 +1,86 @@
-import { FILE_FAILURE_MESSAGES, FILE_STATE_LABELS, STEP_LABELS } from './messages'
-import { settledFiles, type PipelineState } from './pipeline-state'
+import type { CSSProperties } from 'react'
+import { Fitted } from './Fitted'
+import { CheckIcon } from './icons'
+import { Livery } from './Livery'
+import { pipelineStops, type PipelineState } from './pipeline-state'
+import './working.css'
+
+const LABELS = {
+  reading: 'Leyendo tus estados',
+  merchants: 'Reconociendo comercios',
+  narrating: 'Escribiendo tu historia',
+} as const
 
 interface WorkingProps {
   state: PipelineState
+  /** Files read so far out of those that can be read. */
+  reading: { done: number; total: number }
   onBack(): void
 }
 
-export function Working({ state, onBack }: WorkingProps) {
+export function Working({ state, reading, onBack }: WorkingProps) {
   if (state.step === 'failed') {
     return (
-      <main className="screen working">
-        <h1 className="screen-title">
-          {state.failure === 'no-statements' ? 'No pudimos leer ninguno de los archivos' : 'Algo falló al armar tu año'}
-        </h1>
-        <FileList state={state} />
-        <div className="screen-actions">
+      <main className="page working">
+        <h1 className="working-title">No encontramos movimientos en esos PDF.</h1>
+        <div>
           <button type="button" className="button button-primary" onClick={onBack}>
-            Probar con otros archivos
+            Probar con otros
           </button>
         </div>
+        <Livery tone="full" />
       </main>
     )
   }
 
-  const step = state.step === 'idle' ? 'reading' : state.step
-  return (
-    <main className="screen working">
-      <h1 className="screen-title" role="status">
-        {STEP_LABELS[step]}
-      </h1>
-      {step === 'reading' && (
-        <progress className="working-progress" aria-label="Archivos leídos" max={state.files.length || 1} value={settledFiles(state)} />
-      )}
-      {step === 'merchants' && state.merchants && (
-        <progress
-          className="working-progress"
-          aria-label="Comercios reconocidos"
-          max={state.merchants.total}
-          value={state.merchants.done}
-        />
-      )}
-      {(step === 'building' || step === 'narrating') && <progress className="working-progress" aria-label={STEP_LABELS[step]} />}
-      <FileList state={state} />
-      <div className="screen-actions">
-        <button type="button" className="button button-quiet" onClick={onBack}>
-          Cancelar
-        </button>
-      </div>
-    </main>
-  )
-}
+  const stops = pipelineStops(state)
+  const at = state.step === 'done' ? stops.length : Math.max(0, stops.indexOf(state.step as (typeof stops)[number]))
+  const counts = { reading, merchants: state.merchants, narrating: null }
 
-function FileList({ state }: { state: PipelineState }) {
   return (
-    <ul className="working-files">
-      {state.files.map((file, index) => (
-        <li key={index} className="working-file" data-state={file.state}>
-          <span className="working-file-name">{file.name}</span>
-          <span className="working-file-state">
-            {file.state === 'failed' ? FILE_FAILURE_MESSAGES[file.error ?? 'unreadable'] : FILE_STATE_LABELS[file.state]}
-          </span>
-        </li>
-      ))}
-    </ul>
+    <main className="page working">
+      <h1 className="visually-hidden">Armando tu Wrapped</h1>
+      <ol className="route">
+        {stops.map((stop, index) => {
+          const status = index < at ? 'passed' : index === at ? 'current' : 'later'
+          const count = status === 'later' ? null : counts[stop]
+          const progress = count && count.total > 0 ? count.done / count.total : null
+          return (
+            <li
+              key={stop}
+              className="route-stop"
+              data-status={status}
+              data-indeterminate={(status === 'current' && progress === null) || undefined}
+              style={{ '--progress': status === 'passed' ? 1 : (progress ?? 0) } as CSSProperties}
+            >
+              <span className="route-mark" aria-hidden="true">
+                <svg className="route-ring" viewBox="0 0 28 28">
+                  <circle className="route-ring-track" cx="14" cy="14" r="12.5" />
+                  <circle className="route-ring-fill" cx="14" cy="14" r="12.5" pathLength="1" />
+                </svg>
+                {status === 'passed' && <CheckIcon />}
+              </span>
+              <div className="route-text">
+                {status === 'current' ? (
+                  <Fitted as="p" className="route-label" lines={[LABELS[stop]]} />
+                ) : (
+                  <p className="route-label">{LABELS[stop]}</p>
+                )}
+                {count && (
+                  <p className="route-detail">
+                    {count.done} de {count.total}
+                  </p>
+                )}
+                {state.aiFailedAt === stop && <p className="route-note">La IA no respondió. Seguimos con los textos de fábrica.</p>}
+              </div>
+            </li>
+          )
+        })}
+      </ol>
+      <p className="visually-hidden" role="status">
+        {at < stops.length ? LABELS[stops[at]] : ''}
+      </p>
+      <Livery tone="full" />
+    </main>
   )
 }

@@ -1,157 +1,263 @@
-/* Screens around the player: landing, working, ready. Structure only; the design tokens own the look. */
+/* The ticket: what the upload page and the working route share. */
 
-.screen {
+.page {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--space-lg, 1.5rem);
-  inline-size: min(100%, var(--measure, 62ch));
+  gap: var(--space-2xl);
+  inline-size: min(100%, var(--page-max));
   min-block-size: 100svh;
   margin-inline: auto;
-  padding-block: calc(var(--space-2xl, 3rem) + env(safe-area-inset-top, 0px))
-    calc(var(--space-2xl, 3rem) + env(safe-area-inset-bottom, 0px));
-  padding-inline: max(var(--space-lg, 1.5rem), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  padding-block: calc(var(--space-2xl) + env(safe-area-inset-top, 0px)) calc(var(--space-lg) + env(safe-area-inset-bottom, 0px));
+  padding-inline: max(var(--space-lg), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
 }
 
-.screen-title {
-  margin: 0;
-  font-family: var(--font-display, system-ui, sans-serif);
-  font-weight: var(--weight-display, 800);
-  font-size: var(--text-3xl, 2.5rem);
-  line-height: var(--leading-tight, 1);
+/* Content sits in front of the livery. */
+.page > :not(.livery) {
+  position: relative;
+  z-index: 1;
 }
 
-.screen-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-sm, 0.75rem);
-}
+/* ── Buttons ───────────────────────────────────────────────────── */
 
 .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-block-size: var(--tap-target, 44px);
-  min-inline-size: var(--tap-target, 44px);
-  padding-inline: var(--space-lg, 1.5rem);
-  border: var(--stroke-rule, 2px) solid transparent;
-  border-radius: var(--radius-pill, 999px);
+  min-block-size: 3rem;
+  padding: var(--space-xs) var(--space-lg);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-wash);
+  color: var(--color-fg);
   font: inherit;
-  font-weight: var(--weight-strong, 700);
-  color: inherit;
-  background: transparent;
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-snug);
+  text-align: center;
   cursor: pointer;
 }
 
 .button-primary {
-  background: var(--color-accent, CanvasText);
-  color: var(--color-on-accent, Canvas);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
 }
 
-.button-secondary {
-  border-color: currentColor;
-}
-
-.button-quiet {
-  padding-inline: var(--space-sm, 0.75rem);
+.button-text {
+  padding-inline: var(--space-sm);
+  background: transparent;
   text-decoration: underline;
-  text-underline-offset: 0.2em;
+  text-decoration-thickness: var(--stroke-rule);
+  text-underline-offset: 0.3em;
 }
 
 .button:disabled {
+  opacity: 0.45;
   cursor: not-allowed;
-  opacity: 0.5;
 }
 
-:is(.button, input[type='checkbox']):focus-visible,
-.button:has(input:focus-visible) {
-  outline: var(--stroke-rule, 2px) solid var(--color-focus, currentColor);
-  outline-offset: 3px;
+.icon-button {
+  display: grid;
+  place-items: center;
+  inline-size: var(--tap-target);
+  block-size: var(--tap-target);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.icon-button .icon {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .button:not(:disabled):hover {
-    background-image: linear-gradient(color-mix(in oklch, currentColor 10%, transparent) 0 0);
+  .button:not(:disabled):hover,
+  .icon-button:hover {
+    background: color-mix(in oklch, var(--color-fg) 14%, transparent);
+  }
+
+  .button-primary:not(:disabled):hover {
+    background: var(--color-accent-hover);
   }
 }
 
-.button:not(:disabled):active {
-  scale: var(--scale-medium, 0.97);
+.button:not(:disabled):active,
+.icon-button:active {
+  background: color-mix(in oklch, var(--color-fg) 20%, transparent);
+  scale: var(--scale-medium);
+}
+
+.button-primary:not(:disabled):active {
+  background: var(--color-accent-press);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .button {
-    transition: scale var(--duration-quick, 150ms) var(--ease-out, ease-out);
+  .button,
+  .icon-button {
+    transition:
+      scale var(--duration-micro) var(--ease-out),
+      background-color var(--duration-quick) var(--ease-out);
   }
 }
 
-.working-progress {
-  inline-size: 100%;
-  accent-color: var(--color-accent, auto);
+/* ── Icons: one 2px stroke ─────────────────────────────────────── */
+
+.icon {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.working-files {
-  display: grid;
-  gap: var(--space-xs, 0.5rem);
+/* ── Fare sticker ──────────────────────────────────────────────── */
+
+.sticker {
   margin: 0;
-  padding: 0;
-  list-style: none;
+  padding: var(--space-2xs) var(--space-sm);
+  border-radius: var(--radius-pill);
+  background: var(--color-fg);
+  color: var(--vinyl-fluor);
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-stretch: var(--wdth-narrow);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  white-space: nowrap;
 }
 
-.working-file {
+/* ── Fitted block: every line spans the block (see Fitted.tsx) ─── */
+
+.fitted {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: var(--space-2xs, 0.25rem) var(--space-md, 1rem);
-  font-size: var(--text-sm, 0.875rem);
+  flex-direction: column;
 }
 
-.working-file-name {
-  font-family: var(--font-mono, ui-monospace, monospace);
-  overflow-wrap: anywhere;
+.fitted-line {
+  display: block;
+  inline-size: max-content;
+  font-stretch: var(--fit, 100%);
+  white-space: nowrap;
 }
 
-.working-file[data-state='failed'] .working-file-state {
-  color: var(--color-danger, inherit);
+/* Too long even at the narrowest width: wrap instead of running out of the block. */
+.fitted-line[data-wraps] {
+  inline-size: auto;
+  white-space: normal;
 }
 
-.ready-range {
-  margin: 0;
-  font-size: var(--text-lg, 1.25rem);
-}
-
-.ready-stats {
+.fitted-probes {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
-  gap: var(--space-md, 1rem);
-  margin: 0;
+  justify-items: start;
+  visibility: hidden;
+  pointer-events: none;
 }
 
-.ready-stat {
-  display: flex;
-  flex-direction: column-reverse;
-}
+/* ── Livery: the sweep across the bottom of the viewport ───────── */
 
-.ready-stat dd {
-  margin: 0;
-  font-family: var(--font-display, system-ui, sans-serif);
-  font-weight: var(--weight-display, 800);
-  font-size: var(--text-2xl, 2rem);
-  font-variant-numeric: tabular-nums;
-}
+.livery {
+  --livery-unit: clamp(0.22rem, 1vw, 0.5rem);
+  --livery-a: var(--color-stripe-a);
+  --livery-b: var(--color-stripe-b);
 
-.ready-note {
-  margin: 0;
-  display: grid;
-  gap: var(--space-xs, 0.5rem);
-}
-
-.ready-note-title {
-  margin: 0;
-  font-size: var(--text-base, 1rem);
-}
-
-.player-loading {
   position: fixed;
-  inset: 0;
-  background: var(--player-backdrop, oklch(0.16 0 none));
+  inset-block-end: 0;
+  inset-inline: 0;
+  z-index: 0;
+  inline-size: 100%;
+  max-inline-size: none;
+  block-size: 34svh;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* At rest behind a form: the stripes keep their hue and give up most of their weight. */
+.livery[data-tone='soft'] {
+  --livery-a: color-mix(in oklch, var(--color-stripe-a) 30%, var(--color-bg));
+  --livery-b: color-mix(in oklch, var(--color-stripe-b) 30%, var(--color-bg));
+}
+
+.livery-band {
+  fill: none;
+  stroke: var(--livery-a);
+  stroke-linecap: round;
+}
+
+/* Thick, medium, pinstripe: 5, 2.2 and 0.7 units wide, 1.2 apart. */
+.livery-band-thick {
+  stroke-width: calc(5 * var(--livery-unit));
+}
+
+.livery-band-medium {
+  stroke: var(--livery-b);
+  stroke-width: calc(2.2 * var(--livery-unit));
+  translate: 0 calc(4.8 * var(--livery-unit));
+}
+
+.livery-band-pin {
+  stroke-width: calc(0.7 * var(--livery-unit));
+  translate: 0 calc(7.45 * var(--livery-unit));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .livery[data-tone='full'] .livery-set {
+    animation: livery-drift var(--duration-drift) linear infinite alternate;
+  }
+}
+
+/* Along the sweep's own direction. */
+@keyframes livery-drift {
+  from {
+    translate: calc(-2 * var(--livery-unit)) calc(0.6 * var(--livery-unit));
+  }
+
+  to {
+    translate: calc(2 * var(--livery-unit)) calc(-0.6 * var(--livery-unit));
+  }
+}
+
+/* ── Screen changes (see transition.ts) ────────────────────────── */
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--duration-fast);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The blind: the screen leaves upward with the next one attached below. */
+  html:active-view-transition-type(roll)::view-transition-old(root) {
+    animation: var(--duration-roll) var(--ease-roll) both screen-roll-out;
+  }
+
+  html:active-view-transition-type(roll)::view-transition-new(root) {
+    animation: var(--duration-roll) var(--ease-roll) both screen-roll-in;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: var(--duration-quick);
+  }
+}
+
+@keyframes screen-roll-out {
+  to {
+    transform: translateY(-100%);
+  }
+}
+
+@keyframes screen-roll-in {
+  from {
+    transform: translateY(100%);
+  }
 }
