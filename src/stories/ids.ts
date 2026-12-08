@@ -6,8 +6,9 @@ export const STORY_IDS = [
   'top-merchant',
   'top-merchants',
   'regular',
-  'categories',
+  // The guess comes before `categories`, which shows the answer in full.
   'quiz',
+  'categories',
   'big-night',
   'months',
   'weekdays',

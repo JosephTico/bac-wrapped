@@ -149,7 +149,22 @@ describe('salary', () => {
     )
     // 9 000 over 3 paydays against 1 000 over the 7 other days.
     expect(withCards.salary!.paydayMultiplier).toBe(21)
-    expect(withCards.persona).toEqual({ title: 'Quincena en llamas', reason: 'El día de pago y los dos siguientes gastás 21 veces lo de un día normal.' })
+    // Two purchases are too few to call it a habit.
+    expect(withCards.persona.title).not.toBe('Quincena en llamas')
+  })
+
+  it('names the payday persona once there are enough purchases to tell', () => {
+    const card = { id: 'cc:1111', kind: 'credit-card' as const, label: 'VISA ···1111' }
+    const buy = (date: string, amount: number) => tx({ date, amount, kind: 'purchase', description: 'TIENDA UNO', accountId: card.id })
+    const rows = [
+      bankRow('2026-03-01', 400000, { kind: 'payroll', direction: 'in', description: 'Salario' }),
+      ...Array.from({ length: 10 }, () => buy('2026-03-02', 3000)),
+      ...Array.from({ length: 20 }, (_, i) => buy(`2026-03-${String(5 + i).padStart(2, '0')}`, 500)),
+    ]
+    const data = buildWrapped(statementSet([...accounts, card], rows))
+    // 30 000 over 3 paydays against 10 000 over the 21 other days.
+    expect(data.salary!.paydayMultiplier).toBe(21)
+    expect(data.persona).toEqual({ title: 'Quincena en llamas', reason: 'El día de pago y los dos siguientes gastás 21 veces lo de un día normal.' })
   })
 })
 

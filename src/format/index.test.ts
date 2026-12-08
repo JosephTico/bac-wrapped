@@ -9,7 +9,10 @@ import {
   formatMonthName,
   formatPercent,
   formatWeekday,
+  formatDecimal,
   joinNumberParts,
+  plural,
+  pluralNoun,
 } from '.'
 
 const NBSP = '\u00a0'
@@ -108,5 +111,24 @@ describe('es-CR formatters on this engine', () => {
     expect(formatMonthName(12)).toBe('diciembre')
     expect(formatWeekday(0)).toBe('lunes')
     expect(formatWeekday(6)).toBe('domingo')
+  })
+})
+
+describe('plural', () => {
+  it('formats the count and picks the noun that agrees with it', () => {
+    expect(plural(1, 'compra', 'compras')).toBe('1 compra')
+    expect(plural(0, 'compra', 'compras')).toBe('0 compras')
+    expect(plural(2, 'vez', 'veces')).toBe('2 veces')
+    expect(plural(1308, 'compra', 'compras')).toBe(nb('1·308 compras'))
+  })
+
+  it('returns only the noun for a heading set apart from its figure', () => {
+    expect(pluralNoun(1, 'compra', 'compras')).toBe('compra')
+    expect(pluralNoun(1308, 'compra', 'compras')).toBe('compras')
+  })
+
+  it('formats a decimal with a comma', () => {
+    expect(formatDecimal(2.94)).toBe('2,9')
+    expect(formatDecimal(21)).toBe('21')
   })
 })

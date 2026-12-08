@@ -190,7 +190,7 @@ export const sampleWrapped: WrappedData = {
     { id: 'bars', label: 'Bares y fiesta', count: 37, total: dual(352_400), share: 0.047, topMerchant: 'Nube' },
     { id: 'home', label: 'Casa', count: 15, total: dual(301_700), share: 0.04, topMerchant: 'El Lagar' },
     { id: 'cafes', label: 'Cafés', count: 71, total: dual(244_300), share: 0.032, topMerchant: 'Starbucks' },
-    { id: 'shopping', label: 'Compras', count: 19, total: dual(91_000, 318), share: 0.033, topMerchant: 'Amazon' },
+    { id: 'shopping', label: 'Tiendas', count: 19, total: dual(91_000, 318), share: 0.033, topMerchant: 'Amazon' },
     { id: 'streaming', label: 'Streaming', count: 36, total: dual(0, 302), share: 0.02, topMerchant: 'Spotify' },
   ],
   months: {
@@ -356,7 +356,7 @@ export const sampleWrapped: WrappedData = {
   },
   narrative: {
     persona: {
-      title: 'Capitana del súper',
+      title: 'VIP del súper',
       reason: 'El Automercado te ve más que tu familia, y los viernes ni se diga.',
     },
     teasers: {

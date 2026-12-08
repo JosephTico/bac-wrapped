@@ -125,3 +125,18 @@ export function formatPercent(fraction: number): string {
 export function formatCount(value: number): string {
   return joinNumberParts(count.formatToParts(value))
 }
+
+/** `12,5`: at most one decimal, separators as in every other number here. */
+export function formatDecimal(value: number): string {
+  return joinNumberParts(oneDecimal.formatToParts(value))
+}
+
+/** The noun that agrees with `count`: `one` for exactly 1, `many` otherwise (`0 compras`). For headings set apart from their figure. */
+export function pluralNoun(count: number, one: string, many: string): string {
+  return count === 1 ? one : many
+}
+
+/** The count with its noun: `1 compra`, `1 308 compras`. */
+export function plural(count: number, one: string, many: string): string {
+  return `${formatCount(count)} ${pluralNoun(count, one, many)}`
+}

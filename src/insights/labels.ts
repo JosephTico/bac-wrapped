@@ -13,7 +13,7 @@ export const CATEGORY_LABELS: Record<CategoryId, string> = {
   travel: 'Viajes',
   streaming: 'Streaming y apps',
   software: 'Software e IA',
-  shopping: 'Compras',
+  shopping: 'Tiendas',
   home: 'Casa',
   health: 'Salud',
   fitness: 'Deporte',

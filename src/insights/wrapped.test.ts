@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { MerchantInfo } from './types'
 import { buildDigest } from './digest'
+import { CATEGORY_LABELS } from './labels'
 import { buildWrapped } from './wrapped'
 import { BANK_CRC, BANK_USD, CARD_A, CARD_B, bankRow, purchase, refund, sinpe, statementSet, tax, tx } from './testing'
 
@@ -242,6 +243,7 @@ describe('buildWrapped edge cases', () => {
         [
           purchase('2026-05-02', 'DLC*UBER EATS_ SAN', 8000),
           purchase('2026-05-03', 'DLC*UBER EATS_ SAN', 9000),
+          purchase('2026-05-04', 'DLC*UBER EATS_ SAN', 7000),
           purchase('2026-06-04', 'AUTO MERCADO ESCAZU', 20000),
         ],
       ),
@@ -252,10 +254,10 @@ describe('buildWrapped edge cases', () => {
     expect(data.deductions).toBeNull()
     expect(data.bankCosts).toBeNull()
     expect(data.cards).toBeNull()
-    expect(data.categories!.map((c) => c.id)).toEqual(['groceries', 'delivery'])
+    expect(data.categories!.map((c) => c.id)).toEqual(['delivery', 'groceries'])
     expect(data.quiz).toBeNull()
     expect(data.persona.title).toBe('Team delivery')
-    expect(data.persona.reason).toContain('2 pedidos')
+    expect(data.persona.reason).toBe('El 55% de tu gasto fue delivery: 3 pedidos.')
   })
 
   it('bank only: every card section is null', () => {
@@ -276,8 +278,8 @@ describe('buildWrapped edge cases', () => {
     expect(data.sinpe!.sent).toEqual({ count: 2, totalCrc: 10000 })
     expect(data.salary!.paydays).toBe(1)
     expect(data.salary!.paydayMultiplier).toBeNull()
-    expect(data.persona.title).toBe('SINPE en las venas')
-    expect(data.persona.reason).toContain('Mandaste 2 SINPE Móvil')
+    // Two SINPE sends are too few to make anyone a SINPE person.
+    expect(data.persona).toEqual({ title: 'Cuentas claras', reason: 'Revisamos 1 estado de cuenta de tu año.' })
   })
 
   it('a single statement in one month', () => {
@@ -294,7 +296,7 @@ describe('buildWrapped edge cases', () => {
     expect(data.travel).toBeNull()
     expect(data.merchants!.bySpend[0]).toMatchObject({ name: 'Libreria Luna', category: 'other', count: 2 })
     expect(data.totals.spentPerDayCrc).toBe(2142.86)
-    expect(data.persona.title).toBe('Espíritu curioso')
+    expect(data.persona).toEqual({ title: 'Espíritu curioso', reason: 'Hiciste 2 compras en 1 comercio.' })
   })
 
   it('USD-only spending converts at the given rate', () => {
@@ -514,5 +516,38 @@ describe('totals', () => {
   it('falls back to a persona that quotes the statements read', () => {
     const data = buildWrapped(statementSet([BANK_CRC], [bankRow('2026-04-15', 400000, { kind: 'interest', direction: 'in', description: 'INTERESES' })]))
     expect(data.persona).toEqual({ title: 'Cuentas claras', reason: 'Revisamos 1 estado de cuenta de tu año.' })
+  })
+})
+
+describe('built-in persona copy', () => {
+  const persona = (rows: Parameters<typeof statementSet>[1]) => buildWrapped(statementSet([CARD_A], rows), { merchants: AI }).persona
+
+  it('agrees in number at one', () => {
+    expect(persona([purchase('2026-02-14', 'LA PARRILLA FELIZ_ SAN', 30000), purchase('2026-02-15', 'LA PARRILLA FELIZ_ SAN', 30000), purchase('2026-02-16', 'LA PARRILLA FELIZ_ SAN', 30000)]).reason).toBe(
+      'Comiste afuera 3 veces y eso fue el 100% de tu gasto.',
+    )
+    expect(persona([purchase('2026-02-14', 'LIBRERIA LUNA_ SAN', 1000)])).toEqual({ title: 'Espíritu curioso', reason: 'Hiciste 1 compra en 1 comercio.' })
+  })
+
+  it('does not call one or two purchases a habit', () => {
+    const two = [purchase('2026-02-14', 'BAR LUNA_ SAN', 20000), purchase('2026-02-15', 'BAR LUNA_ SAN', 20000)]
+    expect(persona(two)).toEqual({ title: 'Sabés lo que te gusta', reason: 'Lo que más pesó fue bares y fiesta: el 100% de tu gasto.' })
+  })
+
+  it('calls spending balanced only when no category passes 30 %', () => {
+    const rows = ['TIENDA UNO_ SAN', 'TIENDA DOS_ SAN', 'TIENDA TRES_ SAN', 'TIENDA CUATRO_ SAN'].map((d, i) => purchase(`2026-02-1${i}`, d, 1000))
+    const ai: MerchantInfo[] = ['TIENDA UNO', 'TIENDA DOS', 'TIENDA TRES', 'TIENDA CUATRO'].map((key, i) => ({
+      key,
+      name: key,
+      category: (['home', 'health', 'pets', 'education'] as const)[i],
+      online: false,
+      country: 'CR',
+      city: null,
+    }))
+    expect(buildWrapped(statementSet([CARD_A], rows), { merchants: ai }).persona.title).toBe('Equilibrio total')
+  })
+
+  it('labels the shopping category Tiendas', () => {
+    expect(CATEGORY_LABELS.shopping).toBe('Tiendas')
   })
 })

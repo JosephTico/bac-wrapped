@@ -464,7 +464,7 @@
     "keyCharacteristics": [
       "One drenched board colour per story, chosen from eight themes.",
       "Headlines set in Anybody with each line's width axis fitted to the board, 50 to 150.",
-      "Livery stripes keep a fixed footprint at the edges and are always in motion; no band passes behind text.",
+      "Livery stripes keep a fixed footprint at the edges and are always in motion; no band passes behind text or behind the player's chrome.",
       "Every headline figure is built up before it lands: question, run, hold, impact, echo.",
       "Stories change like a destination blind: the whole panel rolls upward.",
       "The route line with its stops is the player's progress and nothing else.",
@@ -511,6 +511,7 @@
       "**Do** give each story one board colour edge to edge and pick it from the eight themes.",
       "**Do** fit every display line to the block's width with `font-stretch` between 50% and 150%.",
       "**Do** keep every livery band clear of text: move the text out of the footprint or set it on a board.",
+      "**Do** keep every livery band out from behind the route line, the wordmark, the close button, the pause pill and the share bar.",
       "**Do** give every headline figure its build-up before the supporting lines appear.",
       "**Do** write colours as `oklch()` tokens and derive tints with `color-mix(in oklch, …)`.",
       "**Do** size everything inside a story with the `--story-*` tokens so the share poster is the same composition.",
