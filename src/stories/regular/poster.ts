@@ -1,7 +1,7 @@
 import { formatCount } from '../../format'
 import type { WrappedData } from '../../insights/types'
 import type { Poster } from '../../share/poster'
-import { posterName } from '../top-merchant/poster-parts'
+import { posterName } from '../kit'
 import { lines, NAME_TO, PER_ROW, punches, regular, SPOTS, word } from './copy'
 
 export function poster(poster: Poster, data: WrappedData): void {

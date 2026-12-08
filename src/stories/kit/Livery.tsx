@@ -1,5 +1,6 @@
-import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { liveryGeometry, type BandKind, type LiveryPattern } from './livery-paths'
+import { useContext, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { StorySlotContext } from '../types'
+import { chromeZones, liveryGeometry, paintArea, type BandKind, type LiveryPattern } from './livery-paths'
 
 export interface LiveryProps {
   pattern: LiveryPattern
@@ -43,6 +44,8 @@ const CUT: Record<BandKind, { length: number; every: number; speed: number }> = 
 export function Livery({ pattern, sets = 1, name }: LiveryProps) {
   const svg = useRef<SVGSVGElement>(null)
   const [size, setSize] = useState({ width: 360, height: 640 })
+  const shareBar = useContext(StorySlotContext)?.shareBar ?? true
+  const clip = useId()
 
   useLayoutEffect(() => {
     const element = svg.current
@@ -60,6 +63,8 @@ export function Livery({ pattern, sets = 1, name }: LiveryProps) {
   }, [])
 
   const { bands, direction } = useMemo(() => liveryGeometry(pattern, size.width, size.height, sets), [pattern, size, sets])
+  // No band is painted behind the player chrome: the top band is cut straight, the share bar around its pill.
+  const area = useMemo(() => paintArea(size.width, size.height, chromeZones(size.width, size.height, shareBar)), [size, shareBar])
   const u = size.width / 100
 
   return (
@@ -72,7 +77,10 @@ export function Livery({ pattern, sets = 1, name }: LiveryProps) {
       viewBox={`0 0 ${size.width} ${size.height}`}
       aria-hidden="true"
     >
-      <g className="kit-livery-drift">
+      <clipPath id={clip} clipPathUnits="userSpaceOnUse">
+        <path d={area} clipRule="evenodd" />
+      </clipPath>
+      <g className="kit-livery-drift" clipPath={`url(#${clip})`}>
         <g data-livery-kick data-dx={direction[0]} data-dy={direction[1]}>
           {bands.map((band, index) => {
             const cut = CUT[band.kind]

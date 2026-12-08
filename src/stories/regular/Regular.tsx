@@ -1,6 +1,6 @@
 import { formatCount } from '../../format'
 import { At, FittedBlock, Line, Placard, Sticker, Story, teaserText, useStoryTimeline } from '../kit'
-import { NameBlock } from '../top-merchant/NameBlock'
+import { NameBlock } from '../kit'
 import type { StoryProps } from '../types'
 import { lines, NAME_TO, punches, regular, SPOTS, teaser, word } from './copy'
 import './regular.css'

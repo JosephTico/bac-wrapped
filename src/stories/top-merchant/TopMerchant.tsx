@@ -2,8 +2,8 @@ import { formatColones } from '../../format'
 import { At, FittedBlock, Line, Placard, Sticker, Story, Tag, Teaser, teaserText, useStoryTimeline } from '../kit'
 import type { StoryProps } from '../types'
 import { CARD, categoryLabel, clues, details, FLIP_LABEL, HINT, lines, name, RANK, tag, teaser, topMerchant } from './copy'
-import { NameBlock } from './NameBlock'
-import { useVisitState } from './visit'
+import { NameBlock } from '../kit'
+import { useVisitState } from '../kit'
 import './top-merchant.css'
 
 /** The storyboard's beats, in seconds. The name is the headline and the turn is its run. */

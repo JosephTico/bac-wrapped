@@ -1,6 +1,6 @@
 import type { WrappedData } from '../../insights/types'
 import type { Poster } from '../../share/poster'
-import { posterHoles } from '../top-merchant/poster-parts'
+import { posterHoles } from '../kit'
 import { BLOCK } from './copy'
 
 export function poster(poster: Poster, data: WrappedData): void {

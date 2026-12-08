@@ -1,7 +1,7 @@
 import { formatColones } from '../../format'
 import type { WrappedData } from '../../insights/types'
 import type { Poster } from '../../share/poster'
-import { posterName } from '../top-merchant/poster-parts'
+import { posterName } from '../kit'
 import { CLAIM, LAYOUT, rowHeight, rows, single, tag, versus } from './copy'
 
 /** The widths a canvas can ask the font for, from the name's 75% down to 50%. */

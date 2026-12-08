@@ -1,7 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import { sampleWrapped } from '../sample/wrapped'
 import type { StoryDefinition } from '../stories/types'
-import { advance, isCloseSwipe, jump, mountedIndices, move, playableStories, resolveThemes, rollOf, tapMove, type Position } from './sequence'
+import {
+  advance,
+  isCloseSwipe,
+  jump,
+  mountedIndices,
+  move,
+  playableStories,
+  resolveThemes,
+  rollOf,
+  storyDuration,
+  tapMove,
+  type Position,
+} from './sequence'
 
 function story(id: StoryDefinition['id'], overrides: Partial<StoryDefinition> = {}): StoryDefinition {
   return { id, title: id, duration: 5, theme: 'fluor', available: () => true, describe: () => id, Component: () => null, ...overrides }
@@ -16,6 +28,26 @@ describe('playableStories', () => {
   it('drops a story its own rule skips although its data exists', () => {
     const stories = [story('cover'), story('top-merchants', { skip: () => true }), story('regular', { skip: () => false })]
     expect(playableStories(stories, sampleWrapped).map((s) => s.id)).toEqual(['cover', 'regular'])
+  })
+})
+
+describe('storyDuration', () => {
+  it('returns a fixed duration as it is', () => {
+    expect(storyDuration({ duration: 8 }, sampleWrapped)).toBe(8)
+  })
+
+  it('asks a story whose length depends on the data', () => {
+    // Ten seconds plus half a second for each month past the sixth.
+    const duration = (data: typeof sampleWrapped) => 10 + 0.5 * Math.max(0, data.coverage.months - 6)
+    const year = { ...sampleWrapped, coverage: { ...sampleWrapped.coverage, months: 12 } }
+    const quarter = { ...sampleWrapped, coverage: { ...sampleWrapped.coverage, months: 3 } }
+    expect(storyDuration({ duration }, year)).toBe(13)
+    expect(storyDuration({ duration }, quarter)).toBe(10)
+  })
+
+  it('keeps a story that never advances infinite', () => {
+    expect(storyDuration({ duration: Infinity }, sampleWrapped)).toBe(Infinity)
+    expect(storyDuration({ duration: () => Infinity }, sampleWrapped)).toBe(Infinity)
   })
 })
 

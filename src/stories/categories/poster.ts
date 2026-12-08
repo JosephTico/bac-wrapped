@@ -1,7 +1,7 @@
 import { formatColones, formatPercent } from '../../format'
 import type { WrappedData } from '../../insights/types'
 import type { Poster } from '../../share/poster'
-import { posterAmount, posterName } from '../top-merchant/poster-parts'
+import { posterAmount, posterName } from '../kit'
 import { boards, closing, COLUMN, HEADING, heights } from './copy'
 
 export function poster(poster: Poster, data: WrappedData): void {

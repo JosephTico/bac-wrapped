@@ -164,9 +164,9 @@ export function kickLivery(scope: Element | null): void {
  * ```tsx
  * const landed = 3 + rollDuration(String(value).length)
  * const story = useStoryTimeline({ settle: landed + 2 }, (tl, at) => {
- *   at.drop('.movements-placard', at.reveal)
+ *   at.drop('.purchases-placard', at.reveal)
  *   at.roll('[data-counter]', 3)
- *   at.fadeUp('.movements-line', landed + 1, { stagger: 0.3 })
+ *   at.fadeUp('.purchases-line', landed + 1, { stagger: 0.3 })
  * })
  * return <Story story={story} livery="arc" teaser={teaser}>…</Story>
  * ```
@@ -253,8 +253,8 @@ export function useStoryTimeline(options: StoryTimelineOptions, build: (timeline
             const brake = Math.min(0.5, (0.9 * pace) / (lock - start))
             const speed = 1 / (1 - brake / 2)
             const spin = (t: number) => (t <= 1 - brake ? speed * t : 1 - (speed * (1 - t) ** 2) / (2 * brake))
-            // The first digit stops one step short, hangs there, then lands.
-            tl.fromTo(strip, { yPercent: (-100 * (cells - 1)) / cells }, { yPercent: first ? -100 / cells : 0, duration: lock - start, ease: spin }, start)
+            // The strip is one row tall, so 100% is one digit. The first digit stops one step short, hangs there, then lands.
+            tl.fromTo(strip, { yPercent: -100 * (cells - 1) }, { yPercent: first ? -100 : 0, duration: lock - start, ease: spin }, start)
             if (first) tl.to(strip, { yPercent: 0, duration: ROLL.land * pace, ease: ease.snap }, landed - ROLL.land * pace)
             // 3px of vertical blur while the cell is at full speed.
             tl.set(strip, { filter: 'url(#kit-roll-blur)' }, start)

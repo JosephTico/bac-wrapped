@@ -1,6 +1,7 @@
 import type { WrappedData } from '../insights/types'
 import { SITE_HOST } from '../site'
 import { fitBlock, type MeasuredLine } from '../stories/kit/fit'
+import { fitFooter } from './footer'
 import {
   clearRange,
   KEEP_OUT_MARGIN,
@@ -339,8 +340,9 @@ export class Poster {
     ctx.fill()
     ctx.fillStyle = this.color(ink)
     ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillText(text, x + width / 2, options.y + height / 2 + size * 0.04)
+    // On the capitals, not on the em box: Anybody's capitals sit above its middle.
+    ctx.textBaseline = 'alphabetic'
+    ctx.fillText(text, x + width / 2, options.y + (height + ctx.measureText('H').actualBoundingBoxAscent) / 2)
     this.#resetFont()
     return { x, y: options.y, width, height }
   }
@@ -376,18 +378,33 @@ export class Poster {
 
   /**
    * The footer band at y 93–97%: a strip of the board colour, so the credit
-   * stays readable over any livery. Every poster ends with it except
-   * `summary`, whose ticket carries it. Call it last.
+   * stays readable over any livery. The credit and the host never overlap:
+   * they shrink, then the year goes, then the host takes a second line
+   * (`fitFooter`). Every poster ends with it except `summary`, whose ticket
+   * carries it. Call it last.
    */
   footer(): void {
-    const y = this.cqb(94.2)
-    const size = this.size('note')
-    this.ctx.fillStyle = this.color('--color-bg')
-    this.ctx.fillRect(0, this.cqb(93), this.width, this.cqb(4))
+    const { ctx } = this
+    const band = this.cqb(4)
+    const note = this.size('note')
+    const fonts = { credit: `700 {size}px ${this.family('body')}`, host: `500 {size}px ${this.family('mono')}` }
+    const fit = fitFooter(
+      (text, size, side) => {
+        ctx.font = fonts[side].replace('{size}', String(size))
+        return ctx.measureText(text).width
+      },
+      { year: this.year, host: SITE_HOST, width: this.width - 2 * this.gutter, gap: this.cqi(3), size: Math.round(note), floor: Math.round(note * 0.7) },
+    )
+    ctx.fillStyle = this.color('--color-bg')
+    ctx.fillRect(0, this.cqb(93), this.width, band)
+    // Two lines must still fit the band.
+    const size = fit.stacked ? Math.min(fit.size, band / 2.3) : fit.size
+    const step = size * 1.15
+    const top = this.cqb(95) - (fit.stacked ? step : step / 2)
     // Explicit edges: the strip is a board over the livery, so the credit does not move out of its way.
-    const edges = { x: this.gutter, maxWidth: this.width - 2 * this.gutter }
-    this.text(`BAC Wrapped ${this.year} · no oficial`, { ...edges, y, size, weight: 700, maxLines: 1 })
-    this.text(SITE_HOST, { ...edges, y, size, font: 'mono', weight: 500, align: 'end', maxLines: 1 })
+    const edges = { x: this.gutter, maxWidth: this.width - 2 * this.gutter, size, maxLines: 1 }
+    this.text(fit.credit, { ...edges, y: top, weight: 700 })
+    this.text(fit.host, { ...edges, y: fit.stacked ? top + step : top, font: 'mono', weight: 500, align: fit.stacked ? 'start' : 'end' })
   }
 
   #font(weight: number, size: number, family: string, stretch: number, tight: boolean): void {

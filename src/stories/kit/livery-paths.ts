@@ -1,6 +1,7 @@
 /**
  * Livery geometry: the five band patterns of the storyboard as SVG path data
- * for a frame of any size, and the keep-out zone text must stay clear of.
+ * for a frame of any size, the keep-out zone text must stay clear of, and the
+ * zones of the player chrome where no band is painted.
  * Pure, so the story (`Livery`), the legibility pass (`Story`) and the poster
  * (`Poster.livery`) agree on where every band is.
  */
@@ -49,6 +50,8 @@ const round = (value: number) => Math.round(value * 100) / 100
  * - `speed`: three runs from the end edge at y 74–80%, the longest reaching x 54%.
  * - `chevron`: its top edge runs from both edges at y 80% to x 50, y 99%; the set hangs below, into the corners.
  * - `rail`: x 90–99%, full height.
+ *
+ * In the player the bands are painted only outside the chrome (`chromeZones`).
  *
  * @param width  Frame inline size in px (100cqi).
  * @param height Frame block size in px (100cqb).
@@ -148,6 +151,72 @@ export function liveryGeometry(pattern: LiveryPattern, width: number, height: nu
     })
   }
   return { bands, direction }
+}
+
+/** A rounded box of the frame, in px. */
+export interface Zone {
+  left: number
+  top: number
+  right: number
+  bottom: number
+  /** Corner radius. */
+  radius: number
+}
+
+/** The smallest control the player draws: `--tap-target`. */
+const TAP_TARGET = 44
+
+/**
+ * The parts of the frame that belong to the player chrome, where the livery
+ * is not painted: no band passes behind the route line, the wordmark, the
+ * close button or the share bar.
+ * - The top band is cut straight across, under the close button.
+ * - The share bar is cut around its own pill with a margin, so bands still
+ *   show beside and below it and the cut reads as the bar's outline.
+ *
+ * The pause pill is not a zone: it is a solid sticker and covers what is under it.
+ *
+ * @param shareBar False on a story that shows no share bar (`cover`).
+ */
+export function chromeZones(width: number, height: number, shareBar = true): Zone[] {
+  const u = width / 100
+  const v = height / 100
+  const margin = 1.5 * u
+  // The close button is a 44px target centred on y 7%: on a small frame it reaches below y 11%.
+  const zones: Zone[] = [{ left: -width, top: -height, right: 2 * width, bottom: Math.max(11 * v, 7 * v + TAP_TARGET / 2 + margin), radius: 0 }]
+  if (shareBar) {
+    const top = 88 * v
+    const bottom = top + Math.max(7 * v, TAP_TARGET)
+    zones.push({ left: 6 * u - margin, top: top - margin, right: 94 * u + margin, bottom: bottom + margin, radius: (bottom - top) / 2 + margin })
+  }
+  return zones
+}
+
+/** True when the point lies in a zone, its rounded corners respected. */
+export function inZone(zone: Zone, x: number, y: number): boolean {
+  if (x < zone.left || x > zone.right || y < zone.top || y > zone.bottom) return false
+  const r = Math.min(zone.radius, (zone.right - zone.left) / 2, (zone.bottom - zone.top) / 2)
+  // Distance past the straight part of the box, toward the nearest corner.
+  const dx = Math.max(zone.left + r - x, x - (zone.right - r), 0)
+  const dy = Math.max(zone.top + r - y, y - (zone.bottom - r), 0)
+  return dx * dx + dy * dy <= r * r
+}
+
+/**
+ * SVG path data for where the livery may be painted: a box well past the
+ * frame with every zone cut out of it. Use with `clip-rule="evenodd"`.
+ */
+export function paintArea(width: number, height: number, zones: readonly Zone[]): string {
+  const holes = zones.map((zone) => {
+    const left = Math.max(zone.left, -width)
+    const top = Math.max(zone.top, -height)
+    const right = Math.min(zone.right, 2 * width)
+    const bottom = Math.min(zone.bottom, 2 * height)
+    const r = Math.min(zone.radius, (right - left) / 2, (bottom - top) / 2)
+    const arc = (x: number, y: number) => (r > 0 ? `A${round(r)} ${round(r)} 0 0 1 ${round(x)} ${round(y)}` : '')
+    return `M${round(left + r)} ${round(top)}H${round(right - r)}${arc(right, top + r)}V${round(bottom - r)}${arc(right - r, bottom)}H${round(left + r)}${arc(left, bottom - r)}V${round(top + r)}${arc(left + r, top)}Z`
+  })
+  return `M${-2 * width} ${-2 * height}H${3 * width}V${3 * height}H${-2 * width}Z${holes.join('')}`
 }
 
 /** A disc no text may enter: a point on a band's centre line with the band's half width plus the margin. */

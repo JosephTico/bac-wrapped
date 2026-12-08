@@ -226,9 +226,14 @@
 
 /* ── Fare sticker, tag, line ─────────────────────────────────────── */
 
+/*
+ * The capitals are centred in the pill. Anybody's capitals sit 0.0575em above
+ * the middle of a line (ascent 0.8, descent 0.24, cap height 0.675), so
+ * without `text-box` the padding is uneven by twice that.
+ */
 .kit-sticker {
   display: inline-block;
-  padding: 0.28em 0.7em 0.22em;
+  padding: 0.31em 0.7em 0.19em;
   border-radius: var(--radius-pill);
   background: var(--placard-bg);
   color: var(--placard-fg);
@@ -239,6 +244,13 @@
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
   white-space: nowrap;
+}
+
+@supports (text-box: trim-both cap alphabetic) {
+  .kit-sticker {
+    padding-block: 0.46em;
+    text-box: trim-both cap alphabetic;
+  }
 }
 
 .kit-tag {
@@ -274,9 +286,10 @@
   display: grid;
   align-content: center;
   padding-inline: 1.6cqi;
-  overflow: clip;
-  /* The cell is one digit tall; the strip behind it holds the whole roll. */
   block-size: 100%;
+  font-size: calc(var(--kit-size) * var(--fit-scale, 1));
+  /* The window is one digit tall whatever the board's height, so the next digit on the strip never shows at rest. */
+  clip-path: inset(calc(50% - 0.5em) 0);
 }
 
 .kit-cell + .kit-cell {
@@ -284,11 +297,14 @@
 }
 
 .kit-cell-strip {
+  position: relative;
+  /* Down by the same 0.0575em, so the digit is centred in its window. */
+  inset-block-start: 0.0575em;
   display: grid;
   grid-auto-rows: 1em;
+  /* One row tall: the timeline moves it by whole rows (100% is one digit). */
   block-size: 1em;
   justify-items: center;
-  font-size: calc(var(--kit-size) * var(--fit-scale, 1));
   font-stretch: calc(var(--fit, 100) * 1%);
 }
 

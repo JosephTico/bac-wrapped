@@ -15,7 +15,7 @@
  *   readable composition.
  * - Native controls (`button`, `a`, `input`, `select`, `label`) and anything
  *   inside `[data-interactive]` receive taps and keys without navigating.
- * - Folder layout, as in `movements/`: `index.ts` (definition, default
+ * - Folder layout, as in `purchases/`: `index.ts` (definition, default
  *   export), `<Name>.tsx` (component), `copy.ts` (strings shared by the
  *   component, `describe` and `poster`), `poster.ts`, `<name>.css`.
  */
@@ -42,9 +42,11 @@ export interface StoryDefinition {
   title: string
   /**
    * Seconds on screen before auto-advancing, counted from the story becoming
-   * current. `Infinity` for a story that never advances (`summary`).
+   * current: a number, or a function of the data when the length depends on
+   * it (one more stop, one more board). The player resolves it once per
+   * story. `Infinity` for a story that never advances (`summary`).
    */
-  duration: number
+  duration: number | ((data: WrappedData) => number)
   /**
    * A `[data-theme]` palette from `tokens.css`: `fluor`, `tomato`, `cobalt`,
    * `mandarin`, `guava`, `jade` or `night`. The player may swap it when the
@@ -126,6 +128,8 @@ export interface StorySlotState {
   /** Registers the story's handler for next/previous, or clears it with null. */
   setStepHandler(handler: ((direction: StepDirection) => boolean) | null): void
   actions: StoryActions
+  /** The player draws its share bar over this story, so the livery leaves that box unpainted. Default true. */
+  shareBar?: boolean
 }
 
 export const StorySlotContext = createContext<StorySlotState | null>(null)

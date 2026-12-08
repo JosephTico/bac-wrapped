@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { FittedBlock, type StorySize } from '../kit'
+import { FittedBlock, type StorySize } from './FittedBlock'
 import './name-block.css'
 
 export interface NameBlockProps {

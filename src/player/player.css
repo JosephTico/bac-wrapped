@@ -226,9 +226,10 @@
 }
 
 /* Fare sticker: ink ground, board-coloured text. */
+/* The uneven padding centres the capitals: Anybody's sit 0.0575em above the middle of the line. */
 .player-sticker {
   margin: 0;
-  padding: 0.3em 0.75em 0.22em;
+  padding: 0.31em 0.75em 0.19em;
   border-radius: var(--radius-pill);
   background: var(--color-fg);
   color: var(--color-bg);
@@ -237,6 +238,13 @@
   font-size: clamp(0.6875rem, 2.9cqi, 2rem);
   line-height: 1.1;
   white-space: nowrap;
+}
+
+@supports (text-box: trim-both cap alphabetic) {
+  .player-sticker {
+    padding-block: 0.46em;
+    text-box: trim-both cap alphabetic;
+  }
 }
 
 .player-close {
@@ -347,8 +355,11 @@
   aspect-ratio: 1;
   min-inline-size: var(--tap-target);
   padding: 0;
-  /* A tint of the ink cut against the board, so it stays in the board's light. */
-  background: color-mix(in oklch, var(--color-fg) 16%, var(--color-bg));
+  /*
+   * A tint of the ink cut against the board. Mixed in oklab: in oklch the hue
+   * travels between the two and a navy ink on fluor comes out green.
+   */
+  background: color-mix(in oklab, var(--color-fg) 16%, var(--color-bg));
   color: var(--color-fg);
 }
 
@@ -377,7 +388,7 @@
   }
 
   .player-download:hover {
-    background: color-mix(in oklch, var(--color-fg) 24%, var(--color-bg));
+    background: color-mix(in oklab, var(--color-fg) 24%, var(--color-bg));
   }
 }
 

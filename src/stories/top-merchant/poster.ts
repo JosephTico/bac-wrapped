@@ -2,7 +2,7 @@ import { formatColones } from '../../format'
 import type { WrappedData } from '../../insights/types'
 import type { Poster } from '../../share/poster'
 import { CARD, categoryLabel, lines, name, RANK, tag, topMerchant } from './copy'
-import { posterHoles, posterName } from './poster-parts'
+import { posterHoles, posterName } from '../kit'
 
 export function poster(poster: Poster, data: WrappedData): void {
   const merchant = topMerchant(data)

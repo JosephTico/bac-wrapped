@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import { formatColones } from '../../format'
 import { At, FittedBlock, Line, Sticker, Story, Tag, teaserText, useStoryTimeline } from '../kit'
-import { NameBlock } from '../top-merchant/NameBlock'
+import { NameBlock } from '../kit'
 import type { StoryProps } from '../types'
 import { beats, CLAIM, LAYOUT, rowHeight, rows, single, tag, TEASER, versus } from './copy'
 import { StopName } from './StopName'

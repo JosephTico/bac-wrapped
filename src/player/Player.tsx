@@ -6,7 +6,20 @@ import { ShareSheet } from '../share/ShareSheet'
 import type { StoryId } from '../stories/ids'
 import { STORIES } from '../stories/registry'
 import { StorySlotContext, type StepDirection, type StoryActions, type StoryDefinition, type StorySlotState } from '../stories/types'
-import { advance, isCloseSwipe, jump, mountedIndices, move, playableStories, resolveThemes, rollOf, tapMove, type Position, type Roll } from './sequence'
+import {
+  advance,
+  isCloseSwipe,
+  jump,
+  mountedIndices,
+  move,
+  playableStories,
+  resolveThemes,
+  rollOf,
+  storyDuration,
+  tapMove,
+  type Position,
+  type Roll,
+} from './sequence'
 import { usePageHidden } from './usePageHidden'
 import { useReducedMotion } from './useReducedMotion'
 import './player.css'
@@ -55,6 +68,7 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
   const playing = !userPaused && !held && !hidden && !sharing
   const advancing = playing && !waiting
   const current = playable[position.index]
+  const duration = useMemo(() => (current ? storyDuration(current, data) : 0), [current, data])
   const theme = themes[position.index]
   const settled = settledEpoch === position.epoch
 
@@ -102,8 +116,8 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
   useEffect(() => {
     if (!advancing || !current) return
     // A story that never advances (`summary`) has no clock to run.
-    if (!Number.isFinite(current.duration)) return
-    const total = current.duration * 1000
+    if (!Number.isFinite(duration)) return
+    const total = duration * 1000
     const fill = fillAt(position.index)
     let last = performance.now()
     let frame = requestAnimationFrame(function tick(now) {
@@ -116,7 +130,7 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
       else commit(move(positionRef.current, 'next', count))
     })
     return () => cancelAnimationFrame(frame)
-  }, [advancing, current, position, count, commit])
+  }, [advancing, current, duration, position, count, commit])
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -325,9 +339,11 @@ interface SlotProps {
 }
 
 const Slot = memo(function Slot({ story, theme, data, label, active, roll, playing, reducedMotion, epoch, setWaiting, onSettled, setStepHandler, actions }: SlotProps) {
+  // The livery is not painted behind the share bar, on the stories that have one.
+  const shareBar = story.poster !== undefined && story.shareBar !== false
   const state = useMemo<StorySlotState>(
-    () => ({ active, playing, reducedMotion, epoch, setWaiting, setSettled: () => onSettled(epoch), setStepHandler, actions }),
-    [active, playing, reducedMotion, epoch, setWaiting, onSettled, setStepHandler, actions],
+    () => ({ active, playing, reducedMotion, epoch, setWaiting, setSettled: () => onSettled(epoch), setStepHandler, actions, shareBar }),
+    [active, playing, reducedMotion, epoch, setWaiting, onSettled, setStepHandler, actions, shareBar],
   )
   const { Component } = story
   return (

@@ -1,5 +1,113 @@
 import { describe, expect, it } from 'vitest'
-import { clearRange, KEEP_OUT_MARGIN, liveryBlockers, liveryGeometry, type Blocker, type LiveryPattern } from './livery-paths'
+import { chromeZones, clearRange, inZone, KEEP_OUT_MARGIN, liveryBlockers, liveryGeometry, paintArea, type Blocker, type LiveryPattern } from './livery-paths'
+
+/** Every pattern. A new one added to `LiveryPattern` must be listed here to compile. */
+const PATTERNS = Object.keys({ sweep: 0, arc: 0, speed: 0, chevron: 0, rail: 0 } satisfies Record<LiveryPattern, 0>) as LiveryPattern[]
+/**
+ * Frames the player can show: the narrowest phone, a tall phone (the stage is
+ * the screen, not 9:16), the owner's desktop window, the poster's 9:16 and
+ * the widest desktop frame.
+ */
+const FRAMES = [
+  [320, 568],
+  [390, 844],
+  [870, 1547],
+  [1080, 1920],
+  [1200, 2133],
+] as const
+
+interface ChromeBox {
+  name: string
+  left: number
+  right: number
+  top: number
+  bottom: number
+}
+
+/** The chrome as `player.css` lays it out, in px. Written from the storyboard, not from `chromeZones`. */
+function chromeBoxes(width: number, height: number, shareBar: boolean): ChromeBox[] {
+  const u = width / 100
+  const v = height / 100
+  const boxes = [
+    { name: 'route line', left: 6 * u, right: 94 * u, top: 3 * v, bottom: 3 * v + 3 },
+    { name: 'wordmark', left: 6 * u, right: 60 * u, top: 5.5 * v, bottom: 8.5 * v },
+    // A 44px target centred on y 7%, its icon ending at the gutter.
+    { name: 'close button', left: 94 * u - 34, right: 94 * u + 10, top: 7 * v - 22, bottom: 7 * v + 22 },
+  ]
+  if (shareBar) boxes.push({ name: 'share bar', left: 6 * u, right: 94 * u, top: 88 * v, bottom: 88 * v + Math.max(7 * v, 44) })
+  return boxes
+}
+
+/** Whether a box is a pill: its corners are not part of it. */
+const inBox = (box: ChromeBox, x: number, y: number) => {
+  if (x < box.left || x > box.right || y < box.top || y > box.bottom) return false
+  if (box.name !== 'share bar') return true
+  const r = (box.bottom - box.top) / 2
+  const dx = Math.max(box.left + r - x, x - (box.right - r), 0)
+  return dx * dx + (y - (box.top + r)) ** 2 <= r * r || dx === 0
+}
+
+describe('livery and the player chrome', () => {
+  it.each(PATTERNS)('%s is never painted behind the route line, wordmark, close button or share bar', (pattern) => {
+    for (const [width, height] of FRAMES) {
+      const zones = chromeZones(width, height, true)
+      const boxes = chromeBoxes(width, height, true)
+      for (const band of liveryGeometry(pattern, width, height, 2).bands) {
+        // The band at the peak of a kick, sampled across its width and along its length.
+        const half = (band.width * 1.35) / 2
+        for (let i = 1; i < band.points.length; i++) {
+          const [ax, ay] = band.points[i - 1]
+          const [bx, by] = band.points[i]
+          const length = Math.hypot(bx - ax, by - ay) || 1
+          const [nx, ny] = [-(by - ay) / length, (bx - ax) / length]
+          const steps = Math.max(1, Math.ceil(length / 3))
+          for (let step = 0; step <= steps; step++) {
+            for (const across of [-1, -0.5, 0, 0.5, 1]) {
+              const x = ax + ((bx - ax) * step) / steps + nx * half * across
+              const y = ay + ((by - ay) * step) / steps + ny * half * across
+              const box = boxes.find((candidate) => inBox(candidate, x, y))
+              if (!box) continue
+              const painted = !zones.some((zone) => inZone(zone, x, y))
+              expect(painted, `${pattern} paints behind the ${box.name} at ${width}×${height}`).toBe(false)
+            }
+          }
+        }
+      }
+    }
+  })
+
+  it('leaves the share bar zone out on a story without a share bar', () => {
+    expect(chromeZones(1000, 1778, false)).toHaveLength(1)
+    expect(chromeZones(1000, 1778, true)).toHaveLength(2)
+  })
+
+  it('cuts the top band straight across and the share bar as a pill with a margin', () => {
+    const [top, share] = chromeZones(1000, 1778)
+    expect(top.radius).toBe(0)
+    expect(inZone(top, 500, 190)).toBe(true)
+    expect(inZone(top, 500, 200)).toBe(false)
+    // 15px of ground around the bar; its corners stay painted.
+    expect(inZone(share, 500, 0.88 * 1778 - 14)).toBe(true)
+    expect(inZone(share, 500, 0.88 * 1778 - 16)).toBe(false)
+    expect(inZone(share, share.left + 4, share.top + 4)).toBe(false)
+    // Bands still show beside and below it.
+    expect(inZone(share, 975, 0.9 * 1778)).toBe(false)
+    expect(inZone(share, 500, 0.97 * 1778)).toBe(false)
+  })
+
+  it('grows the top band on a small frame, where the 44px close button reaches lower', () => {
+    const [small] = chromeZones(320, 568)
+    expect(small.bottom).toBeGreaterThan(0.11 * 568)
+    expect(small.bottom).toBeGreaterThanOrEqual(0.07 * 568 + 22)
+  })
+
+  it('draws the paint area as one outer box with a closed hole per zone', () => {
+    const path = paintArea(1000, 1778, chromeZones(1000, 1778))
+    expect(path.match(/M/g)).toHaveLength(3)
+    expect(path.match(/Z/g)).toHaveLength(3)
+    expect(path).not.toMatch(/NaN|Infinity/)
+  })
+})
 
 // A 9:16 frame where 1cqi is 10px.
 const W = 1000

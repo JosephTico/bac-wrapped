@@ -6,6 +6,11 @@ export function playableStories(stories: readonly StoryDefinition[], data: Wrapp
   return stories.filter((story) => story.available(data) && !story.skip?.(data))
 }
 
+/** Seconds a story stays on screen for this data. `Infinity` never advances. */
+export function storyDuration(story: Pick<StoryDefinition, 'duration'>, data: WrappedData): number {
+  return typeof story.duration === 'function' ? story.duration(data) : story.duration
+}
+
 /** The order a clashing theme looks for a replacement in. */
 export const THEME_CYCLE = ['fluor', 'cobalt', 'tomato', 'mandarin', 'jade', 'guava'] as const
 

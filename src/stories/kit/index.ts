@@ -2,17 +2,17 @@
  * Story kit: the parts every story is built from. Import from `'../kit'`.
  *
  * ```tsx
- * export function Movements({ data }: StoryProps) {
- *   const landed = 3 + rollDuration(String(data.totals.movements).length)
- *   const story = useStoryTimeline({ settle: landed + 2 }, (tl, at) => {
- *     at.drop('.movements-placard', at.reveal)
- *     at.roll('[data-counter]', 3)
- *     at.fadeUp('.movements-line', landed + 1)
+ * export function Purchases({ data }: StoryProps) {
+ *   const landed = 3.4 + rollDuration(String(data.totals.purchases).length)
+ *   const story = useStoryTimeline({ settle: landed + 2.2 }, (tl, at) => {
+ *     at.drop('.purchases-placard', at.reveal)
+ *     at.roll('[data-counter]', 3.4)
+ *     at.fadeUp('.purchases-line', landed + 1.1)
  *   })
  *   return (
- *     <Story story={story} livery="arc" teaser={teaserText(data, 'movements', '…')}>
- *       <At y={26} h={26} className="movements-placard">
- *         <Placard><Counter value={data.totals.movements} /></Placard>
+ *     <Story story={story} livery="arc" teaser={teaserText(data, 'purchases', '…')}>
+ *       <At y={22} h={24} to={86} className="purchases-placard">
+ *         <Placard><Counter value={data.totals.purchases} /></Placard>
  *       </At>
  *     </Story>
  *   )
@@ -28,3 +28,6 @@ export type { LiveryPattern } from './livery-paths'
 export { motion, type MotionTokens } from './motion'
 export { At, Counter, Line, Placard, Sticker, Story, Tag, Teaser, type AtProps, type PlacardProps, type StickerProps, type StoryRootProps, type Tone } from './parts'
 export { kickLivery, rollDuration, useStoryTimeline, type Beats, type CountOptions, type RollOptions, type StoryTimelineOptions } from './timeline'
+export { NameBlock, type NameBlockProps } from './NameBlock'
+export { posterAmount, posterHoles, posterName } from './poster-parts'
+export { useVisitState } from './visit'
