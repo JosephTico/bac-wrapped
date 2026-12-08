@@ -162,6 +162,10 @@ export function parseNarrateOutput(output: unknown, digest: Digest, view: Digest
   return limitHarina({ persona: title && reason ? { title, reason } : null, eras, observations, forecast })
 }
 
+const SINPE_NOTE = /(?<!\p{L})sin (?:mensaje|nota|descripción|escribir)(?!\p{L})/iu
+const NEARLY_ALL = /(?<!\p{L})casi tod(?:o|a|os|as)(?!\p{L})/iu
+const MOST = /(?<!\p{L})(?:la mayoría|más de la mitad)(?!\p{L})/iu
+const ALWAYS = /(?<!\p{L})siempre(?!\p{L})/iu
 const MAJORITY = /(?<!\p{L})(la mayoría|más de la mitad|casi todas? (?:las|los) (?:compras|veces))(?!\p{L})/iu
 const EVERY_DAY = /(?<!casi )(?<!\p{L})todos los días(?!\p{L})/iu
 
@@ -171,14 +175,27 @@ const EVERY_DAY = /(?<!casi )(?<!\p{L})todos los días(?!\p{L})/iu
  * so it reaches for a quantifier and can overshoot.
  */
 function overclaims(text: string, digest: Digest): boolean {
-  const shares = [
+  const others = [
     ...digest.categories.map((c) => c.spendShare),
     ...(digest.weekdays ? [...digest.weekdays.shares, digest.weekdays.weekendShare] : []),
     digest.sinpe?.blankShare ?? 0,
-    digest.totals.activeDayShare,
   ]
+  const shares = [...others, digest.totals.activeDayShare]
   if (MAJORITY.test(text) && !shares.some((share) => share > 0.5)) return true
-  return EVERY_DAY.test(text) && digest.totals.activeDayShare < 1
+  if (EVERY_DAY.test(text) && digest.totals.activeDayShare < 1) return true
+  // A line about SINPE notes is held to the share of SINPE without a note, not to any share.
+  if (SINPE_NOTE.test(text)) {
+    const blank = digest.sinpe?.blankShare ?? 0
+    if (NEARLY_ALL.test(text) && blank < 0.85) return true
+    if (MOST.test(text) && blank <= 0.5) return true
+    return ALWAYS.test(text) && blank < 1
+  }
+  if (NEARLY_ALL.test(text)) {
+    const aboutDays = /casi tod[oa]s los días/i.test(text) && digest.totals.activeDayShare >= 0.8
+    // The day share speaks only for days; any other "casi todo" needs a share of its own that high.
+    return !aboutDays && !others.some((share) => share >= 0.85)
+  }
+  return false
 }
 
 /** The first two words of a nickname, so "Era X" and "La era Y" count as one shape. */

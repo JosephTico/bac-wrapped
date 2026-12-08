@@ -45,7 +45,8 @@ describe('digest view', () => {
     expect(view.text).toContain('[2026-05] mayo')
     expect(view.text).toContain('[2026-12] diciembre: el mes de más gasto del año')
     expect(view.text).toContain('VIAJE: compras en persona en «Madrid, España»')
-    expect(view.text).toContain('«Uber», visitas: más de cien')
+    expect(view.text).toContain('«Uber», compras: más de cien')
+    expect(view.text).toContain('sin mensaje: cuatro de cada diez. Para decirlo, usá esas mismas palabras ("cuatro de cada diez van sin mensaje"), sin otra cantidad.')
     expect(view.text).toContain('Salario: días de pago: más de veinte; hubo un buen aumento desde julio; antes de llegar, se fue a la Caja y al impuesto cerca de una quinta parte del salario bruto (estimado).')
     // No band label (`101-200`) and no raw share (`0.18`) reaches the model.
     expect(view.text).not.toMatch(/\b(?:\d{1,3}-\d{1,4}|1000\+)(?!\d)|0\.\d/)
@@ -172,6 +173,28 @@ describe('narrative checks', () => {
     expect(Object.keys(narrative.eras)).toHaveLength(11)
     expect(narrative.observations).toEqual(['Uber fue lo que más visitaste este año.'])
     expect(narrative.forecast).toBeNull()
+  })
+
+  it('holds a line about SINPE notes to the share without a note', () => {
+    // The fixture has 40 % of SINPE without a note.
+    const observations = [
+      'Mandaste más de doscientas SINPE, casi todas sin mensaje.',
+      'La mayoría de tus SINPE van sin mensaje.',
+      'Siempre mandás SINPE sin escribir nada.',
+      'Cuatro de cada diez SINPE van sin mensaje.',
+    ]
+    expect(parseNarrateOutput({ ...base, observations }, digest)!.observations).toEqual(['Cuatro de cada diez SINPE van sin mensaje.'])
+    const quiet = { ...digest, sinpe: { ...digest.sinpe!, blankShare: 0.9 } }
+    expect(parseNarrateOutput({ ...base, observations: [observations[0], observations[1]] }, quiet)!.observations).toHaveLength(2)
+  })
+
+  it('keeps "casi todo" only for days with a high day share or when some share reaches 0.85', () => {
+    const observations = ['Comprás casi todos los días.', 'Casi todas tus compras son en el súper.']
+    expect(parseNarrateOutput({ ...base, observations }, digest)!.observations).toEqual(['Comprás casi todos los días.'])
+    const sparse = { ...digest, totals: { ...digest.totals, activeDayShare: 0.6 } }
+    expect(parseNarrateOutput({ ...base, observations }, sparse)!.observations).toEqual([])
+    const lopsided = { ...digest, categories: [{ ...digest.categories[0], spendShare: 0.88 }] }
+    expect(parseNarrateOutput({ ...base, observations }, lopsided)!.observations).toHaveLength(2)
   })
 
   it('drops "dineros"', () => {
