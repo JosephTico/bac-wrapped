@@ -609,8 +609,11 @@
 }
 
 .upload-footer {
+  display: grid;
+  gap: var(--space-xs);
   margin-block-start: auto;
   font-size: var(--text-sm);
+  line-height: var(--leading-snug);
 }
 
 .upload-footer p {

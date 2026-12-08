@@ -178,7 +178,15 @@ export function UploadPage({
       </div>
 
       <footer className="upload-footer">
-        <p>Proyecto personal. No es un producto del BAC ni tiene relación con el banco.</p>
+        <p>
+          <strong>Proyecto independiente.</strong> BAC Wrapped es un proyecto personal: no está afiliado a BAC Credomatic ni tiene su
+          patrocinio o aval. Las marcas de BAC pertenecen a su dueño.
+        </p>
+        <p>
+          <strong>No se almacena absolutamente nada de tus PDF ni de tus datos bancarios.</strong> Los PDF se leen en este dispositivo y
+          nunca se envían; al cerrar la página se borra todo.
+        </p>
+        <p>Las cifras se calculan a partir de tus estados de cuenta y pueden no coincidir con las del banco.</p>
       </footer>
     </main>
   )
