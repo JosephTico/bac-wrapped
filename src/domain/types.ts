@@ -118,14 +118,24 @@ export type InterestConcept = 'provisional' | 'provisional-reversal' | 'charged'
 /** `min-balance`: below the daily minimum balance. `annual-fee`: annual or membership fee. `atm`: cash machine and other-network commissions. */
 export type FeeConcept = 'min-balance' | 'annual-fee' | 'atm' | 'other'
 
-/** The loyalty block one card section prints beside its rates table (`Puntos:`, `Deducción por atraso:`, `Asignados:`). */
+/**
+ * The loyalty block one card section prints beside its rates table (`Puntos:`, `Deducción por atraso:`, `Asignados:`).
+ * The entry's cut date is its statement's `ParsedStatement.statementDate`; read entries in that order.
+ */
 export interface LoyaltyPeriod {
   accountId: string
   /** Plan as printed after `Puntos:`, e.g. `CASH BACK PREMIUM`, `MILLAS PLUS CRED. INFINITE`. */
   plan: string
-  /** `Asignados`: units earned in this statement's period, in the plan's own unit (points, miles or colones of cash back). */
-  assigned: number
-  /** `Deducción por atraso`: units withheld in this period for paying late. */
+  /**
+   * Units available at the statement's cut, printed as `Asignados`, in the plan's own unit
+   * (points, miles or colones of cash back). A running balance, not the period's earnings:
+   * it holds or grows month to month and drops after `points-redemption` rows.
+   */
+  balance: number
+  /**
+   * `Deducción por atraso`: units withheld for paying late. Whether BAC prints it per period
+   * or as a running total is unknown: every statement in the real sample prints 0.00.
+   */
   lateDeduction: number
 }
 

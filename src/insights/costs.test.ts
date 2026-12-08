@@ -86,40 +86,74 @@ describe('fee lines', () => {
 })
 
 describe('rewards', () => {
-  const loyalty = (plan: string, assigned: number, lateDeduction = 0, accountId = CARD_A.id) => [{ accountId, plan, assigned, lateDeduction }]
-
-  it('sums each card’s plan over the year and values Cash Back at one colón a unit', () => {
-    const set = cardYear(
-      [
-        { date: '2026-01-06', rows: [purchase('2026-01-03', 'TIENDA UNO_ SAN', 100000)], loyalty: [...loyalty('CASH BACK PREMIUM', 1000), ...loyalty('MILLAS PLUS CRED. INFINITE', 300, 0, CARD_B.id)] },
-        { date: '2026-02-06', rows: [purchase('2026-02-03', 'TIENDA UNO_ SAN', 100000)], loyalty: [...loyalty('CASH BACK PREMIUM', 3000), ...loyalty('MILLAS PLUS CRED. INFINITE', 200, 50, CARD_B.id)] },
-        // A statement of another year does not count.
-        { date: '2025-12-06', rows: [], loyalty: loyalty('CASH BACK PREMIUM', 9999) },
-      ],
-      [CARD_A, CARD_B],
-    )
-    expect(buildWrapped(set).rewards!.plans).toEqual([
-      { accountId: CARD_A.id, label: CARD_A.label, brand: 'VISA', plan: 'Cash Back Premium', kind: 'cashback', assigned: 4000, lateDeduction: 0, valueCrc: 4000, rate: 0.02 },
-      { accountId: CARD_B.id, label: CARD_B.label, brand: 'MASTERCARD', plan: 'Millas Plus', kind: 'miles', assigned: 500, lateDeduction: 50, valueCrc: null, rate: null },
-    ])
-  })
-
-  it('counts redemptions apart from payments and refunds', () => {
-    const redemption = tx({ date: '2026-02-10', amount: 20000, direction: 'in', kind: 'points-redemption', description: 'PAGO RED PUNTOS COLO12345' })
-    const set = cardYear([
-      { date: '2026-02-06', rows: [purchase('2026-02-03', 'TIENDA UNO_ SAN', 50000), redemption], loyalty: loyalty('MEMBERSHIP REWARDS', 120) },
-    ])
-    const data = buildWrapped(set)
-    expect(data.rewards).toEqual({
-      plans: [expect.objectContaining({ plan: 'Membership Rewards', kind: 'points', valueCrc: null, rate: null })],
-      redeemed: { count: 1, total: { crc: 20000, usd: 0, totalCrc: 20000 } },
+  /** Monthly card statements cut on the 6th, each printing the plan's running balance. */
+  function balances(series: (number | null)[], options: { plan?: string; start?: string; spend?: number; account?: typeof CARD_A; extra?: Transaction[] } = {}) {
+    const { plan = 'CASH BACK PREMIUM', start = '2026-01', spend = 0, account = CARD_A, extra = [] } = options
+    const [year, month] = start.split('-').map(Number)
+    const statements = series.flatMap((balance, i) => {
+      if (balance === null) return []
+      const m = month + i
+      const date = `${year + Math.floor((m - 1) / 12)}-${String(((m - 1) % 12) + 1).padStart(2, '0')}-06`
+      const rows = spend ? [purchase(date.replace(/-06$/, '-03'), 'TIENDA UNO_ SAN', spend, { accountId: account.id })] : []
+      return [{ date, rows, loyalty: [{ accountId: account.id, plan, balance, lateDeduction: 0 }] }]
     })
-    // The redemption is neither a refund nor money the person paid.
-    expect(data.totals.spent.totalCrc).toBe(50000)
-    expect(data.cards).toBeNull()
+    if (extra.length) statements.at(-1)!.rows.push(...extra)
+    return buildWrapped(cardYear(statements, [account]))
+  }
+
+  it('counts every rise as earned and keeps the last balance', () => {
+    const data = balances([1000, 1500, 2100, 2100, 3000], { start: '2025-12', spend: 10000 })
+    expect(data.rewards!.plans).toEqual([
+      {
+        accountId: CARD_A.id,
+        label: CARD_A.label,
+        brand: 'VISA',
+        plan: 'Cash Back Premium',
+        kind: 'cashback',
+        balance: 3000,
+        earned: 2000,
+        lateDeduction: 0,
+        valueCrc: 2000,
+        balanceCrc: 3000,
+        // Four covered periods with 10 000 of purchases each.
+        rate: 0.05,
+      },
+    ])
   })
 
-  it('is null without a plan that assigned units', () => {
-    expect(buildWrapped(cardYear([{ date: '2026-02-06', rows: [purchase('2026-02-03', 'TIENDA UNO_ SAN', 1000)], loyalty: loyalty('CASH BACK', 0) }])).rewards).toBeNull()
+  it('counts what is there after a fall as earned since the redemption', () => {
+    const redemption = tx({ date: '2026-03-04', amount: 1800, direction: 'in', kind: 'points-redemption', description: 'PAGO RED PUNTOS COLO12345' })
+    const data = balances([1000, 1800, 300, 900], { start: '2025-12', extra: [redemption] })
+    // +800, then a fall to 300 (all earned after the redemption), then +600.
+    expect(data.rewards!.plans[0]).toMatchObject({ balance: 900, earned: 1700 })
+    expect(data.rewards!.redeemed).toEqual({ count: 1, total: { crc: 1800, usd: 0, totalCrc: 1800 } })
+    // The redemption is neither a purchase, a refund nor a payment by the person.
+    expect(data.totals.spent.totalCrc).toBe(0)
+  })
+
+  it('does not count the first balance of the year without the statement before it', () => {
+    expect(balances([5000, 5000, 5600], { plan: 'MILLAS PLUS CRED. INFINITE' }).rewards!.plans[0]).toMatchObject({
+      plan: 'Millas Plus',
+      kind: 'miles',
+      balance: 5600,
+      earned: 600,
+      valueCrc: null,
+      balanceCrc: null,
+      rate: null,
+    })
+  })
+
+  it('breaks the chain at a missing statement', () => {
+    // March is missing: April's rise over February is not attributed.
+    expect(balances([100, 200, null, 900, 1000], { start: '2025-12' }).rewards!.plans[0].earned).toBe(100 + 100)
+  })
+
+  it('lists a plan that emptied, and drops one that never held a unit', () => {
+    expect(balances([300, 100, 100, 0, 0], { plan: 'MEMBERSHIP REWARDS', start: '2025-12' }).rewards!.plans[0]).toMatchObject({
+      kind: 'points',
+      balance: 0,
+      earned: 100,
+    })
+    expect(balances([0, 0, 0], { start: '2025-12' }).rewards).toBeNull()
   })
 })

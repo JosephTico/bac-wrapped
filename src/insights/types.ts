@@ -377,18 +377,27 @@ export interface RewardsPlan {
   plan: string
   /** From the plan's name. */
   kind: 'cashback' | 'miles' | 'points'
-  /** Units the statements assigned over the year (`Asignados`). */
-  assigned: number
+  /** Units available at the last statement of the year (`Asignados` is a running balance). */
+  balance: number
+  /**
+   * Units earned over the year, estimated from the balances: every rise between
+   * consecutive statements, plus the whole balance of a statement that follows a
+   * fall (a redemption empties the plan and what is there accrued since). A lower
+   * bound: what accrued between the previous cut and a redemption is not visible.
+   */
+  earned: number
   /** Units taken away for paying late (`Deducción por atraso`). */
   lateDeduction: number
-  /** What the assigned units are worth in colones, when the plan's unit has a published money value. */
+  /** `earned` in colones, for plans whose unit has a published value. */
   valueCrc: number | null
-  /** `valueCrc` over the card's purchases in the year, 0–1. Null without a value or without purchases. */
+  /** `balance` in colones, same condition. */
+  balanceCrc: number | null
+  /** `valueCrc` over the card's purchases in the statements the estimate covers, 0–1. */
   rate: number | null
 }
 
 export interface RewardsInsight {
-  /** Plans that assigned at least one unit, most assigned first. */
+  /** Plans with at least one unit earned or in balance, most earned first. */
   plans: RewardsPlan[]
   /** Points turned into money on a card (`PAGO RED PUNTOS`). Null when it never happened. */
   redeemed: { count: number; total: DualMoney } | null

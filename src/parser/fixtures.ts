@@ -54,7 +54,7 @@ interface CardBlock {
   plan: string
   build: (s: Sheet) => void
   /** `Puntos:` plan, `Deducción por atraso`, `Asignados`, printed beside the rates table. */
-  loyalty?: [plan: string, deduction: string, assigned: string]
+  loyalty?: [plan: string, deduction: string, balance: string]
 }
 
 function cardStatement(summary: [mask: string, brand: string, plan: string][], blocks: CardBlock[]): TextLine[] {
@@ -80,10 +80,10 @@ function cardStatement(summary: [mask: string, brand: string, plan: string][], b
     s.add([40, 'Saldos al corte por rubro'])
     s.add([40, '(Suma de B + E)'], [200, '(Suma de C + D + F)'])
     if (block.loyalty) {
-      const [plan, deduction, assigned] = block.loyalty
+      const [plan, deduction, balance] = block.loyalty
       s.add([249, '% Colones'], [321, '% Dólares'], [390, `Puntos: ${plan}`])
       s.add([40, 'Tasa Nominal Anual'], [240, '30.0000000%'], [310, '25.0000000%'], [390, `Deducción por atraso: ${deduction}`])
-      s.add([40, 'Tasa Interés Total Anualizada'], [240, '30.0000000%'], [310, '25.0000000%'], [390, `Asignados: ${assigned}`])
+      s.add([40, 'Tasa Interés Total Anualizada'], [240, '30.0000000%'], [310, '25.0000000%'], [390, `Asignados: ${balance}`])
     }
   }
   return s.lines

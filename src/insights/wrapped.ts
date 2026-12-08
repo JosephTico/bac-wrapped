@@ -5,7 +5,7 @@ import { groupMerchants, isSpendRow, resolveMerchant } from './merchants'
 import { Converter, DEFAULT_CRC_PER_USD, addTo, emptySum, mergeInto, round2, toDual, type MoneySum } from './money'
 import { buildDeductions, buildPeople, buildSalary, classifyIncome, type PaydayEffect } from './bank'
 import { buildBankCosts } from './costs'
-import { buildRewards } from './rewards'
+import { buildRewards, type CardSpend } from './rewards'
 import { normaliseMemo, writtenMemo } from '../domain/memos'
 import { buildPersona, buildQuiz } from './persona'
 import { guessPlace, looksOnline, titleCase } from './normalize'
@@ -135,7 +135,7 @@ export function buildWrapped(
     salary: buildSalary(income, toCrc, (dates) => paydayEffect(context, dates)),
     deductions: buildDeductions(income, toCrc, year),
     bankCosts: buildBankCosts(set, year, isCard, toCrc),
-    rewards: buildRewards(set, year, spendByAccount(rows), toCrc),
+    rewards: buildRewards(set, year, cardSpend(loaded, (date) => converter.rate(date)), toCrc),
     persona: { title: '', reason: '' },
     narrative: null,
   }
@@ -144,11 +144,15 @@ export function buildWrapped(
   return data
 }
 
-/** Net card spend per account in colones-equivalent: purchases minus refunds plus taxes. */
-function spendByAccount(rows: SpendRow[]): Map<string, number> {
-  const spend = new Map<string, number>()
-  for (const row of rows) bump(spend, row.tx.accountId, row.crc)
-  return spend
+/**
+ * Every card spend row loaded, dated and signed, in colones-equivalent: the
+ * rewards estimate covers statement periods that may start in the year before.
+ */
+function cardSpend(loaded: StatementSet, rate: (date: string) => number): CardSpend[] {
+  return loaded.transactions.filter(isSpendRow).map((tx) => {
+    const crc = tx.currency === 'CRC' ? tx.amount : tx.amount * rate(tx.date)
+    return { accountId: tx.accountId, date: tx.date, crc: tx.kind === 'refund' ? -crc : crc }
+  })
 }
 
 /** The date with the most card purchases; the earliest one on a tie. */

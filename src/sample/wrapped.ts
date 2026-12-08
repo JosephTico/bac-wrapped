@@ -358,27 +358,33 @@ export const sampleWrapped: WrappedData = {
   },
   rewards: {
     plans: [
-      // 1 % of the card's ₡5 551 200 in purchases, at ₡1 per Cash Back unit.
+      // Started the year with 12 000, earned 55 512 (1 % of the card's ₡5 551 200 in purchases, at
+      // ₡1 per Cash Back unit) and redeemed 40 000: 12 000 + 55 512 − 40 000 = 27 512 left.
       {
         accountId: 'cc:0000',
         label: 'VISA ···0000',
         brand: 'VISA',
         plan: 'Cash Back',
         kind: 'cashback',
-        assigned: 55_512,
+        balance: 27_512,
+        earned: 55_512,
         lateDeduction: 0,
         valueCrc: 55_512,
+        balanceCrc: 27_512,
         rate: 0.01,
       },
+      // Started with 870 miles and earned 2 230, none redeemed.
       {
         accountId: 'cc:1111',
         label: 'MASTERCARD ···1111',
         brand: 'MASTERCARD',
         plan: 'Millas Plus',
         kind: 'miles',
-        assigned: 2_230,
+        balance: 3_100,
+        earned: 2_230,
         lateDeduction: 40,
         valueCrc: null,
+        balanceCrc: null,
         rate: null,
       },
     ],

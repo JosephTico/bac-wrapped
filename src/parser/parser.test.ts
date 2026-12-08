@@ -145,8 +145,8 @@ describe('card charges and loyalty', () => {
 
   test('reads the loyalty block of every card section', () => {
     expect(statement.loyalty).toEqual([
-      { accountId: 'cc:1111', plan: 'MILLAS DEMO PLUS', assigned: 1234.56, lateDeduction: 0 },
-      { accountId: 'cc:8888', plan: 'PUNTOS DEMO', assigned: 0.5, lateDeduction: 12 },
+      { accountId: 'cc:1111', plan: 'MILLAS DEMO PLUS', balance: 1234.56, lateDeduction: 0 },
+      { accountId: 'cc:8888', plan: 'PUNTOS DEMO', balance: 0.5, lateDeduction: 12 },
     ])
   })
 

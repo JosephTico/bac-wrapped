@@ -57,7 +57,7 @@ interface Section {
   card?: string
   rows: Transaction[]
   /** The `Puntos:` / `Deducción por atraso:` / `Asignados:` block beside the rates table. */
-  loyalty: { plan?: string; assigned?: number; lateDeduction?: number }
+  loyalty: { plan?: string; balance?: number; lateDeduction?: number }
   /** Sums in cents per control and currency, filled as rows are read. */
   read: Record<'purchases' | 'payments', Record<Currency, number>>
   printed: Partial<Record<'purchases' | 'payments', Record<Currency, number>>>
@@ -135,7 +135,7 @@ export function parseCardLines(lines: TextLine[], fileName: string): ParsedState
     const assigned = /\bAsignados:\s*(\S+)/.exec(line.text)
     if (plan) section.loyalty.plan = clean(plan[1])
     if (deduction && isAmount(deduction[1])) section.loyalty.lateDeduction = fromCents(toCents(deduction[1]))
-    if (assigned && isAmount(assigned[1])) section.loyalty.assigned = fromCents(toCents(assigned[1]))
+    if (assigned && isAmount(assigned[1])) section.loyalty.balance = fromCents(toCents(assigned[1]))
     if (plan || deduction || assigned) continue
     const heading = SECTION.exec(line.text)
     if (heading) {
@@ -194,8 +194,8 @@ export function parseCardLines(lines: TextLine[], fileName: string): ParsedState
     const principal = principalCard(block, summary)
     account.label = `${account.brand ?? 'TARJETA'} ···${principal ?? account.id.slice(3)}`
     if (principal) account.principalCard = principal
-    const { plan = block.plan, assigned, lateDeduction } = block.loyalty
-    if (plan && assigned !== undefined) loyalty.push({ accountId: account.id, plan, assigned, lateDeduction: lateDeduction ?? 0 })
+    const { plan = block.plan, balance, lateDeduction } = block.loyalty
+    if (plan && balance !== undefined) loyalty.push({ accountId: account.id, plan, balance, lateDeduction: lateDeduction ?? 0 })
     if (!accounts.some((known) => known.id === account.id)) accounts.push(account)
     for (const row of block.rows) {
       row.accountId = account.id
