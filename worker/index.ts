@@ -1,6 +1,7 @@
 import type { MerchantInfo } from '../src/insights/types.ts'
 import type { ApiError, EnrichResponse, MerchantQuery, NarrateResponse } from '../src/ai/types.ts'
 import { ENRICH_SCHEMA, enrichMaxTokens, enrichMessages, merchantCacheKey, parseEnrichOutput } from './enrich.ts'
+import { handleFx } from './fx.ts'
 import { NARRATE_MAX_TOKENS, NARRATE_SCHEMA, narrateMessages, parseNarrateOutput } from './narrate.ts'
 import { complete, UpstreamError } from './openrouter.ts'
 import type { CompletionRequest, ModelChoice } from './openrouter.ts'
@@ -34,6 +35,7 @@ export default {
 } satisfies ExportedHandler<Env>
 
 async function handleApi(request: Request, env: Env, ctx: ExecutionContext, url: URL): Promise<Response> {
+  if (url.pathname === '/api/fx') return handleFx(request, env, ctx, url)
   const route: Route | null = url.pathname === '/api/enrich' ? 'enrich' : url.pathname === '/api/narrate' ? 'narrate' : null
   if (!route) throw new HttpError(404)
   if (request.method !== 'POST') throw new HttpError(405)
