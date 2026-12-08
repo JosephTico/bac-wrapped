@@ -95,6 +95,7 @@ describe('narrative checks', () => {
   it('drops gendered address but not adjectives about things', () => {
     const observations = ['¿Listo para tu año?', 'Maleta lista y tarjeta caliente.', 'Sos el rey del súper.']
     expect(parseNarrateOutput({ ...base, observations }, digest)!.observations).toEqual(['Maleta lista y tarjeta caliente.'])
+    expect(parseNarrateOutput({ ...base, persona: { title: 'El de Uber', reason: 'Pedís Uber más que nada.' } }, digest)!.persona).toBeNull()
   })
 
   it('nulls a failing persona or forecast and keeps the rest', () => {

@@ -129,7 +129,9 @@ export function parseNarrateOutput(output: unknown, digest: Digest, view: Digest
   const W = NARRATIVE_WORDS
   const persona = isRecord(output.persona) ? output.persona : null
   const supported = (text: string | null) => (text && !overclaims(text, digest) ? text : null)
-  const title = supported(clean(persona?.title, L.personaTitle.max, W.personaTitle.max))
+  // "El de Uber", "La del súper": a label that names a gendered person.
+  const neutral = (text: string | null) => (text && !/^(el|la|los|las) (de|del)\b/i.test(text) ? text : null)
+  const title = neutral(supported(clean(persona?.title, L.personaTitle.max, W.personaTitle.max)))
   const reason = supported(clean(persona?.reason, L.personaReason.max, W.personaReason.max))
   const forecast = clean(output.forecast, L.forecast.max, W.forecast.max)
 
