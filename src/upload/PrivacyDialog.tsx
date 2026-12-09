@@ -83,7 +83,10 @@ export function PrivacyDialog({ open, ai, onAiChange, locked, onClose }: Privacy
               <SendIcon />
             </span>
             <h3>Personalización</h3>
-            <p>Para personalizar tu historia se procesan con IA solo nombres de comercios, porcentajes aproximados y notas de SINPE.</p>
+            <p>
+              Para personalizar tu historia, incluyendo categorizar los comercios por tipo, se procesan con IA solo nombres de comercios,
+              porcentajes aproximados y notas de SINPE.
+            </p>
             <div className="privacy-choice">
               <label className="privacy-switch">
                 <span>Personalizar con IA</span>
