@@ -3,7 +3,17 @@ import type { ApiError, EnrichResponse, MerchantQuery, NarrateResponse } from '.
 import type { Extraction, ExtractRequest } from '../src/ai/extract-contract.ts'
 import { ENRICH_SCHEMA, enrichMaxTokens, enrichMessages, parseEnrichOutput } from './enrich.ts'
 import { buildDigestView } from './digest-view.ts'
-import { EXTRACT_BODY_BYTES, EXTRACT_MAX_TOKENS, extractMessages, ExtractRefused, extractSchema, ExtractTooLarge, parseExtractAnswer, parseExtractRequest } from './extract.ts'
+import {
+  emptyWithTotals,
+  EXTRACT_BODY_BYTES,
+  EXTRACT_MAX_TOKENS,
+  extractMessages,
+  ExtractRefused,
+  extractSchema,
+  ExtractTooLarge,
+  parseExtractAnswer,
+  parseExtractRequest,
+} from './extract.ts'
 import type { ExtractShape } from './extract.ts'
 import { handleFx } from './fx.ts'
 import { NARRATE_MAX_TOKENS, NARRATE_SCHEMA, narrateMessages, parseNarrateOutput } from './narrate.ts'
@@ -15,7 +25,7 @@ const ENRICH_TIMEOUT_MS = 45_000
 // Measured at about 3 s for the labels; a call still running after this is stuck, so the fallback model gets its turn.
 const NARRATE_TIMEOUT_MS = 20_000
 
-// A second reading of a long card statement took up to 144 s in the experiment; anything past this is stuck.
+// The slowest file took 105 s for both readings together with the current pair (up to 144 s for one reading with an earlier model); anything past this is stuck.
 const EXTRACT_TIMEOUT_MS = 180_000
 
 type Route = 'enrich' | 'narrate' | 'extract'
@@ -164,6 +174,7 @@ async function extract(request: ExtractRequest, pair: ModelChoice[], apiKey: str
             statements: extraction.statements.length,
             rows: extraction.statements.reduce((sum, statement) => sum + statement.rows.length, 0),
             dropped: extraction.dropped,
+            emptyWithTotals: emptyWithTotals(extraction.statements),
           })
           return extraction
         }

@@ -32,10 +32,11 @@
         { "model": "google/gemini-3.1-flash-lite", "effort": "none" }
       ],
       // Compatibility mode: first and second reading of a statement file (docs/research/statement-extraction.md).
-      // GLM rejects effort "none" (its reasoning is mandatory).
+      // Luna second: with split card payments merged on the device it scored best (99.0% of rows, 40 of 59
+      // files identical to the parsers, 105 s at worst). Effort "none" as in the experiment.
       "extractText": [
         { "model": "deepseek/deepseek-v4.1-flash", "effort": "none" },
-        { "model": "z-ai/glm-5.3-flash", "effort": "minimal" }
+        { "model": "openai/gpt-6-luna", "effort": "none" }
       ],
       "extractImages": [
         { "model": "google/gemini-3.1-flash-lite", "effort": "none" },

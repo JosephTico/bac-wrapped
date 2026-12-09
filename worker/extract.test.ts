@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { EXTRACT_LIMITS } from '../src/ai/extract-contract.ts'
 import worker from './index.ts'
-import { compactRow, parseExtractAnswer } from './extract.ts'
+import { compactRow, emptyWithTotals, extractSystemPrompt, parseExtractAnswer } from './extract.ts'
 
 const ORIGIN = 'https://wrapped.example'
 const MODELS = {
   extractText: [
     { model: 'text/first', effort: 'none' },
-    { model: 'text/second', effort: 'minimal' },
+    { model: 'text/second', effort: 'low' },
   ],
   extractImages: [
     { model: 'images/first', effort: 'none' },
@@ -135,7 +135,7 @@ describe('models', () => {
     const bodies = upstream.mock.calls.map((c) => JSON.parse(c[1].body as string))
     expect(bodies.map((b) => [b.model, b.reasoning.effort])).toEqual([
       ['text/first', 'none'],
-      ['text/second', 'minimal'],
+      ['text/second', 'low'],
       ['images/first', 'none'],
     ])
     for (const body of bodies) {
@@ -218,6 +218,12 @@ describe('answer validation', () => {
     expect((result.body.extraction as { statements: { rows: unknown[] }[] }).statements).toEqual([{ ...statement, holder: 'ANA MORA', rows: [], balances: statement.balances }])
   })
 
+  it('counts statements that print movement totals but came back with no rows', () => {
+    const empty = { ...statement, rows: [] }
+    const summary = { ...statement, rows: [], balances: [{ ...statement.balances[0], total_out: null, total_in: 0 }] }
+    expect(emptyWithTotals(parseExtractAnswer({ statements: [statement, empty, summary] }, 'verbose')!.statements)).toBe(1)
+  })
+
   it('answers not-a-statement when the model finds none', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => answer({ statements: [] })))
     expect(await call(text)).toEqual({ status: 422, body: { error: 'not-a-statement' } })
@@ -248,6 +254,11 @@ describe('length limit', () => {
     vi.stubGlobal('fetch', upstream)
     expect(await call(text)).toEqual({ status: 422, body: { error: 'too-long' } })
     expect(upstream).toHaveBeenCalledTimes(2)
+  })
+
+  it('never tells a text read about statements without movements, and tells an image read once', () => {
+    expect(extractSystemPrompt('verbose', 'text')).not.toMatch(/no movements|empty `rows`/)
+    expect(extractSystemPrompt('verbose', 'images')).toMatch(/summary or a cover page\) is still that statement/)
   })
 
   it('reads a compact row field by field', () => {
@@ -281,7 +292,7 @@ describe('logs', () => {
     await call({ kind: 'text', pages: [`linea ${marker}`], reading: 'first', [marker]: 1 })
     const lines = logs.mock.calls.map((c) => String(c[0]))
     logs.mockRestore()
-    expect(lines.some((line) => line.includes('"event":"extract"'))).toBe(true)
+    expect(lines.some((line) => line.includes('"event":"extract"') && line.includes('"emptyWithTotals":0'))).toBe(true)
     for (const line of lines) expect(line).not.toContain(marker)
   })
 })

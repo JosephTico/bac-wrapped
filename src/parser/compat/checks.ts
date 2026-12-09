@@ -42,11 +42,30 @@ const CARD_PURCHASES: Sum[] = [
   (rows) => total(rows, is('purchase')),
 ]
 
-/** What a card's printed payments total can stand for: with or without redeemed points, with or without the interest part of a split payment. */
+/** A reading row after the mapper's merge: a split payment carries the interest part it absorbed. */
+export interface CheckedRow extends ExtractedRow {
+  splitInterest?: number
+}
+
+const paid = (row: CheckedRow) => row.direction === 'in' && row.kind === 'card-payment'
+const redeemed = (row: CheckedRow) => row.direction === 'in' && row.kind === 'points-redemption'
+/** The principal column of payments: what a model gives when it reads only the first column of the printed total. */
+const principal: Sum = (rows) => (rows as readonly CheckedRow[]).reduce((sum, row) => sum + (paid(row) ? cents(row.amount) - cents(row.splitInterest ?? 0) : 0), 0)
+
+/**
+ * What a card's printed payments total can stand for, on rows whose split
+ * payments are merged: the payments, or their principal column, with or
+ * without redeemed points; or every credit but interest. No identity adds
+ * interest credits to payments: that would pass a split the merge could not
+ * see (payment plus an interest credit on another date). It costs Davivienda
+ * the readings whose printed total holds the reversal its payments table
+ * repeats: one or two right readings per model on the experiment.
+ */
 const CARD_PAYMENTS: Sum[] = [
-  (rows) => total(rows, (row) => row.direction === 'in' && row.kind === 'card-payment'),
-  (rows) => total(rows, (row) => row.direction === 'in' && (row.kind === 'card-payment' || row.kind === 'points-redemption')),
-  (rows) => total(rows, (row) => row.direction === 'in' && row.kind === 'card-payment') - total(rows, (row) => row.direction === 'in' && row.kind === 'interest'),
+  (rows) => total(rows, paid),
+  (rows) => total(rows, (row) => paid(row) || redeemed(row)),
+  principal,
+  (rows) => principal(rows) + total(rows, redeemed),
   (rows) => total(rows, (row) => row.direction === 'in' && row.kind !== 'interest'),
 ]
 

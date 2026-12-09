@@ -134,6 +134,93 @@ describe('checks', () => {
   })
 })
 
+describe('normalising a reading', () => {
+  const card = (rows: ExtractedRow[], totals: { CRC: number; USD?: number }): ExtractedStatement => ({
+    ...account(rows),
+    statement_kind: 'credit-card',
+    balances: (['CRC', 'USD'] as const).flatMap((currency) =>
+      totals[currency] === undefined ? [] : [{ account_last_digits: '4821', currency, opening_balance: null, closing_balance: null, total_out: null, total_in: totals[currency] }],
+    ),
+  })
+  const pay = (fields: Partial<ExtractedRow>) => row({ direction: 'in', kind: 'card-payment', description: 'PAGO RECIBIDO', card_last_digits: '1234', ...fields })
+  const interestPart = (fields: Partial<ExtractedRow>) => pay({ kind: 'interest', ...fields })
+  const payments = (statements: ParsedStatement[]) =>
+    statements.flatMap((statement) => statement.transactions).filter((transaction) => transaction.direction === 'in').map((transaction) => `${transaction.kind} ${transaction.date} ${transaction.amount} ${transaction.currency}`)
+
+  test('a payment printed split in two is one payment, in both currencies, and the printed total passes as either column', () => {
+    const rows = [pay({ amount: 60_000 }), interestPart({ amount: 2_500 }), pay({ amount: 100, currency: 'USD' }), interestPart({ amount: 4.35, currency: 'USD' })]
+    for (const printed of [{ CRC: 62_500, USD: 104.35 }, { CRC: 60_000, USD: 100 }]) {
+      const statements = mapExtraction(extraction([card(rows, printed)]), 'estado.pdf')
+      expect(payments(statements)).toEqual(['card-payment 2027-03-10 62500 CRC', 'card-payment 2027-03-10 104.35 USD'])
+      expect(statements.flatMap(failedControls)).toEqual([])
+    }
+  })
+
+  test("an interest reversal stays when it is not the payment's next row of the same date and card", () => {
+    const rows = [
+      pay({ amount: 60_000 }),
+      interestPart({ amount: 1_800, date: '2027-03-31', description: 'REVERSION DE INTERESES' }),
+      pay({ amount: 20_000, date: '2027-03-20' }),
+      row({ amount: 3_000, date: '2027-03-20' }),
+      interestPart({ amount: 900, date: '2027-03-20', description: 'REVERSION DE INTERESES' }),
+      pay({ amount: 5_000, date: '2027-03-25' }),
+      interestPart({ amount: 700, date: '2027-03-25', card_last_digits: '9876' }),
+    ]
+    expect(payments(mapExtraction(extraction([card(rows, { CRC: 85_000 })]), 'estado.pdf'))).toEqual([
+      'card-payment 2027-03-10 60000 CRC',
+      'interest 2027-03-31 1800 CRC',
+      'card-payment 2027-03-20 20000 CRC',
+      'interest 2027-03-20 900 CRC',
+      'card-payment 2027-03-25 5000 CRC',
+      'interest 2027-03-25 700 CRC',
+    ])
+  })
+
+  test("Davivienda's copy of the interest reversal in its payments table is dropped; the interest section's stays", () => {
+    const rows = [
+      pay({ amount: 40_000, date: '2027-03-08' }),
+      interestPart({ amount: 1_200, date: '2027-03-31', description: 'REV. INTERES CORRIENTE PERIODO' }),
+      row({ amount: 3_000, date: '2027-03-12' }),
+      interestPart({ amount: 1_200, date: '2027-04-01', description: 'REVERSION DE INTERESES CORRIENTES' }),
+    ]
+    expect(payments(mapExtraction(extraction([card(rows, { CRC: 40_000 })]), 'estado.pdf'))).toEqual(['card-payment 2027-03-08 40000 CRC', 'interest 2027-04-01 1200 CRC'])
+    const sectionAfterPayment = [interestPart({ amount: 1_200, date: '2027-03-31' }), pay({ amount: 40_000, date: '2027-03-08' }), interestPart({ amount: 1_200, date: '2027-04-01' })]
+    expect(payments(mapExtraction(extraction([card(sectionAfterPayment, { CRC: 40_000 })]), 'estado.pdf'))).toHaveLength(3)
+  })
+
+  test('two payments on one day stay two', () => {
+    const statements = mapExtraction(extraction([card([pay({ amount: 15_000 }), pay({ amount: 500 })], { CRC: 15_500 })]), 'estado.pdf')
+    expect(payments(statements)).toEqual(['card-payment 2027-03-10 15000 CRC', 'card-payment 2027-03-10 500 CRC'])
+    expect(statements.flatMap(failedControls)).toEqual([])
+  })
+
+  test('a split the merge cannot see fails the payments check instead of passing as two rows', () => {
+    const rows = [pay({ amount: 60_000 }), interestPart({ amount: 2_500, date: '2027-03-11' })]
+    const [statement] = mapExtraction(extraction([card(rows, { CRC: 62_500 })]), 'estado.pdf')
+    expect(failedControls(statement).map((control) => control.label)).toEqual(['payments'])
+  })
+
+  test('a debit-card purchase is dated by the purchase date at the start of its description', () => {
+    const rows = [
+      row({ date: '2027-03-17', description: '14-03-27 SUPER DEMO' }),
+      row({ date: '2027-03-17', amount: 200, direction: 'in', kind: 'refund', description: '15/03/27 SUPER DEMO' }),
+      row({ date: '2027-03-17', kind: 'transfer', description: '14-03-27 LUIS VEGA/ALQUILER' }),
+      row({ date: '2027-03-17', description: '15-03-27 ANA MORA/PRESTAMO' }),
+      row({ date: '2027-03-17', description: '19-03-27 FECHA POSTERIOR' }),
+      row({ date: '2027-03-17', description: '01-01-27 FECHA LEJANA' }),
+    ]
+    const [statement] = mapExtraction(extraction([account(rows)]), 'estado.pdf')
+    expect(statement.transactions.map((transaction) => `${transaction.date} ${transaction.description}`)).toEqual([
+      '2027-03-14 SUPER DEMO',
+      '2027-03-15 SUPER DEMO',
+      '2027-03-17 14-03-27 LUIS VEGA/ALQUILER',
+      '2027-03-17 15-03-27 ANA MORA/PRESTAMO',
+      '2027-03-17 19-03-27 FECHA POSTERIOR',
+      '2027-03-17 01-01-27 FECHA LEJANA',
+    ])
+  })
+})
+
 describe('readWithAi', () => {
   const file = () => new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0])], 'foto.jpg', { type: 'image/jpeg' })
 
