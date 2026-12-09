@@ -192,8 +192,17 @@
   text-wrap: pretty;
 }
 
-.drop-pick {
+/*
+ * The first thing to do on the page: solid, in the placard's own ink. As a wash it read as a disabled button.
+ * Two classes: the base button's own colour comes later in the cascade in some builds.
+ */
+.button.drop-pick {
+  --button-wash: var(--color-on-surface);
+  --button-wash-hover: color-mix(in oklch, var(--color-on-surface) 86%, var(--color-surface));
+  --button-wash-press: color-mix(in oklch, var(--color-on-surface) 74%, var(--color-surface));
+
   margin-block-start: var(--space-xs);
+  color: var(--color-surface);
 }
 
 /* A short screen: the page's own spacing gives way, so the button to choose files stays in view under the list. */
