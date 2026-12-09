@@ -79,6 +79,11 @@
   padding-block-end: calc(var(--space-lg) + env(safe-area-inset-bottom, 0px));
 }
 
+/* Not a control: the focus only rests here, so there is nothing to ring. */
+.share-sheet-body:focus {
+  outline: none;
+}
+
 .share-preview {
   aspect-ratio: 9 / 16;
   border-radius: var(--radius-sm);
@@ -89,6 +94,9 @@
 .share-preview img {
   inline-size: 100%;
   block-size: 100%;
+  /* A picture of the poster, not text: Safari must not offer to select what it reads in it. */
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .share-controls {

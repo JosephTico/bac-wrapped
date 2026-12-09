@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { openModal, useLightDismiss } from '../app/modal'
 import type { WrappedData } from '../insights/types'
 import type { StoryDefinition } from '../stories/types'
 import { DEFAULT_POSTER_OPTIONS, defaultPosterOptions, type PosterOptions } from './options'
@@ -24,6 +25,8 @@ interface ShareSheetProps {
  */
 export function ShareSheet({ story, theme, data, onClose }: ShareSheetProps) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const body = useRef<HTMLDivElement>(null)
+  useLightDismiss(dialog)
   const [chosen, setChosen] = useState<{ story: StoryDefinition; options: PosterOptions } | null>(null)
   const [shown, setShown] = useState<{ story: StoryDefinition; theme: string } | null>(null)
   /** The picture and its text alternative are set together, so the words never describe another picture. */
@@ -44,7 +47,7 @@ export function ShareSheet({ story, theme, data, onClose }: ShareSheetProps) {
   useEffect(() => {
     const element = dialog.current
     if (!element) return
-    if (story && !element.open) element.showModal()
+    if (story && !element.open) openModal(element, body.current)
     else if (!story && element.open) element.close()
   }, [story])
 
@@ -105,10 +108,11 @@ export function ShareSheet({ story, theme, data, onClose }: ShareSheetProps) {
         setChosen(null)
         onClose()
       }}
-      // Light dismiss where the browser has it; Esc and the back gesture close it everywhere.
+      // A press outside closes it: `closedby` where the browser has it, `useLightDismiss` elsewhere.
       {...{ closedby: 'any' }}
     >
-      <div className="share-sheet-body">
+      {/* Where the focus rests when a finger or a mouse opens the sheet: see `openModal`. */}
+      <div ref={body} className="share-sheet-body">
         <div className="share-preview" data-theme={shown?.theme} aria-busy={preview === null}>
           {preview && <img src={preview.url} alt={preview.alt} width={1080} height={1920} />}
         </div>
@@ -119,7 +123,6 @@ export function ShareSheet({ story, theme, data, onClose }: ShareSheetProps) {
               <button
                 type="button"
                 className="share-button share-button-primary"
-                autoFocus
                 // The three actions are heard when what they did is known, not when they are pressed.
                 {...silent}
                 onClick={() => run(async (image) => shareImage(await image, fileName, shareText(data)), 'shared')}
