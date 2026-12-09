@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { sound } from '../sound'
 import { navigate, ROUTES, type Route } from './route'
 
 interface RouteLinkProps {
@@ -14,6 +15,7 @@ export function RouteLink({ to, children, ...rest }: RouteLinkProps) {
     <a
       {...rest}
       href={ROUTES[to].path}
+      {...sound(to === 'home' ? 'page-back' : 'page')}
       onClick={(event) => {
         if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
         event.preventDefault()

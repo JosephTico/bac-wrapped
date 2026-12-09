@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { AlertIcon, CloseIcon } from '../app/icons'
 import type { AiReadStage } from '../domain/types'
+import { sound } from '../sound'
 import { formatMonthName } from '../format'
 import { COMPAT_WHY, RETRY_MESSAGES, SLOW_READING_MS, aiReadNote, readingStatus } from './compat'
 import {
@@ -278,7 +279,7 @@ function FileName({ name }: { name: string }) {
 
 function RemoveButton({ name, label = 'Quitar', onClick }: { name: string; label?: string; onClick(): void }) {
   return (
-    <button type="button" className="icon-button file-remove" aria-label={`${label} ${name}`} onClick={onClick}>
+    <button type="button" className="icon-button file-remove" aria-label={`${label} ${name}`} {...sound('remove')} onClick={onClick}>
       <CloseIcon />
     </button>
   )

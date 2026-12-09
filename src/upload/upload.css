@@ -39,6 +39,14 @@
   }
 }
 
+/* The lead at the start, the sound switch at the end. */
+.upload-lead-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
 .upload-lead {
   max-inline-size: var(--measure);
   margin: 0;
@@ -465,10 +473,19 @@
       background-color var(--duration-quick) var(--ease-out),
       scale var(--duration-micro) var(--ease-out);
   }
+
+  :is(.privacy-toggle, .upload-footer a) {
+    transition: scale var(--duration-micro) var(--ease-out);
+  }
 }
 
 .choice-row:active {
   scale: var(--scale-tiny);
+}
+
+/* A link in the text gives under the finger as the buttons do. */
+:is(.privacy-toggle, .upload-footer a):active {
+  scale: var(--scale-medium);
 }
 
 /* ── Actions and footer ────────────────────────────────────────── */

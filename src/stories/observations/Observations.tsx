@@ -1,5 +1,6 @@
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { At, kickLivery, Sticker, Story, Tag, useStoryTimeline } from '../kit'
+import { cue, silent } from '../../sound'
 import { StorySlotContext, type StoryProps } from '../types'
 import { announce, boards, counter, MOVES, TEASER } from './copy'
 import { front } from './front'
@@ -93,7 +94,11 @@ export function Observations({ data }: StoryProps) {
       const root = scroller.current
       const step = root?.firstElementChild?.nextElementSibling?.getBoundingClientRect().height ?? 0
       if (!root || step === 0 || target < 0 || target > last) return
-      if (by === 'person') setMoved(true)
+      if (by === 'person') {
+        setMoved(true)
+        // A button, a key, a tap or the wheel: heard as the board starts to move.
+        if (target !== shown.current) cue(target > shown.current ? 'next' : 'previous')
+      }
       aim.current = target
       root.scrollTo({ top: target * step, behavior: reducedMotion ? 'instant' : 'smooth' })
     },
@@ -129,10 +134,13 @@ export function Observations({ data }: StoryProps) {
       const place = paint()
       const near = Math.round(place)
       const resting = Math.abs(place - near) < ON_BOARD
-      if (aim.current !== null) {
+      // A move of ours has its cue already; a finger on the boards gets one as the next board takes over.
+      const ours = aim.current !== null
+      if (ours) {
         if (resting && near === aim.current) aim.current = null
       } else if (!resting) setMoved(true)
       if (near === shown.current) return
+      if (!ours) cue(near > shown.current ? 'next' : 'previous')
       shown.current = near
       setIndex(near)
     }
@@ -248,13 +256,13 @@ export function Observations({ data }: StoryProps) {
             // Centred under the stack: at the start gutter the chevron livery would run behind it.
             <At y={78.5}>
               <div className="obs-controls" role="group" aria-label={MOVES.group}>
-                <button type="button" className="obs-move" aria-label={MOVES.previous} aria-disabled={index === 0} onClick={() => step(-1)}>
+                <button type="button" className="obs-move" aria-label={MOVES.previous} aria-disabled={index === 0} {...silent} onClick={() => step(-1)}>
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M12 21V3M6 9l6-6 6 6" />
                   </svg>
                 </button>
                 <Tag className="obs-counter">{counter(index + 1, list.length)}</Tag>
-                <button type="button" className="obs-move" aria-label={MOVES.next} aria-disabled={index === last} onClick={() => step(1)}>
+                <button type="button" className="obs-move" aria-label={MOVES.next} aria-disabled={index === last} {...silent} onClick={() => step(1)}>
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M12 3v18M6 15l6 6 6-6" />
                   </svg>

@@ -15,6 +15,7 @@ import { Statements } from './Statements'
 import { PrivacyNote } from './PrivacyNote'
 import { waitingToStart } from './compat'
 import { preloadParser, type StatementFiles } from './useStatementFiles'
+import { cue, sound, SoundToggle } from '../sound'
 import './upload.css'
 
 interface UploadPageProps {
@@ -60,6 +61,18 @@ export function UploadPage({
     if (count > 0) kickLivery(document.querySelector('.drop'))
   }, [count])
 
+  // What the files just added came to, said once when the last of them is read: all read, some, or none.
+  const awaited = useRef(new Set<number>())
+  useEffect(() => {
+    const reading = files.entries.filter((entry) => entry.status === 'queued' || entry.status === 'reading' || entry.status === 'ai-reading')
+    for (const entry of reading) awaited.current.add(entry.id)
+    if (reading.length > 0 || awaited.current.size === 0) return
+    const settled = files.entries.filter((entry) => awaited.current.has(entry.id))
+    awaited.current.clear()
+    const read = settled.filter((entry) => entry.status === 'read').length
+    if (settled.length > 0) cue(read === settled.length ? 'files-read' : read === 0 ? 'files-failed' : 'files-partial')
+  }, [files.entries])
+
   // The wordmark taking another bank's name is a moment: the livery answers from the mark's side.
   const mark = wordmarkFor(banks).lines.join('/')
   const lastMark = useRef(mark)
@@ -94,7 +107,10 @@ export function UploadPage({
       event.preventDefault()
       depth = 0
       setDragging(false)
-      if (event.dataTransfer) add(event.dataTransfer.files)
+      if (event.dataTransfer) {
+        cue('drop')
+        add(event.dataTransfer.files)
+      }
     }
     window.addEventListener('dragenter', onEnter)
     window.addEventListener('dragover', onOver)
@@ -118,7 +134,10 @@ export function UploadPage({
     <main className="page upload">
       <header className="upload-header">
         <Wordmark as="h1" className="upload-wordmark" banks={banks} />
-        <p className="upload-lead">Tu año en plata.</p>
+        <div className="upload-lead-row">
+          <p className="upload-lead">Tu año en plata.</p>
+          <SoundToggle className="icon-button" />
+        </div>
       </header>
 
       <section className="upload-files" aria-labelledby="drop-title">
@@ -186,6 +205,7 @@ export function UploadPage({
           className="button button-primary"
           disabled={!canStart}
           aria-describedby={readingWithAi > 0 ? 'start-wait' : undefined}
+          {...sound('primary')}
           onClick={() => {
             kickLivery()
             onStart()

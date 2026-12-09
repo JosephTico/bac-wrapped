@@ -249,6 +249,17 @@
   scale: var(--scale-large);
 }
 
+/* A row with a switch gives as the upload page's rows with a box do. */
+.share-switch:active {
+  scale: var(--scale-tiny);
+}
+
+/* An action that worked says so in the sheet's ink, not in the muted one. */
+.share-status[data-done] {
+  color: var(--color-fg);
+  font-weight: var(--weight-strong);
+}
+
 @media (prefers-reduced-motion: no-preference) {
   :is(.share-button, .share-icon-button) {
     transition: scale var(--duration-micro) var(--ease-out);

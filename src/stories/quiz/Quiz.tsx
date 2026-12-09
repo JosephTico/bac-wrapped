@@ -4,6 +4,7 @@ import { At, kickLivery, Placard, Story, Teaser, TouchLabel, useStoryTimeline } 
 import { NameBlock } from '../kit'
 import { useVisitState } from '../kit'
 import { oneWay } from '../kit/visit'
+import { cue } from '../../sound'
 import { StorySlotContext, type StoryProps } from '../types'
 import { answerOf, BLOCK, remember, REVEAL, RIGHT, solution, TEASER, WAIT_AT, WRONG } from './copy'
 import './quiz.css'
@@ -62,6 +63,8 @@ function QuizStory({ data, onVerdict }: StoryProps & { onVerdict(): void }) {
     remember(data, index)
     setAnswer(index)
     setCursor(index)
+    // The verdict is heard as it lands, after the answer's own cue. Sound is not motion: reduced motion keeps it, a beat after the press.
+    gsap.delayedCall(story.reducedMotion ? 0.3 : VERDICT_AFTER, cue, [index === correct ? 'right' : 'wrong'])
     if (story.reducedMotion) return onVerdict()
     // A right answer: the livery kicks as the verdict lands.
     if (index === correct) gsap.delayedCall(VERDICT_AFTER, kickLivery, [story.scope.current])

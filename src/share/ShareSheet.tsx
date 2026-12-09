@@ -4,6 +4,7 @@ import type { StoryDefinition } from '../stories/types'
 import { DEFAULT_POSTER_OPTIONS, defaultPosterOptions, type PosterOptions } from './options'
 import { renderPoster } from './poster'
 import { canCopyImages, canShareFiles, copyImage, downloadBlob, posterFileName, shareImage, shareText } from './share'
+import { cue, silent, type Job } from '../sound'
 import './share.css'
 
 interface ShareSheetProps {
@@ -25,7 +26,7 @@ export function ShareSheet({ story, theme, data, onClose }: ShareSheetProps) {
   const [chosen, setChosen] = useState<{ story: StoryDefinition; options: PosterOptions } | null>(null)
   const [shown, setShown] = useState<{ story: StoryDefinition; theme: string } | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
-  const [status, setStatus] = useState<'idle' | 'copied' | 'failed'>('idle')
+  const [status, setStatus] = useState<'idle' | 'shared' | 'saved' | 'copied' | 'failed'>('idle')
   const [shareable] = useState(canShareFiles)
   const [copyable] = useState(canCopyImages)
   const blob = useRef<Promise<Blob> | null>(null)
@@ -71,14 +72,17 @@ export function ShareSheet({ story, theme, data, onClose }: ShareSheetProps) {
     }
   }, [story, theme, data, options])
 
-  async function run(action: (image: Promise<Blob>) => Promise<void>, done: 'idle' | 'copied' = 'idle') {
+  /** Runs one of the sheet's actions and says how it went, to the eye and to the ear at once. `false` from the action: the person called it off. */
+  async function run(action: (image: Promise<Blob>) => Promise<boolean | void>, done: 'shared' | 'saved' | 'copied') {
     if (!blob.current) return
     try {
-      await action(blob.current)
+      if ((await action(blob.current)) === false) return setStatus('idle')
       setStatus(done)
+      cue(done satisfies Job)
     } catch (error) {
       console.error(error)
       setStatus('failed')
+      cue('failed')
     }
   }
 
@@ -94,6 +98,8 @@ export function ShareSheet({ story, theme, data, onClose }: ShareSheetProps) {
       data-theme="ticket"
       aria-label="Compartir"
       onClose={() => {
+        // Its button, Esc, the back gesture or a tap outside: one cue for all of them.
+        cue('sheet-close')
         setChosen(null)
         onClose()
       }}
@@ -112,7 +118,9 @@ export function ShareSheet({ story, theme, data, onClose }: ShareSheetProps) {
                 type="button"
                 className="share-button share-button-primary"
                 autoFocus
-                onClick={() => run(async (image) => shareImage(await image, fileName, shareText(data)))}
+                // The three actions are heard when what they did is known, not when they are pressed.
+                {...silent}
+                onClick={() => run(async (image) => shareImage(await image, fileName, shareText(data)), 'shared')}
               >
                 Compartir
               </button>
@@ -120,12 +128,13 @@ export function ShareSheet({ story, theme, data, onClose }: ShareSheetProps) {
             <button
               type="button"
               className={shareable ? 'share-button' : 'share-button share-button-primary'}
-              onClick={() => run(async (image) => downloadBlob(await image, fileName))}
+              {...silent}
+              onClick={() => run(async (image) => downloadBlob(await image, fileName), 'saved')}
             >
               Descargar
             </button>
             {copyable && (
-              <button type="button" className="share-button" onClick={() => run(copyImage, 'copied')}>
+              <button type="button" className="share-button" {...silent} onClick={() => run(copyImage, 'copied')}>
                 <span className="share-swap" data-shown={status !== 'copied' || undefined}>
                   Copiar imagen
                 </span>
@@ -154,13 +163,14 @@ export function ShareSheet({ story, theme, data, onClose }: ShareSheetProps) {
             </label>
           )}
 
-          <p className="share-status" role="status">
-            {status === 'failed' ? 'No se pudo crear la imagen. Probá de nuevo.' : ''}
+          {/* What the last action came to: seen here as it is heard. */}
+          <p className="share-status" role="status" data-done={status === 'shared' || status === 'saved' || undefined}>
+            {status === 'failed' ? 'No se pudo crear la imagen. Probá de nuevo.' : status === 'shared' ? 'Compartida.' : status === 'saved' ? 'Descargada.' : ''}
           </p>
         </div>
 
         <form method="dialog" className="share-close">
-          <button type="submit" className="share-icon-button" aria-label="Cerrar">
+          <button type="submit" className="share-icon-button" aria-label="Cerrar" {...silent}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M6 6l12 12M18 6L6 18" />
             </svg>

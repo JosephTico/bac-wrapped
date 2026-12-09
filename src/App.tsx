@@ -12,6 +12,7 @@ import { listCardholders } from './parser/cardholders'
 import type { Player as PlayerComponent } from './player/Player'
 import type { StoryId } from './stories/ids'
 import type { PrivacyPage as PrivacyPageComponent } from './privacy/PrivacyPage'
+import { cue, startSound } from './sound'
 import { excludedAmong, setIncluded } from './upload/cardholders'
 import { loadDemoStatements, readDemoLink } from './upload/demo'
 import { hasAiRead, readingProgress, readStatements } from './upload/files'
@@ -75,6 +76,9 @@ export default function App() {
   // One screen change at a time is asked for: a press while one is under way starts nothing.
   const busy = useRef(false)
 
+  // Sound for the whole app: one listener at the root, undone with it.
+  useEffect(() => startSound(), [])
+
   async function play(data: WrappedData, sample: boolean, entry: Entry = {}) {
     const { Player } = await loadPlayer()
     await changeScreen('board', () => setScreen({ name: 'playing', Player, data, sample, ...entry }))
@@ -93,8 +97,11 @@ export default function App() {
         shown.then(() => new Promise((resolve) => setTimeout(resolve, hold))),
         loadPlayer(),
       ])
-      if (!data) return
+      // No movements in those files: the working screen says so, and so does this.
+      if (!data) return cue('wrapped-failed')
       setWrapped(data)
+      // The moment the app is for: the cue lands as the player rolls in.
+      cue('wrapped-ready')
       await play(data, false, entry)
     } catch (error) {
       // The player could not be fetched: the files and the choice are still on the upload page.

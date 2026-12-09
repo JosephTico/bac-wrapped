@@ -105,6 +105,17 @@
   padding-block: var(--space-sm);
 }
 
+/* The two ways back give under the finger as the home page's links do. */
+:is(.policy-home, .policy-back a):active {
+  scale: var(--scale-medium);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.policy-home, .policy-back a) {
+    transition: scale var(--duration-micro) var(--ease-out);
+  }
+}
+
 /* ── The table ─────────────────────────────────────────────────── */
 
 .policy-table {

@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 import { SITE_HOST } from '../../site'
 import { At, FittedBlock, Story, useStoryTimeline } from '../kit'
+import { silent, sound } from '../../sound'
 import type { StoryProps } from '../types'
 import { BUTTONS, categories, FOOT, HEADINGS, merchants, route, stats, titleLines } from './copy'
 import { TICKET } from './layout'
@@ -122,14 +123,15 @@ export function Summary({ data }: StoryProps) {
       </At>
       <At y={84} h={12} x={TICKET.x} to={TICKET.to} className="summary-actions">
         <div className="summary-row">
-          <button type="button" className="summary-button" data-kind="primary" onClick={story.actions.share}>
+          <button type="button" className="summary-button" data-kind="primary" {...sound('sheet-open')} onClick={story.actions.share}>
             {BUTTONS.share}
           </button>
-          <button type="button" className="summary-button" data-kind="quiet" onClick={() => story.actions.goTo('cover')}>
+          {/* The player plays the cue of the turn back to the first story. */}
+          <button type="button" className="summary-button" data-kind="quiet" {...silent} onClick={() => story.actions.goTo('cover')}>
             {BUTTONS.again}
           </button>
         </div>
-        <button type="button" className="summary-link" onClick={story.actions.startOver}>
+        <button type="button" className="summary-link" {...sound('start-over')} onClick={story.actions.startOver}>
           {BUTTONS.startOver}
         </button>
       </At>

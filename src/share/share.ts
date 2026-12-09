@@ -47,18 +47,20 @@ export async function copyImage(image: Promise<Blob>): Promise<void> {
 
 /**
  * Opens the system share sheet with the image, or downloads it where files
- * cannot be shared. Resolves without error when the user dismisses the sheet.
+ * cannot be shared. Resolves `false`, without error, when the user dismisses
+ * the sheet: nothing went out.
  */
-export async function shareImage(blob: Blob, fileName: string, text: string): Promise<void> {
+export async function shareImage(blob: Blob, fileName: string, text: string): Promise<boolean> {
   const file = new File([blob], fileName, { type: blob.type })
   if (typeof navigator.canShare !== 'function' || !navigator.canShare({ files: [file] })) {
     downloadBlob(blob, fileName)
-    return
+    return true
   }
   try {
     await navigator.share({ files: [file], text })
+    return true
   } catch (error) {
-    if (error instanceof DOMException && error.name === 'AbortError') return
+    if (error instanceof DOMException && error.name === 'AbortError') return false
     throw error
   }
 }

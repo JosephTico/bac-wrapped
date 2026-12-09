@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type RefObject }
 import { formatPercent } from '../../format'
 import type { CardStat } from '../../insights/types'
 import { At, FittedBlock, kickLivery, Line, Sticker, Story, Tag, Teaser, TouchLabel, useStoryTimeline, useVisitState } from '../kit'
+import { cue, silent } from '../../sound'
 import type { StoryProps } from '../types'
 import { cards, line, LINE_GAP, placePlan, STACK_TOP, STRIP, TEASER, tilt, TONES, type PlanPlace } from './copy'
 import './cards.css'
@@ -71,7 +72,9 @@ function View({ stats, banks }: { stats: CardStat[]; banks: Parameters<typeof ca
       flight.current.timeScale(HURRY)
       return
     }
-    if (order[0] !== index) setOrder([index, ...order.filter((other) => other !== index)])
+    if (order[0] === index) return
+    cue('choose')
+    setOrder([index, ...order.filter((other) => other !== index)])
   }
 
   /**
@@ -158,7 +161,7 @@ function View({ stats, banks }: { stats: CardStat[]; banks: Parameters<typeof ca
               <div className="cards-move">
               <div className="cards-body" data-tone={TONES[index].board}>
                 {/* One of a set of toggles: the card in front is the pressed one, so focus stays on a card brought forward. */}
-                <button type="button" className="cards-hit" aria-label={card.label} aria-pressed={slot === 0} onClick={() => slot > 0 && bring(index)} />
+                <button type="button" className="cards-hit" aria-label={card.label} aria-pressed={slot === 0} {...silent} onClick={() => slot > 0 && bring(index)} />
                 <div
                   className="cards-face"
                   aria-hidden="true"

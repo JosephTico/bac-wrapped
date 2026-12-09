@@ -1,4 +1,5 @@
 import { SendIcon } from '../app/icons'
+import { cue, silent } from '../sound'
 
 interface PrivacyNoteProps {
   /** Personalisation with AI is on: the person's choice, or forced by a statement read with AI. */
@@ -28,7 +29,16 @@ export function PrivacyNote({ on, onChange, locked }: PrivacyNoteProps) {
           {!locked && (
             <>
               {' '}
-              <button type="button" className="privacy-toggle" onClick={() => onChange(!on)}>
+              <button
+                type="button"
+                className="privacy-toggle"
+                // A switch that says its state in words: the cue for which way it went is played here.
+                {...silent}
+                onClick={() => {
+                  cue('switch', { direction: on ? 'back' : 'forward' })
+                  onChange(!on)
+                }}
+              >
                 {on ? 'No personalizar' : 'Personalizar con IA'}
               </button>
             </>

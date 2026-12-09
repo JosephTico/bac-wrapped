@@ -184,8 +184,9 @@
   outline-offset: 2px;
 }
 
+/* The same give as the player's round buttons. */
 .obs-move:not([aria-disabled='true']):active {
-  scale: 0.94;
+  scale: var(--scale-large);
 }
 
 @media (hover: hover) {

@@ -1,0 +1,10 @@
+/* The icon is drawn in the hand of the app's other icons: 24 units, one 2px stroke, round caps. The button's box and pressed state come from the family it sits with. */
+.sound-toggle svg {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
