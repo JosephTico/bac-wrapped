@@ -1,11 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <clipPath id="board"><rect width="64" height="64" rx="14"/></clipPath>
-  <g clip-path="url(#board)">
+  <clipPath id="b"><rect width="64" height="64" rx="14"/></clipPath>
+  <g clip-path="url(#b)">
     <rect width="64" height="64" fill="#e4002b"/>
-    <g fill="none" stroke-linecap="round">
-      <path d="M-8 60 72 34" stroke="#fef9e2" stroke-width="14"/>
-      <path d="M-8 43 72 17" stroke="#daf537" stroke-width="6"/>
-      <path d="M-8 33 72 7" stroke="#fef9e2" stroke-width="2.5"/>
+    <g fill="none" transform="rotate(-13 32 50)">
+      <path d="M-12 45H80" stroke="#c20a29" stroke-width="8.5" stroke-dasharray="31 2.5" stroke-dashoffset="9"/>
+      <path d="M-12 54.5H80" stroke="#a70c26" stroke-width="4.5" stroke-dasharray="44 2.5" stroke-dashoffset="24"/>
+      <path d="M-12 60.5H80" stroke="#a70c26" stroke-width="1.6" stroke-dasharray="26 2.5" stroke-dashoffset="2"/>
     </g>
+    <path d="M13.34 48.8H28.99L31.87 16.64H31.97L34.87 48.8H50.46L55 9.2H43.92L41.84 41.17H41.73L38.15 9.2H25.69L22.13 41.17H21.99L20 9.2H9Z" fill="#fef9e2"/>
   </g>
 </svg>
