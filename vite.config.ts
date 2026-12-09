@@ -5,14 +5,15 @@ import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 
 const DEMO_DIR = join(import.meta.dirname, 'demo-data')
-const DEMO_KINDS = ['cc', 'bank']
+/** The folders of each set the page can ask for: BAC's cards and accounts, or the other banks. */
+const DEMO_SETS = { bac: ['cc', 'bank'], others: ['bcr', 'promerica', 'davibank', 'davivienda', 'bn'] }
 /** This machine and private-network addresses, IPv4 (also when mapped into IPv6) and IPv6. */
 const LOCAL_NETWORK = /^(?:::ffff:)?(?:127\.|10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)|^::1$|^f[cd][0-9a-f]{2}:|^fe80:/i
 
 /**
  * Dev server only: serves the git-ignored statements in `demo-data/` so the
  * local demo can load a real year without picking 24 files by hand.
- * `GET /__demo/manifest.json` lists them, `GET /__demo/<kind>/<file>` returns one.
+ * `GET /__demo/manifest.json?set=bac|others` lists a set, `GET /__demo/<folder>/<file>` returns one.
  * They are real statements, so only this machine and devices on the same private
  * network (a phone on the Wi-Fi) may read them: do not run the dev server on a
  * network you do not trust.
@@ -28,9 +29,11 @@ function localDemoStatements(): Plugin {
           res.end()
           return
         }
-        const path = decodeURIComponent((req.url ?? '').split('?')[0])
+        const [rawPath, query = ''] = (req.url ?? '').split('?')
+        const path = decodeURIComponent(rawPath)
         if (path === '/manifest.json') {
-          const files = DEMO_KINDS.flatMap((kind) => {
+          const set = new URLSearchParams(query).get('set') === 'others' ? 'others' : 'bac'
+          const files = DEMO_SETS[set].flatMap((kind) => {
             const dir = join(DEMO_DIR, kind)
             if (!existsSync(dir)) return []
             return readdirSync(dir)

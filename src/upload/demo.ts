@@ -7,10 +7,10 @@ import { STORY_IDS, type StoryId } from '../stories/ids'
 
 /**
  * The owner's local statements, served by the `local-demo-statements` Vite
- * plugin from the git-ignored `demo-data/`.
+ * plugin from the git-ignored `demo-data/`: BAC's folders, or the other banks'.
  */
-export async function loadDemoStatements(): Promise<File[]> {
-  const response = await fetch('/__demo/manifest.json')
+export async function loadDemoStatements(set: 'bac' | 'others'): Promise<File[]> {
+  const response = await fetch(`/__demo/manifest.json?set=${set}`)
   if (!response.ok) throw new Error(`Demo manifest: HTTP ${response.status}`)
   const { files } = (await response.json()) as { files: string[] }
   return Promise.all(

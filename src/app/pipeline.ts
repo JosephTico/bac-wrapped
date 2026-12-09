@@ -2,7 +2,7 @@
  * The statement-to-Wrapped pipeline. Loaded with a dynamic `import()` so
  * pdf.js and the insights engine stay out of the first paint.
  *
- * It runs in two halves: `parseStatement` for each file as it is added, and
+ * It runs in two halves: `parseStatementFile` for each file as it is added, and
  * `buildFromStatements` once the user starts.
  */
 
@@ -14,7 +14,7 @@ import type { MerchantInfo, WrappedData } from '../insights/types'
 import { excludeCardholders, mergeStatements } from '../parser'
 import type { PipelineEvent } from './pipeline-state'
 
-export { parseStatement } from '../parser'
+export { parseStatementFile } from '../parser'
 
 export interface PipelineOptions {
   /** Send merchant names and an anonymous digest to the AI layer. */

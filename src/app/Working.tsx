@@ -1,7 +1,10 @@
 import type { CSSProperties } from 'react'
+import type { BankId } from '../domain/types'
+import { markRows } from './bank-mark'
 import { Fitted } from './Fitted'
 import { CheckIcon } from './icons'
 import { pipelineStops, type PipelineState } from './pipeline-state'
+import { Wordmark } from './Wordmark'
 import './working.css'
 
 /** A screen change moves no focus by itself: land it on the new screen's heading. */
@@ -17,10 +20,12 @@ interface WorkingProps {
   state: PipelineState
   /** Files read so far out of those that can be read. */
   reading: { done: number; total: number }
+  /** The banks of the statements being read, BAC first. */
+  banks: readonly BankId[]
   onBack(): void
 }
 
-export function Working({ state, reading, onBack }: WorkingProps) {
+export function Working({ state, reading, banks, onBack }: WorkingProps) {
   if (state.step === 'failed') {
     return (
       <main className="page working">
@@ -39,8 +44,12 @@ export function Working({ state, reading, onBack }: WorkingProps) {
   const counts = { reading, merchants: state.merchants, narrating: null }
 
   return (
-    <main className="page working">
-      <Fitted as="p" className="working-wordmark" lines={['BAC', 'WRAPPED']} />
+    <main
+      className="page working"
+      data-banked={markRows(banks) > 0 || undefined}
+      style={{ '--mark-rows': markRows(banks) } as CSSProperties}
+    >
+      <Wordmark as="p" className="working-wordmark" banks={banks} />
       <h1 ref={focusOnArrival} className="visually-hidden" tabIndex={-1}>
         Armando tu Wrapped
       </h1>

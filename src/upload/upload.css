@@ -18,6 +18,16 @@
   font-size-adjust: cap-height 0.675;
 }
 
+/*
+ * With other banks in it the mark is set smaller: the block is at least 5.2em
+ * wide, as on a phone, and its lines together stay within about a third of the
+ * screen. Its tracking opens up, since names are set narrower than `WRAPPED`.
+ */
+.upload-wordmark.wordmark-banked {
+  font-size: min(var(--text-mega), 6.5rem, calc(33svh / (var(--mark-rows) * 0.95)));
+  letter-spacing: 0;
+}
+
 /* Each line's box is its capitals, so the gap between lines is the same above and below. */
 @supports (text-box: trim-both cap alphabetic) {
   .upload-wordmark .fitted {
@@ -152,6 +162,13 @@
   margin: 0;
 }
 
+/* The banks that work: a list that grows, kept apart from the sentence and a size down. */
+.drop-banks {
+  margin: 0;
+  font-size: var(--text-sm);
+  text-wrap: pretty;
+}
+
 .drop-pick {
   margin-block-start: var(--space-xs);
 }
@@ -268,6 +285,34 @@
 /* On cream the danger red can speak; the icon says it without the colour. */
 .file[data-status='error'] .file-read {
   color: var(--color-danger);
+}
+
+/* What follows a file's row: a caution about its statement, or the statements a consolidated file holds. */
+.file-note,
+.file-parts {
+  margin: 0;
+  padding: 0 0 var(--space-xs);
+  font-size: var(--text-sm);
+  list-style: none;
+}
+
+.file-parts {
+  display: grid;
+  gap: var(--space-2xs);
+  margin-block-end: var(--space-xs);
+  padding-block-end: 0;
+  padding-inline-start: var(--space-sm);
+  border-inline-start: var(--stroke-rule) solid var(--placard-line);
+}
+
+.file-part {
+  font-weight: var(--weight-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.file-parts .file-note {
+  display: block;
+  padding: 0;
 }
 
 .file-remove {

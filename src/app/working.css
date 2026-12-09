@@ -3,11 +3,36 @@
 .working {
   /* Two thirds of the upload page's wordmark, in the same place. */
   --mark-size: calc(var(--text-mega) * 0.66);
+  --mark-lines: 2;
 
   justify-content: center;
   /* The route is centred in what the mark and the livery leave free. */
-  padding-block-start: calc(var(--space-2xl) + env(safe-area-inset-top, 0px) + 2 * var(--mark-size) + var(--space-lg));
+  padding-block-start: calc(
+    var(--space-2xl) + env(safe-area-inset-top, 0px) + var(--mark-lines) * var(--mark-size) + var(--space-lg)
+  );
   padding-block-end: 30svh;
+}
+
+/* With other banks in it the mark is set smaller: more fits on a line, and the block stays near a fifth of the screen. */
+.working[data-banked] {
+  --mark-size: min(calc(var(--text-mega) * 0.66), 4.3rem, calc(22svh / (var(--mark-rows) * 0.95)));
+}
+
+.working-wordmark.wordmark-banked {
+  letter-spacing: 0;
+}
+
+/* With other banks in it the mark takes more lines (the ruler is the block's first span, so line n is span n + 1). */
+.working:has(.working-wordmark .fitted-line:nth-of-type(4)) {
+  --mark-lines: 3;
+}
+
+.working:has(.working-wordmark .fitted-line:nth-of-type(5)) {
+  --mark-lines: 4;
+}
+
+.working:has(.working-wordmark .fitted-line:nth-of-type(6)) {
+  --mark-lines: 5;
 }
 
 .working-wordmark {

@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { Fitted } from '../app/Fitted'
 import { LockIcon } from '../app/icons'
 import { kickLivery } from '../app/kick'
 import { RouteLink } from '../app/RouteLink'
-import type { Cardholder } from '../domain/types'
+import { Wordmark } from '../app/Wordmark'
+import { wordmarkFor } from '../app/bank-mark'
+import type { BankId, Cardholder } from '../domain/types'
+// The registry, not the parser's index: that one brings pdf.js into the first paint.
+import { SUPPORTED_BANKS } from '../parser/registry'
+import { supportedLine } from './banks'
 import { cardholderDetail } from './cardholders'
 import { Choice } from './Choice'
 import { loadDemoStatements } from './demo'
@@ -14,6 +18,8 @@ import './upload.css'
 
 interface UploadPageProps {
   files: StatementFiles
+  /** The banks of the statements read so far, BAC first. */
+  banks: readonly BankId[]
   /** Everyone named on a card in the statements read so far. */
   cardholders: readonly Cardholder[]
   /** Keys of the cardholders whose purchases stay out. */
@@ -30,6 +36,7 @@ interface UploadPageProps {
 
 export function UploadPage({
   files,
+  banks,
   cardholders,
   excludedCardholders,
   ai,
@@ -48,6 +55,15 @@ export function UploadPage({
   useEffect(() => {
     if (count > 0) kickLivery(document.querySelector('.drop'))
   }, [count])
+
+  // The wordmark taking another bank's name is a moment: the livery answers from the mark's side.
+  const mark = wordmarkFor(banks).lines.join('/')
+  const lastMark = useRef(mark)
+  useEffect(() => {
+    if (lastMark.current === mark) return
+    lastMark.current = mark
+    kickLivery(document.querySelector('.upload-wordmark'))
+  }, [mark])
 
   // The whole window takes the drop: a PDF let go outside the area would otherwise replace the page.
   useEffect(() => {
@@ -95,7 +111,7 @@ export function UploadPage({
   return (
     <main className="page upload">
       <header className="upload-header">
-        <Fitted as="h1" className="upload-wordmark" lines={['BAC', 'WRAPPED']} />
+        <Wordmark as="h1" className="upload-wordmark" banks={banks} />
         <p className="upload-lead">Tu año en plata.</p>
       </header>
 
@@ -104,7 +120,8 @@ export function UploadPage({
           <h2 id="drop-title" className="drop-title">
             {dragging ? 'Soltalos' : 'Soltá tus estados de cuenta'}
           </h2>
-          <p className="drop-line">Los PDF que el BAC te manda por correo cada mes: tarjetas, cuentas o los dos.</p>
+          <p className="drop-line">Los PDF que tu banco te manda por correo cada mes: tarjetas, cuentas o los dos.</p>
+          <p className="drop-banks">{supportedLine(SUPPORTED_BANKS)}</p>
           <button
             type="button"
             className="button button-quiet drop-pick"
@@ -168,20 +185,30 @@ export function UploadPage({
           Ver un ejemplo
         </button>
         {import.meta.env.DEV && (
-          <button
-            type="button"
-            className="button button-text"
-            onClick={() => void loadDemoStatements().then(add, (error: unknown) => console.error(error))}
-          >
-            Cargar estados locales (dev)
-          </button>
+          <>
+            <button
+              type="button"
+              className="button button-text"
+              onClick={() => void loadDemoStatements('bac').then(add, (error: unknown) => console.error(error))}
+            >
+              Cargar estados locales (dev)
+            </button>
+            <button
+              type="button"
+              className="button button-text"
+              onClick={() => void loadDemoStatements('others').then(add, (error: unknown) => console.error(error))}
+            >
+              Cargar otros bancos (dev)
+            </button>
+          </>
         )}
       </div>
 
       <footer className="upload-footer">
         <p>
-          <strong>Proyecto independiente.</strong> BAC Wrapped es un proyecto personal: no está afiliado a BAC Credomatic ni tiene su
-          patrocinio o aval. Las marcas de BAC pertenecen a su dueño.
+          <strong>Proyecto independiente.</strong> BAC Wrapped es un proyecto personal: no está afiliado a BAC Credomatic ni a los demás
+          bancos cuyos estados de cuenta lee, y no tiene su patrocinio o aval. Los nombres y las marcas de los bancos pertenecen a sus
+          dueños.
         </p>
         <p>
           <strong>No se almacena absolutamente nada de tus PDF ni de tus datos bancarios.</strong> Los PDF se leen en este dispositivo y

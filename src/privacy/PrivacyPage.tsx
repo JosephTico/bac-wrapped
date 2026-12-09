@@ -84,7 +84,8 @@ export function PrivacyPage({ arrived }: PrivacyPageProps) {
           <h2 id="policy-who">Quién es responsable de tus datos</h2>
           <p>
             Joseph Vargas, una persona física en Costa Rica, es el responsable de BAC Wrapped. BAC Wrapped es un proyecto personal y sin
-            fines comerciales, y no está afiliado a BAC Credomatic. BAC Credomatic no recibe ningún dato de BAC Wrapped. Para hacer una
+            fines comerciales, y no está afiliado a BAC Credomatic ni a los demás bancos cuyos estados de cuenta lee. Los nombres y las
+            marcas de los bancos pertenecen a sus dueños. Ningún banco recibe datos de BAC Wrapped. Para hacer una
             consulta sobre tus datos o sobre la política de privacidad, escribile a Joseph en su perfil de GitHub,{' '}
             <a href={CONTACT.href}>{CONTACT.label}</a>.
           </p>

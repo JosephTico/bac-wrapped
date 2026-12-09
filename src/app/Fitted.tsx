@@ -10,6 +10,15 @@ interface FittedProps {
   /** One entry per fitted line. */
   lines: readonly string[]
   className?: string
+  style?: CSSProperties
+  /** What assistive technology reads in place of the lines, when the lines are a picture of it. */
+  label?: string
+  /** Marks a piece of a line (pieces are split at spaces, breaking or not) for styling: crossed out, or newly arrived. */
+  mark?: (word: string) => 'struck' | 'new' | undefined
+  /** A legibility floor: the narrowest `font-stretch` a line is set at, in percent. */
+  minStretch?: number
+  /** Lets a line too short for the block at the widest stretch grow to span it, up to this many times its size. */
+  fill?: number
 }
 
 /**
@@ -18,7 +27,7 @@ interface FittedProps {
  * (`fitBlock`); this is its phrasing-content shell, so it can be a heading,
  * sized by the font size of the element it is.
  */
-export function Fitted({ as: Tag, lines, className }: FittedProps) {
+export function Fitted({ as: Tag, lines, className, style, label, mark, minStretch, fill }: FittedProps) {
   const key = lines.join('\n')
   const block = useRef<HTMLSpanElement>(null)
   const ruler = useRef<HTMLSpanElement>(null)
@@ -32,7 +41,18 @@ export function Fitted({ as: Tag, lines, className }: FittedProps) {
     const fit = () => {
       const target = element.clientWidth
       if (target === 0) return
-      const next = fitBlock(measure(rows), target, STOPS)
+      // With a floor, a line that would be set narrower wraps instead, and a single word too long for it is set smaller.
+      const stops = minStretch === undefined ? STOPS : [minStretch, ...STOPS.filter((stop) => stop > minStretch)]
+      const measured = measure(rows, stops)
+      const next = fitBlock(measured, target, stops)
+      if (fill) {
+        // A line still short of the block at the widest stretch is set larger until it spans it.
+        for (const line of next) {
+          if (line.fit !== 'short') continue
+          const width = widthAtWidest(measured[line.source], line.text)
+          if (width > 0) line.scale = Math.min(target / width, fill)
+        }
+      }
       const signature = JSON.stringify(next)
       if (signature === last) return
       last = signature
@@ -53,14 +73,15 @@ export function Fitted({ as: Tag, lines, className }: FittedProps) {
       mounted = false
       observer.disconnect()
     }
-  }, [key])
+  }, [key, minStretch, fill])
 
   const shown: FittedLine[] =
     fitted?.key === key ? fitted.lines : lines.map((text, source) => ({ text, stretch: 100, fit: 'fitted', scale: 1, source }))
 
   return (
-    <Tag className={className}>
-      <span ref={block} className="fitted">
+    <Tag className={className} style={style}>
+      {label && <span className="visually-hidden">{label}</span>}
+      <span ref={block} className="fitted" aria-hidden={label ? true : undefined}>
         <span ref={ruler} className="fitted-ruler" aria-hidden="true">
           {lines.map((line, index) => (
             <span key={index}>
@@ -80,7 +101,19 @@ export function Fitted({ as: Tag, lines, className }: FittedProps) {
               data-fit={line.fit}
               style={{ '--fit': `${line.stretch}%`, '--fit-scale': line.scale } as CSSProperties}
             >
-              {line.text}
+              {mark
+                ? // Pieces and what separates them: a no-break space glues two pieces into one word for the fitter, not for the eye.
+                  line.text.split(/([ \u00a0])/).map((piece, p) =>
+                    p % 2 === 1 ? (
+                      piece
+                    ) : (
+                      // Keyed by the piece, so one that stays in place does not land again.
+                      <span key={`${p} ${piece}`} className="fitted-word" data-word={mark(piece)}>
+                        {piece}
+                      </span>
+                    ),
+                  )
+                : line.text}
             </span>
           </Fragment>
         ))}
@@ -90,7 +123,7 @@ export function Fitted({ as: Tag, lines, className }: FittedProps) {
 }
 
 /** Reads every ruler row (the line, a space, each word) at every stop: one write and one batch of reads per stop. */
-function measure(ruler: HTMLElement): MeasuredLine[] {
+function measure(ruler: HTMLElement, stops: readonly number[]): MeasuredLine[] {
   const rows = Array.from(ruler.children) as HTMLElement[]
   const lines = rows.map((row) => ({
     text: row.firstElementChild?.textContent ?? '',
@@ -100,7 +133,7 @@ function measure(ruler: HTMLElement): MeasuredLine[] {
       .slice(2)
       .map((word) => ({ text: word.textContent ?? '', widths: [] as number[] })),
   }))
-  for (const stop of STOPS) {
+  for (const stop of stops) {
     ruler.style.fontStretch = `${stop}%`
     rows.forEach((row, index) => {
       const [full, space, ...words] = Array.from(row.children, (cell) => cell.getBoundingClientRect().width)
@@ -111,4 +144,17 @@ function measure(ruler: HTMLElement): MeasuredLine[] {
   }
   ruler.style.removeProperty('font-stretch')
   return lines
+}
+
+/** The width of a fitted line (some of a source line's words) at the last stop measured, the widest stretch. */
+function widthAtWidest(source: MeasuredLine, text: string): number {
+  const words = text.split(' ')
+  const pool = [...source.words]
+  let width = (words.length - 1) * (source.space.at(-1) ?? 0)
+  for (const word of words) {
+    const index = pool.findIndex((candidate) => candidate.text === word)
+    if (index === -1) return 0
+    width += pool.splice(index, 1)[0].widths.at(-1) ?? 0
+  }
+  return width
 }

@@ -6,7 +6,7 @@ export const ROUTES: Record<Route, { path: string; title: string; description: s
     path: '/',
     title: 'BAC Wrapped',
     // The same words as `index.html`, which is what a crawler reads.
-    description: 'Tu año en plata, contado con tus estados de cuenta del BAC. No oficial.',
+    description: 'Tu año en plata, contado con tus estados de cuenta. No oficial.',
   },
   privacy: {
     path: '/privacidad',

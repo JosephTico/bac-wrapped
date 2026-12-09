@@ -163,6 +163,98 @@
 }
 
 /*
+ * Marked words (the wordmark's bank names). A crossed-out word steps back and
+ * is crossed out by hand; a new one lands after the second stroke.
+ */
+.fitted-word {
+  display: inline-block;
+}
+
+.fitted-word[data-word='struck'] {
+  color: color-mix(in oklch, var(--color-fg) 50%, transparent);
+}
+
+/*
+ * The X: two strokes in the page's ink, each an empty box the size of the
+ * word's capitals, standing on its baseline and laid over it (the box before
+ * the word is pulled forward, the one after it pulled back), so neither adds
+ * to the line's width. Only percentages and the font's cap height size them,
+ * which every engine resolves the same way. Scaled about their centre they
+ * run a little past the word on every side, short of the next one.
+ */
+.fitted-word[data-word='struck']::before,
+.fitted-word[data-word='struck']::after {
+  content: '';
+  display: inline-block;
+  inline-size: 100%;
+  /* Anybody's capitals are 0.675em tall, for engines without the `cap` unit. */
+  block-size: 0.675em;
+  block-size: 1cap;
+  background: var(--vinyl-ink);
+  scale: 1.14 1.4;
+}
+
+/* First stroke, down to the right: the pen goes over it twice. */
+.fitted-word[data-word='struck']::before {
+  margin-inline-end: -100%;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 100' preserveAspectRatio='none'%3E%3Cpath d='M6 8 C90 30 212 68 294 92 M18 6 C104 36 200 62 284 96' fill='none' stroke='black' stroke-width='9' stroke-linecap='round'/%3E%3C/svg%3E")
+    center / 100% 100% no-repeat;
+}
+
+/* Second stroke, back down to the left. */
+.fitted-word[data-word='struck']::after {
+  margin-inline-start: -100%;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 100' preserveAspectRatio='none'%3E%3Cpath d='M294 10 C212 36 92 64 8 90' fill='none' stroke='black' stroke-width='9' stroke-linecap='round'/%3E%3C/svg%3E")
+    center / 100% 100% no-repeat;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fitted-word[data-word='struck'] {
+    transition: color var(--duration-fast) var(--ease-out);
+  }
+
+  /* One stroke, then the other, as a hand crosses a word out; the name lands as the second ends. */
+  .fitted-word[data-word='struck']::before {
+    animation: strike-right var(--duration-quick) var(--ease-out) backwards;
+  }
+
+  .fitted-word[data-word='struck']::after {
+    animation: strike-left var(--duration-quick) var(--ease-out) calc(var(--duration-quick) * 0.7) backwards;
+  }
+
+  .fitted-word[data-word='new'] {
+    animation: word-land var(--duration-slow) var(--ease-bounce) var(--duration-fast) backwards;
+  }
+}
+
+@keyframes strike-right {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes strike-left {
+  from {
+    clip-path: inset(0 0 0 100%);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes word-land {
+  from {
+    opacity: 0;
+    transform: translateY(0.3em);
+  }
+}
+
+/*
  * The ruler holds each line, a space and each word, measured at five stretches.
  * A clipped box of no size, so rows wider than the page add no scroll range.
  */

@@ -3,7 +3,7 @@
  * added; this module is the list's state and what the page says about it.
  */
 
-import type { ParsedStatement } from '../domain/types'
+import { BANK_NAMES, type ParsedStatement } from '../domain/types'
 import { formatMonthName } from '../format'
 
 export type FileError = 'unrecognized' | 'password' | 'unreadable' | 'duplicate'
@@ -14,21 +14,24 @@ export interface FileEntry {
   /** Position in the batch it was added with, for the entrance stagger. */
   order: number
   status: 'queued' | 'reading' | 'read' | 'error'
-  /** Set once parsed. A duplicate keeps it so it can take over when the original is removed. */
-  statement?: ParsedStatement
+  /**
+   * Set once parsed: the statements this file adds, usually one (a consolidated PDF holds several).
+   * A file that adds none is a duplicate, and keeps all of its own so it can take over when the original is removed.
+   */
+  statements?: ParsedStatement[]
   error?: FileError
 }
 
 export type FilesEvent =
   | { type: 'add'; files: { id: number; name: string }[] }
   | { type: 'reading'; id: number }
-  | { type: 'read'; id: number; statement: ParsedStatement }
+  | { type: 'read'; id: number; statements: ParsedStatement[] }
   | { type: 'failed'; id: number; error: Exclude<FileError, 'duplicate'> }
   | { type: 'remove'; id: number }
   | { type: 'clear' }
 
 export const FILE_ERROR_MESSAGES: Record<FileError, string> = {
-  unrecognized: 'No es un estado de cuenta del BAC.',
+  unrecognized: 'No es un estado de cuenta que podamos leer.',
   password: 'Tiene contraseña.',
   unreadable: 'No se pudo leer.',
   duplicate: 'Ya lo agregaste.',
@@ -46,27 +49,27 @@ export function filesReducer(entries: FileEntry[], event: FilesEvent): FileEntry
     case 'reading':
       return patch(entries, event.id, { status: 'reading' })
     case 'read': {
-      const key = statementKey(event.statement)
-      const taken = entries.some((entry) => entry.status === 'read' && statementKey(entry.statement!) === key)
-      return patch(entries, event.id, {
-        status: taken ? 'error' : 'read',
-        error: taken ? 'duplicate' : undefined,
-        statement: event.statement,
-      })
+      if (event.statements.length === 0) return patch(entries, event.id, { status: 'error', error: 'unrecognized' })
+      const fresh = unseen(event.statements, readKeys(entries))
+      return patch(
+        entries,
+        event.id,
+        fresh.length > 0
+          ? { status: 'read', error: undefined, statements: fresh }
+          : { status: 'error', error: 'duplicate', statements: event.statements },
+      )
     }
     case 'failed':
       return patch(entries, event.id, { status: 'error', error: event.error })
     case 'remove': {
       const kept = entries.filter((entry) => entry.id !== event.id)
       if (kept.length === entries.length) return entries
-      // A duplicate of the removed statement becomes the statement.
-      const read = new Set(kept.filter((entry) => entry.status === 'read').map((entry) => statementKey(entry.statement!)))
+      // A duplicate of a removed statement becomes the statement.
+      const read = readKeys(kept)
       return kept.map((entry) => {
-        if (entry.error !== 'duplicate' || !entry.statement) return entry
-        const key = statementKey(entry.statement)
-        if (read.has(key)) return entry
-        read.add(key)
-        return { ...entry, status: 'read', error: undefined }
+        if (entry.error !== 'duplicate' || !entry.statements) return entry
+        const fresh = unseen(entry.statements, read)
+        return fresh.length > 0 ? { ...entry, status: 'read', error: undefined, statements: fresh } : entry
       })
     }
     case 'clear':
@@ -79,9 +82,29 @@ function patch(entries: FileEntry[], id: number, change: Partial<FileEntry>): Fi
   return index === -1 ? entries : entries.with(index, { ...entries[index], ...change })
 }
 
-export function readStatements(entries: readonly FileEntry[]): ParsedStatement[] {
-  return entries.flatMap((entry) => (entry.status === 'read' ? [entry.statement!] : []))
+const readKeys = (entries: readonly FileEntry[]) =>
+  new Set(entries.flatMap((entry) => (entry.status === 'read' ? entry.statements!.map(statementKey) : [])))
+
+/** The statements whose key is not in `seen` yet; their keys are added to it. */
+function unseen(statements: readonly ParsedStatement[], seen: Set<string>): ParsedStatement[] {
+  return statements.filter((statement) => {
+    const key = statementKey(statement)
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
 }
+
+export function readStatements(entries: readonly FileEntry[]): ParsedStatement[] {
+  return entries.flatMap((entry) => (entry.status === 'read' ? entry.statements! : []))
+}
+
+/** A printed total differs from what was read (the parser's `failedControls` rule): the statement is kept, with a caution. */
+export function mayMissMovements(statement: Pick<ParsedStatement, 'controls'>): boolean {
+  return statement.controls.some((control) => control.expected !== control.actual)
+}
+
+export const MISSING_MOVEMENTS_NOTE = 'Puede que falten movimientos.'
 
 export function isSettled(entries: readonly FileEntry[]): boolean {
   return entries.every((entry) => entry.status === 'read' || entry.status === 'error')
@@ -99,10 +122,10 @@ export function readingProgress(entries: readonly FileEntry[]): { done: number; 
   return { done, total }
 }
 
-/** `Tarjetas · marzo 2026`. A statement belongs to the month of its cut date. */
-export function readAsLabel(statement: Pick<ParsedStatement, 'kind' | 'statementDate'>): string {
+/** `BAC · Tarjetas · marzo 2026`. A statement belongs to the month of its cut date. */
+export function readAsLabel(statement: Pick<ParsedStatement, 'bank' | 'kind' | 'statementDate'>): string {
   const product = statement.kind === 'credit-card' ? 'Tarjetas' : 'Cuentas'
-  return `${product} · ${formatMonthName(statement.statementDate)} ${statement.statementDate.slice(0, 4)}`
+  return `${BANK_NAMES[statement.bank]} · ${product} · ${formatMonthName(statement.statementDate)} ${statement.statementDate.slice(0, 4)}`
 }
 
 const monthIndex = (month: string) => Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7)) - 1

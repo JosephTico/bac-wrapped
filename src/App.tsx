@@ -4,6 +4,7 @@ import type { PipelineOptions } from './app/pipeline'
 import { describePage, isPlayerEntry, pushPlayerEntry, readRoute, ROUTE_EVENT } from './app/route'
 import { changeScreen } from './app/transition'
 import { usePipeline } from './app/usePipeline'
+import { listBanks, readForcedBanks } from './app/bank-mark'
 import { Working } from './app/Working'
 import type { WrappedData } from './insights/types'
 // The pure module, not the parser's index: that one brings pdf.js into the first paint.
@@ -62,6 +63,10 @@ export default function App() {
   const [excludedKeys, setExcludedKeys] = useState<readonly string[]>([])
   const excluded = excludedAmong(excludedKeys, cardholders)
   if (excluded !== excludedKeys) setExcludedKeys(excluded)
+
+  // The wordmark follows the banks of the statements read so far.
+  const [forcedBanks] = useState(() => (import.meta.env.DEV ? readForcedBanks(location.search) : null))
+  const banks = useMemo(() => forcedBanks ?? listBanks(readStatements(files.entries)), [forcedBanks, files.entries])
 
   // One screen change at a time is asked for: a press while one is under way starts nothing.
   const busy = useRef(false)
@@ -129,7 +134,7 @@ export default function App() {
       if (link.demo === 'sample') void playSample(link)
       else if (link.demo === 'empty') void start({ ai: false, excludedCardholders: [] })
       else {
-        void loadDemoStatements().then((statements) => {
+        void loadDemoStatements('bac').then((statements) => {
           files.add(statements)
           return start({ ai: link.ai, excludedCardholders: [] }, link)
         })
@@ -207,6 +212,7 @@ export default function App() {
       {screen.name === 'upload' ? (
         <UploadPage
           files={files}
+          banks={banks}
           cardholders={cardholders}
           excludedCardholders={excluded}
           ai={ai}
@@ -217,7 +223,7 @@ export default function App() {
           onReopen={wrapped ? () => void open(() => play(wrapped, false)) : undefined}
         />
       ) : screen.name === 'working' ? (
-        <Working state={pipeline.state} reading={readingProgress(files.entries)} onBack={showUpload} />
+        <Working state={pipeline.state} reading={readingProgress(files.entries)} banks={banks} onBack={showUpload} />
       ) : screen.name === 'privacy' ? (
         <screen.Page arrived={screen.arrived} />
       ) : null}

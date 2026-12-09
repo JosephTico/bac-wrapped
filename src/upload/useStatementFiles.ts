@@ -81,9 +81,9 @@ class StatementQueue {
       this.apply({ type: 'reading', id })
       // Code-split on purpose: pdf.js must not load with the upload page.
       import('../app/pipeline')
-        .then(({ parseStatement }) => parseStatement(file))
+        .then(({ parseStatementFile }) => parseStatementFile(file))
         .then(
-          (statement) => this.apply({ type: 'read', id, statement }),
+          (statements) => this.apply({ type: 'read', id, statements }),
           (error: unknown) => this.apply({ type: 'failed', id, error: failureOf(error) }),
         )
         .finally(() => {
