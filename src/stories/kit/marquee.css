@@ -1,8 +1,9 @@
 /*
  * One line of text that may be longer than its box. At rest it is cut with
  * an ellipsis, as any cut text. While its group's clock runs it (`data-run`,
- * set by `useMarqueeClock`) the cut edge fades instead and the text travels
- * under it; the box itself never moves or changes size.
+ * set on the line by `useMarqueeClock`, and on nothing above it) the cut
+ * edge fades instead, and the text travels under it with a copy of itself
+ * following; the box itself never moves or changes size.
  */
 
 .kit-marquee {
@@ -31,22 +32,32 @@
     linear-gradient(to right, transparent, black) 100% 0 / var(--kit-marquee-end, 0px) 100% no-repeat no-clip;
 }
 
-/* At its start, and on the way: text remains past the end edge. */
-.kit-marquee[data-run='start'] {
+/* At its start: text remains past the end edge only. */
+.kit-marquee[data-run='rest'] {
   --kit-marquee-end: var(--kit-marquee-fade);
 }
 
-/* On the way, the start of the text has gone under the start edge too. */
-[data-marquee-phase='go'] .kit-marquee[data-run='start'] {
+/* On the way: text leaves under the start edge and arrives under the end edge. */
+.kit-marquee[data-run='go'] {
   --kit-marquee-start: var(--kit-marquee-fade);
-}
-
-/* Arrived: its end is in view, and what remains is before the start edge. */
-.kit-marquee[data-run='end'] {
-  --kit-marquee-start: var(--kit-marquee-fade);
+  --kit-marquee-end: var(--kit-marquee-fade);
 }
 
 /* The text becomes a box only while it runs: an ellipsis cannot cut into a box, and an inline cannot be moved. */
-.kit-marquee[data-run] > .kit-marquee-text {
+.kit-marquee[data-run] > .kit-marquee-text,
+.kit-marquee-copy {
   display: inline-block;
+}
+
+/*
+ * The copy that follows the text, one gap behind (the clock sets the gap from
+ * `MARQUEE.gap`). Its text is drawn, not in the document: it is not found,
+ * not selected, and with `aria-hidden` on it, not read.
+ */
+.kit-marquee-copy {
+  user-select: none;
+}
+
+.kit-marquee-copy::before {
+  content: attr(data-text);
 }

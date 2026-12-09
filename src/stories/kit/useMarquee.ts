@@ -1,11 +1,13 @@
 import { useContext, useEffect, useRef, useState, type RefObject } from 'react'
 import { StorySlotContext } from '../types'
-import { marqueeSequence, overflowOf, type MarqueeMode, type MarqueeStep } from './marquee-rules'
+import { distanceOf, MARQUEE, marqueeSequence, type MarqueeMode, type MarqueeStep } from './marquee-rules'
 
 /** The attribute of the element whose clock runs the marquee lines inside it. */
 export const MARQUEE_GROUP = 'data-marquee-group'
 /** What a story's timeline tells its root when it has settled: the entrance is over. */
 export const SETTLED = 'kit:settled'
+
+const COPY = 'kit-marquee-copy'
 
 interface Clock {
   root: HTMLElement
@@ -14,24 +16,46 @@ interface Clock {
   destroy(): void
 }
 
-/** An animation as a step of the sequence. One that has ended is left as it is: playing it again would start it over. */
-function step(animation: Animation): MarqueeStep {
+/** Animations as a step of the sequence. One that has ended is left as it is: playing it again would start it over. */
+function step(animations: readonly Animation[]): MarqueeStep {
   return {
-    pause: () => void (animation.playState === 'running' && animation.pause()),
-    play: () => void (animation.playState === 'paused' && animation.play()),
-    cancel: () => animation.cancel(),
+    pause: () => animations.forEach((animation) => animation.playState === 'running' && animation.pause()),
+    play: () => animations.forEach((animation) => animation.playState === 'paused' && animation.play()),
+    cancel: () => animations.forEach((animation) => animation.cancel()),
   }
 }
 
-const NO_STEP: MarqueeStep = { pause() {}, play() {}, cancel() {} }
+/**
+ * The copy that follows a running line's text: decoration. It is an empty
+ * element whose text is drawn by its `::before`, so the name is in the
+ * document once (find-in-page and copying get it once), and it is hidden from
+ * assistive technology. It exists only while its line runs.
+ */
+function copyOf(line: HTMLElement, text: Element): void {
+  let copy = line.lastElementChild
+  if (!copy?.classList.contains(COPY)) {
+    copy = document.createElement('span')
+    copy.className = COPY
+    copy.setAttribute('aria-hidden', 'true')
+    ;(copy as HTMLElement).style.marginInlineStart = `${MARQUEE.gap}em`
+    line.append(copy)
+  }
+  const name = text.textContent ?? ''
+  if (copy.getAttribute('data-text') !== name) copy.setAttribute('data-text', name)
+}
 
 /**
  * One clock for the marquee lines of `root` that are not inside a group of
  * their own: the page side of `marqueeSequence`. Per pass it reads the lines
- * in view once, then moves each with one compositor animation of
- * `translate`; nothing is measured or laid out while they travel, and there
- * is no timer per line: a rest is an animation without an effect on the
- * group, so a pause holds it with the lines and a hidden tab stops it.
+ * in view once, then moves each line's text and copy with compositor
+ * animations of `translate`; nothing is measured or laid out while they
+ * travel, and there is no timer per line.
+ *
+ * A run touches the line and nothing above it: the line gains `data-run`
+ * (`rest` or `go`) and its copy, its text and copy gain an animation. The
+ * row, the list and the group get no attribute, class, style or animation
+ * (a rest is an animation without a target), so the layers above a list
+ * being scrolled do not change when a run starts, lands or pauses.
  */
 function createClock(root: HTMLElement): Clock {
   const visible = new Set<HTMLElement>()
@@ -43,33 +67,44 @@ function createClock(root: HTMLElement): Clock {
       scan()
       const found = []
       for (const line of visible) {
-        if (!line.isConnected) {
+        const text = line.firstElementChild
+        if (!line.isConnected || !text) {
           visible.delete(line)
           continue
         }
-        const overflow = overflowOf(line.scrollWidth, line.clientWidth)
-        found.push({ line, overflow, fontSize: overflow > 0 ? parseFloat(getComputedStyle(line).fontSize) : 0 })
+        const textWidth = text.getBoundingClientRect().width
+        const boxWidth = line.clientWidth
+        const fontSize = textWidth - boxWidth > 1 ? parseFloat(getComputedStyle(line).fontSize) : 0
+        found.push({ line, distance: distanceOf(textWidth, boxWidth, fontSize), fontSize })
       }
       return found
     },
     rest(ms, done) {
-      const timer = root.animate(null, { duration: ms })
+      // An animation of nothing: a timer that pauses with the lines and belongs to no element.
+      const timer = new Animation(new KeyframeEffect(null, null, { duration: ms }), document.timeline)
       timer.onfinish = done
-      return step(timer)
+      timer.play()
+      return step([timer])
     },
-    travel(line, overflow, ms) {
-      const text = line.firstElementChild
-      if (!text) return NO_STEP
-      const run = text.animate({ translate: ['0px 0px', `${-overflow}px 0px`] }, { duration: ms, easing: 'linear', fill: 'forwards' })
-      run.onfinish = () => void (line.dataset.run = 'end')
-      return step(run)
+    travel(line, distance, ms) {
+      // Text and copy move as one. At the end the offset is gone and the copy is out of view again:
+      // the text sits where the copy had just arrived, so the frame does not change.
+      const frames = { translate: ['0px 0px', `${-distance}px 0px`] }
+      const runs = Array.from(line.children, (part) => part.animate(frames, { duration: ms, easing: 'linear' }))
+      if (runs[0]) runs[0].onfinish = () => void (line.dataset.run === 'go' && (line.dataset.run = 'rest'))
+      return step(runs)
     },
     show(phase, lines) {
-      for (const line of shown) if (!lines.includes(line)) line.removeAttribute('data-run')
-      for (const line of lines) line.dataset.run = 'start'
+      for (const line of shown) {
+        if (lines.includes(line)) continue
+        line.removeAttribute('data-run')
+        if (line.lastElementChild?.classList.contains(COPY)) line.lastElementChild.remove()
+      }
+      for (const line of lines) {
+        if (phase && line.dataset.run !== phase) line.dataset.run = phase
+        if (line.firstElementChild) copyOf(line, line.firstElementChild)
+      }
       shown = lines
-      if (phase) root.dataset.marqueePhase = phase
-      else root.removeAttribute('data-marquee-phase')
     },
   })
 
@@ -118,7 +153,7 @@ export function useMarqueeClock(root: RefObject<HTMLElement | null>, mode: Marqu
       clock.current.destroy()
       clock.current = null
     }
-    if (!clock.current && element && typeof element.animate === 'function') clock.current = createClock(element)
+    if (!clock.current && element && typeof element.animate === 'function' && typeof KeyframeEffect === 'function') clock.current = createClock(element)
     clock.current?.scan()
     clock.current?.set(mode)
   }, [root, mode, signal])

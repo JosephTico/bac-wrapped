@@ -11,24 +11,30 @@ export interface MarqueeProps {
 /**
  * One line of text of any length, for a name, a label or a title that must
  * stay on one line. Text that fits is plain text and nothing runs. Text that
- * does not fit is cut with an ellipsis until its group's clock runs it: it
- * rests at its start, travels at a steady reading speed until its end is in
- * view, rests there, and resets to its start (it never scrolls back and never
- * loops as a ticker). The side where text remains fades softly.
+ * does not fit is cut with an ellipsis until its group's clock runs it, as a
+ * music player runs a long song title: it rests at its start (`MARQUEE.rest`),
+ * then travels at a steady reading speed while the same text follows it in
+ * after a gap (`MARQUEE.gap`); when that copy reaches the start the line
+ * looks exactly as it did at rest, stops there, and after the rest goes
+ * again. It never stops at its far end and never jumps back. The edge where
+ * text remains fades softly: the end edge at rest, both on the way.
  *
  * The clock belongs to the group the line is in: the story (`Story`), the
  * sheet of an `ExpandStory`, the panel of an `ExpandNode`. All overflowing
- * lines of a group that are in view leave together, arrive at their own end,
- * and reset together, so a list reads as one thing. A group runs only while
- * its story plays (not during the entrance, a hold, a pause, the share sheet
- * or a hidden tab), makes `MARQUEE.passes` passes and rests with its ellipses
- * again; it starts over on a new visit or when another cut line comes into
- * view. Under reduced motion nothing moves and the ellipsis stays.
+ * lines of a group that are in view leave together and land at their own
+ * time; when the last has landed the group rests and they leave together
+ * again, so a list never looks like tickers out of step. A group runs for as
+ * long as its story plays (not during the entrance, a hold, a pause, the
+ * share sheet or a hidden tab: the player's pause is its pause control).
+ * Under reduced motion nothing moves and the ellipsis stays.
  *
  * It is plain markup: the whole text is in the DOM once, so assistive tech
- * reads it once and it selects as any text does. Give it the box (a grid
- * track, a flex item with `min-inline-size: 0`) and the type through
- * `className`; it sets `overflow`, `white-space` and `text-overflow` itself.
+ * reads it once and it selects as any text does. The copy is added by the
+ * clock only to a line that runs, hidden from assistive tech, and drawn by
+ * CSS, so find-in-page and copying still get the name once. Give the line
+ * its box (a grid track, a flex item with `min-inline-size: 0`) and its type
+ * through `className`; it sets `overflow`, `white-space` and `text-overflow`
+ * itself.
  *
  * ```tsx
  * <Marquee className="kit-rank-name">{row.name}</Marquee>
