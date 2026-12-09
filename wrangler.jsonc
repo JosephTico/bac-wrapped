@@ -3,6 +3,9 @@
   "name": "bac-wrapped",
   "account_id": "f0948c0abf7bec3afd97e13215d31786",
   "routes": [{ "pattern": "bacwrapped.josvar.com", "custom_domain": true }],
+  // The custom domain is the only address: no workers.dev copy, and no preview address for older versions.
+  "workers_dev": false,
+  "preview_urls": false,
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
   "assets": {
