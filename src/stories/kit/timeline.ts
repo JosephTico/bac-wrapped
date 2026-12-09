@@ -205,6 +205,8 @@ export function useStoryTimeline(options: StoryTimelineOptions, build: (timeline
       /** Times the frame already takes a hit at, so figures landing together share one. */
       const hits: number[] = []
       const kicks: number[] = []
+      /** When the first count of each element starts: until then the element shows that count's first value. */
+      const counted = new Map<Element, number>()
       /** The elements a helper was handed: a selector is looked up inside the story; a missing or empty target is no tween, and no GSAP warning. */
       const pick = (targets: Targets): Element[] =>
         typeof targets === 'string' ? select(targets) : gsap.utils.toArray<Element | null | undefined>(targets as Element[]).filter((target): target is Element => target instanceof Element)
@@ -266,18 +268,31 @@ export function useStoryTimeline(options: StoryTimelineOptions, build: (timeline
           const element = typeof target === 'string' ? select(target)[0] : target
           const end = time + seconds
           if (!element) return end
-          const state = { share: 0 }
-          const onUpdate = () => {
-            element.textContent = format(Math.round(from + (to - from) * state.share))
+          let share = 0
+          // The text is written by a setter, never by `onUpdate` or at build. A replay seeks back to 0, and a seek fires no callbacks:
+          // the figure would keep its last value. And several counts of one element would each write their first value at build,
+          // leaving the last one's on show until the first count starts.
+          const state = {
+            get share() {
+              return share
+            },
+            set share(value: number) {
+              share = value
+              element.textContent = format(Math.round(from + (to - from) * value))
+            },
           }
           if (buildUp && seconds >= 1.2) {
             // Fast, then a crawl just short of the figure, then the last stretch in one step.
             const run = seconds * 0.72
-            tl.fromTo(state, { share: 0 }, { share: 0.96, duration: run, ease: curve, onUpdate }, time)
-            tl.to(state, { share: 0.992, duration: seconds - run - 0.02, ease: 'none', onUpdate }, time + run)
-            tl.to(state, { share: 1, duration: 0.02, ease: 'none', onUpdate }, end - 0.02)
+            tl.fromTo(state, { share: 0 }, { share: 0.96, duration: run, ease: curve, immediateRender: false }, time)
+            tl.to(state, { share: 0.992, duration: seconds - run - 0.02, ease: 'none' }, time + run)
+            tl.to(state, { share: 1, duration: 0.02, ease: 'none' }, end - 0.02)
           } else {
-            tl.fromTo(state, { share: 0 }, { share: 1, duration: seconds, ease: curve, onUpdate }, time)
+            tl.fromTo(state, { share: 0 }, { share: 1, duration: seconds, ease: curve, immediateRender: false }, time)
+          }
+          if (time < (counted.get(element) ?? Infinity)) {
+            counted.set(element, time)
+            state.share = 0
           }
           if (impact) at.impact(element, end, seconds >= 1.2 ? 1 : 0.5)
           return end

@@ -1,4 +1,4 @@
-import { formatColones, formatCount, plural } from '../../format'
+import { formatColones, formatCount, pluralNoun } from '../../format'
 import type { WrappedData } from '../../insights/types'
 import { dateRange } from '../kit'
 
@@ -6,9 +6,16 @@ export const TEASER = 'Ahora sí, el total.'
 /** One per milestone of the count: 10%, 35%, 70% and 100% of the total. */
 export const REACTIONS = ['Suave', 'Diay', '¡Uy!', '¡Qué nivel!'] as const
 
-/** What the figure counts, with how many purchases: the question under the empty slot. */
+/** What the figure counts, around how many purchases: the story counts the number up between the two halves. */
+export function unitParts(data: WrappedData): [before: string, purchases: number, after: string] {
+  const { purchases } = data.totals
+  return ['en ', purchases, ` ${pluralNoun(purchases, 'compra', 'compras')} con tarjeta`]
+}
+
+/** The same as one sentence: the question under the empty slot. */
 export function unit(data: WrappedData): string {
-  return `en ${plural(data.totals.purchases, 'compra', 'compras')} con tarjeta`
+  const [before, purchases, after] = unitParts(data)
+  return `${before}${formatCount(purchases)}${after}`
 }
 
 /** The dates the figure covers. One fact, one line. */

@@ -1,7 +1,7 @@
-import { formatColones } from '../../format'
+import { formatColones, formatCount } from '../../format'
 import { At, FittedBlock, Line, Placard, Sticker, Story, Tag, useStoryTimeline } from '../kit'
 import type { StoryProps } from '../types'
-import { lines, note, REACTIONS, stickers, tag, TEASER, unit } from './copy'
+import { lines, note, REACTIONS, stickers, tag, TEASER, unitParts } from './copy'
 import './total-spent.css'
 
 /** The count starts once the empty slot and its unit line have asked the question. */
@@ -23,11 +23,17 @@ const SHORT = 0.992
 
 export function TotalSpent({ data }: StoryProps) {
   const total = data.totals.spent.totalCrc
+  const [before, purchases, after] = unitParts(data)
   const story = useStoryTimeline({ settle: 12.4, livery: 'manual' }, (tl, at) => {
     const { ease } = at.motion
-    const figure = '.total-figure [data-fit-line]'
-    const leg = (start: number, end: number, from: number, to: number, curve?: gsap.TweenVars['ease']) =>
-      at.count(figure, start, { from: total * from, to: total * to, duration: end - start, format: formatColones, ease: curve, buildUp: false, impact: false })
+    // The figure and the purchases under it are one sum: every leg moves both by the same share, over the same time, with the same ease.
+    const sums = [
+      { target: '.total-figure [data-fit-line]', whole: total, format: formatColones },
+      { target: '.total-count', whole: purchases, format: formatCount },
+    ]
+    const leg = (start: number, end: number, from: number, to: number, curve?: gsap.TweenVars['ease']) => {
+      for (const { target, whole, format } of sums) at.count(target, start, { from: whole * from, to: whole * to, duration: end - start, format, ease: curve, buildUp: false, impact: false })
+    }
 
     // The question: an empty slot at ₡0 with what it counts under it.
     at.draw(0.2, '[data-livery-set="0"][data-livery-band="pin"]')
@@ -91,7 +97,11 @@ export function TotalSpent({ data }: StoryProps) {
         <FittedBlock lines={[formatColones(total)]} size="figure" align="center" />
       </At>
       <At y={52} className="total-unit">
-        <Line>{unit(data)}</Line>
+        <Line>
+          {before}
+          <span className="total-count">{formatCount(purchases)}</span>
+          {after}
+        </Line>
       </At>
       <At y={56} className="total-tag">
         <Tag>{tag(data)}</Tag>

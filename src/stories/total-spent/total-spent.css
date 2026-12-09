@@ -52,6 +52,11 @@
   inline-size: 100%;
 }
 
+/* The purchases count up with the figure: tabular digits, so the centred line only grows when a digit is added. */
+.total-count {
+  font-variant-numeric: tabular-nums;
+}
+
 .total-stickers {
   display: flex;
   justify-content: center;
