@@ -69,11 +69,12 @@ export function Story({ story, livery, liverySets, teaser, align = 'start', clas
  * `--story-text-title`. The standard timeline drops it in at 0.5 and rolls it
  * out at `T_reveal`. Under reduced motion it is not shown: the frame stands
  * at its settled composition, which states its claim without the opening
- * line, and the text alternative carries the story.
+ * line, and the text alternative carries the story. Nor in a reel, where the
+ * story before it, which the sentence answers, is not there.
  */
 export function Teaser({ children }: { children: string }) {
-  const reduced = useContext(StorySlotContext)?.reducedMotion ?? false
-  if (reduced) return null
+  const slot = useContext(StorySlotContext)
+  if (slot?.reducedMotion || slot?.reel) return null
   return (
     <div className="kit-teaser" data-teaser>
       <FittedBlock lines={[children]} size="title" free />

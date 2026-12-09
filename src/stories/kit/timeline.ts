@@ -176,7 +176,9 @@ export function kickLivery(scope: Element | null): void {
  * - `settle` the story reports itself settled (share bar in).
  *
  * Under reduced motion the player jumps the timeline to its end, the teaser
- * is not rendered, and the livery is still.
+ * is not rendered, and the livery is still. In a reel (the upload page's
+ * preview) the story is out of its place in the sequence: its teaser is
+ * left out too, and it starts just before its reveal.
  *
  * ```tsx
  * const landed = 3 + rollDuration(String(value).length)
@@ -190,7 +192,9 @@ export function kickLivery(scope: Element | null): void {
  */
 export function useStoryTimeline(options: StoryTimelineOptions, build: (timeline: gsap.core.Timeline, at: Beats) => void): StoryRuntime {
   const { reveal = 2.6, settle, teaser = true, livery = 'draw' } = options
-  const reducedMotion = useContext(StorySlotContext)?.reducedMotion ?? false
+  const slot = useContext(StorySlotContext)
+  const reducedMotion = slot?.reducedMotion ?? false
+  const inReel = slot?.reel !== undefined
   // Bumped when a fitted block inside the story changes its lines: the tweens must target the new ones.
   const [layout, setLayout] = useState(0)
   const runtime = useStory(
@@ -359,7 +363,7 @@ export function useStoryTimeline(options: StoryTimelineOptions, build: (timeline
       else tl.set(select('[data-livery-band]'), { strokeDashoffset: 1 }, 0)
 
       const block = select('[data-teaser]')[0]
-      if (teaser && block && !reducedMotion) {
+      if (teaser && block && !reducedMotion && !inReel) {
         at.land(select('[data-teaser] [data-fit-line]'), 0.5)
         tl.to(block, { y: () => -(block.offsetTop + block.offsetHeight + cqb(2)), duration: 0.4, ease: ease.roll }, reveal)
         tl.set(block, { autoAlpha: 0 }, reveal + 0.4)
@@ -368,7 +372,8 @@ export function useStoryTimeline(options: StoryTimelineOptions, build: (timeline
       build(tl, at)
       tl.call(settled, [], settle)
     },
-    { ...options, dependencies: [...(options.dependencies ?? []), reveal, settle, teaser, livery, reducedMotion, layout] },
+    // Just before the reveal, so a call placed on it still fires.
+    { ...options, reelStart: teaser ? Math.max(0, reveal - 0.05) : 0, dependencies: [...(options.dependencies ?? []), reveal, settle, teaser, livery, reducedMotion, inReel, layout] },
   )
   const { scope } = runtime
   useLayoutEffect(() => {

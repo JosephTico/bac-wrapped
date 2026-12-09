@@ -140,6 +140,13 @@ export interface StorySlotState {
   /** Registers the story's handler for next/previous, or clears it with null. */
   setStepHandler(handler: ((direction: StepDirection) => boolean) | null): void
   actions: StoryActions
+  /**
+   * Set when the story plays in a reel and not in a visit (the upload page's
+   * preview): out of its place in the sequence, so its teaser, which answers
+   * the story before it, is left out and it starts at its reveal; and at
+   * `rate` times its speed. Absent in the player.
+   */
+  reel?: { rate: number }
 }
 
 export const StorySlotContext = createContext<StorySlotState | null>(null)
@@ -161,6 +168,8 @@ export interface UseStoryOptions {
   onStep?(direction: StepDirection): boolean
   /** Rebuild the timeline when these change. */
   dependencies?: unknown[]
+  /** Where the story starts when it plays in a reel, seconds. The kit sets it to the reveal of a story with a teaser. Default 0. */
+  reelStart?: number
 }
 
 export interface StoryRuntime {
@@ -202,17 +211,21 @@ export function useStory(
   if (!slot) throw new Error('useStory() must run inside the story player')
   const { active, playing, reducedMotion, epoch, setWaiting, setStepHandler } = slot
   const waiting = options.waiting ?? false
+  const start = slot.reel ? (options.reelStart ?? 0) : 0
+  const rate = slot.reel?.rate ?? 1
 
   const scope = useRef<HTMLDivElement>(null)
   const timelineRef = useRef<gsap.core.Timeline | null>(null)
   const stateRef = useRef(slot)
   const stepRef = useRef(options.onStep)
+  const playback = useRef({ start, rate })
   /** Where the last timeline was when it was torn down, so a rebuild carries on from there. */
   const resume = useRef<{ epoch: number; time: number } | null>(null)
   // Declared before useGSAP so the build sees the latest slot state.
   useLayoutEffect(() => {
     stateRef.current = slot
     stepRef.current = options.onStep
+    playback.current = { start, rate }
   })
 
   const { contextSafe } = useGSAP(
@@ -221,7 +234,7 @@ export function useStory(
       if (scope.current) build?.(timeline, { root: scope.current, settled: () => stateRef.current.setSettled() })
       timelineRef.current = timeline
       const state = stateRef.current
-      sync(timeline, state, true)
+      sync(timeline, state, true, playback.current)
       // A rebuild in the middle of a story (a fitted block wrapped, a dependency changed) must not replay it.
       const before = resume.current
       if (before && before.epoch === state.epoch && state.active && !state.reducedMotion) timeline.time(before.time)
@@ -237,12 +250,12 @@ export function useStory(
   const startKey = active ? epoch : -1
   useLayoutEffect(() => {
     const timeline = timelineRef.current
-    if (timeline) sync(timeline, stateRef.current, true)
-  }, [startKey, reducedMotion])
+    if (timeline) sync(timeline, stateRef.current, true, playback.current)
+  }, [startKey, reducedMotion, start, rate])
 
   useLayoutEffect(() => {
     const timeline = timelineRef.current
-    if (timeline) sync(timeline, stateRef.current, false)
+    if (timeline) sync(timeline, stateRef.current, false, playback.current)
   }, [playing])
 
   useEffect(() => {
@@ -268,14 +281,15 @@ export function useStory(
   }
 }
 
-function sync(timeline: gsap.core.Timeline, state: StorySlotState, restart: boolean): void {
+function sync(timeline: gsap.core.Timeline, state: StorySlotState, restart: boolean, { start, rate }: { start: number; rate: number }): void {
+  timeline.timeScale(rate)
   if (!state.active) {
     // Its start: what a turn back to it shows, so becoming active only presses play.
-    timeline.pause(0)
+    timeline.pause(start)
   } else if (state.reducedMotion) {
     timeline.progress(1).pause()
   } else if (restart) {
-    timeline.pause(0)
+    timeline.pause(start)
     if (state.playing) timeline.play()
   } else if (state.playing) {
     timeline.resume()
