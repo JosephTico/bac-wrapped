@@ -47,6 +47,8 @@ interface Outcome {
   secondFired: boolean
   /** Scored first reading, when a second one fired. */
   first?: ParsedStatement[]
+  /** The first reading had no rows for a file that has movements. */
+  firstEmpty: boolean
   error: string | null
 }
 
@@ -140,19 +142,33 @@ function load(run: string): Map<string, Saved> {
   return saved
 }
 
-/** A saved run as it happened. */
+/**
+ * A saved run as it happened; with `LAB_REMAP=1`, its readings go through today's mapper and checks again and the
+ * device's rule picks between them (the second only when it fails fewer checks), with no new calls.
+ */
 function asRun(saved: Map<string, Saved>, modules: Modules): Outcome[] {
+  const failuresOf = (statements: ParsedStatement[]) =>
+    statements.length === 0 ? Number.POSITIVE_INFINITY : statements.reduce((sum, statement) => sum + modules.failedControls(statement).length, 0)
   return [...saved.values()].map((record) => {
     const second = record.readings.some((reading) => reading.reading === 'second')
-    const firstReading = record.readings.find((reading) => reading.reading === 'first')
+    const mapped = (which: 'first' | 'second') => {
+      const extraction = record.readings.find((reading) => reading.reading === which)?.extraction
+      return extraction ? modules.mapExtraction(extraction, 'statement.pdf') : []
+    }
+    const firstStatements = mapped('first')
+    const secondStatements = second ? mapped('second') : []
+    const remapped =
+      second && secondStatements.length > 0 && (firstStatements.length === 0 || failuresOf(secondStatements) < failuresOf(firstStatements)) ? secondStatements : firstStatements
+    const truthRows = record.truth.reduce((sum, statement) => sum + statement.transactions.length, 0)
     return {
       id: record.id,
       folder: record.folder,
-      final: record.final ?? [],
+      final: process.env.LAB_REMAP === '1' ? remapped : (record.final ?? []),
       cost: record.cost,
       seconds: record.seconds,
       secondFired: second,
-      first: second && firstReading?.extraction ? modules.mapExtraction(firstReading.extraction, 'statement.pdf') : undefined,
+      first: second ? firstStatements : undefined,
+      firstEmpty: truthRows > 0 && firstStatements.every((statement) => statement.transactions.length === 0),
       error: record.error,
     }
   })
@@ -202,6 +218,7 @@ function composePair(a: Map<string, FirstReading>, b: Map<string, FirstReading>,
         seconds: first.seconds + (fired ? second.seconds : 0),
         secondFired: fired,
         first: fired ? first.statements : undefined,
+        firstEmpty: false,
         error: null,
       },
     ]
@@ -232,7 +249,7 @@ function composeAgreement(a: Map<string, FirstReading>, b: Map<string, FirstRead
         }),
       }))
     }
-    return [{ id, folder: folderOf(id), final, cost: x.cost + y.cost, seconds: Math.max(x.seconds, y.seconds), secondFired: false, error: null }]
+    return [{ id, folder: folderOf(id), final, cost: x.cost + y.cost, seconds: Math.max(x.seconds, y.seconds), secondFired: false, firstEmpty: false, error: null }]
   })
 }
 
@@ -260,6 +277,7 @@ interface Summary {
   maxSeconds: number
   errors: number
   empty: number
+  firstEmpty: number
   /** Rows of the files whose answer was not empty: what the reading does when it reads at all. */
   truthRead: number
   matchedRead: number
@@ -272,7 +290,7 @@ function summarize(outcomes: Outcome[], truthOf: (id: string) => ParsedStatement
   const sum: Summary = {
     files: 0, truthRows: 0, readRows: 0, matched: 0, filesRight: 0, kindExact: 0, kindCoarse: 0,
     partyTotal: 0, partyRight: 0, memoTotal: 0, memoRight: 0, secondFired: 0, secondHelped: 0, secondHurt: 0, rightPassed: 0, right: 0,
-    wrongCaught: 0, wrong: 0, cost: 0, seconds: 0, maxSeconds: 0, errors: 0, empty: 0, truthRead: 0, matchedRead: 0, readRowsRead: 0, bn: '', bcr: '',
+    wrongCaught: 0, wrong: 0, cost: 0, seconds: 0, maxSeconds: 0, errors: 0, empty: 0, firstEmpty: 0, truthRead: 0, matchedRead: 0, readRowsRead: 0, bn: '', bcr: '',
   }
   for (const outcome of outcomes) {
     const truth = truthOf(outcome.id)
@@ -316,6 +334,7 @@ function summarize(outcomes: Outcome[], truthOf: (id: string) => ParsedStatement
     sum.seconds += outcome.seconds
     sum.maxSeconds = Math.max(sum.maxSeconds, outcome.seconds)
     sum.errors += outcome.error ? 1 : 0
+    sum.firstEmpty += outcome.firstEmpty ? 1 : 0
   }
   return sum
 }
@@ -377,6 +396,27 @@ test.skipIf(process.env.LAB_SCORE !== '1' || !existsSync(R2))('round two: scores
     out.push(`| ${row('**all banks**', summarize(outcomes, truthOf, modules))} |\n`)
   }
 
+  // 1b. Two real runs side by side on the files both hold (`LAB_COMPARE=<run>,<run>`), per bank.
+  const compare = process.env.LAB_COMPARE?.split(',') ?? []
+  if (compare.length === 2) {
+    const [before, after] = compare.map((name) => asRun(runs.get(name) ?? new Map(), modules))
+    const ids = new Set(after.map((outcome) => outcome.id).filter((id) => before.some((outcome) => outcome.id === id)))
+    out.push(
+      `## ${compare[0]} → ${compare[1]}, same ${ids.size} files, per bank\n`,
+      '| bank | files | rows right | precision | extra rows | files identical to the parser | second readings | empty first readings | $/file | s/file (max) |\n|---|---|---|---|---|---|---|---|---|---|',
+    )
+    const cell = (s: Summary) =>
+      [pct(s.matched, s.truthRows), pct(s.matched, s.readRows), s.readRows - s.matched, `${s.filesRight}/${s.files}`, s.secondFired, s.firstEmpty, (s.cost / Math.max(1, s.files)).toFixed(4), `${(s.seconds / Math.max(1, s.files)).toFixed(1)} (${s.maxSeconds.toFixed(0)})`]
+    const both = (folders: string[], label: string) => {
+      const [x, y] = [before, after].map((outcomes) => summarize(outcomes.filter((outcome) => ids.has(outcome.id) && folders.includes(outcome.folder)), truthOf, modules))
+      if (x.files === 0) return
+      out.push(`| ${label} | ${x.files} | ${cell(x).map((value, index) => `${value} → ${cell(y)[index]}`).join(' | ')} |`)
+    }
+    for (const folder of Object.keys(BANK_OF)) both([folder], BANK_OF[folder])
+    both(Object.keys(BANK_OF), '**all**')
+    out.push('')
+  }
+
   // 2. Every saved run, on the sample and on every file it has.
   out.push('\n## Saved runs, on the screening sample\n', HEADER)
   for (const [name, saved] of [...runs].sort()) {
@@ -400,7 +440,7 @@ test.skipIf(process.env.LAB_SCORE !== '1' || !existsSync(R2))('round two: scores
       const ids = [...(firsts.get(a)?.keys() ?? [])].filter((id) => scope === 'all' || sample.includes(id))
       const alone = ids.flatMap((id) => {
         const reading = firsts.get(a)?.get(id)
-        return reading ? [{ id, folder: folderOf(id), final: reading.statements, cost: reading.cost, seconds: reading.seconds, secondFired: false, error: null }] : []
+        return reading ? [{ id, folder: folderOf(id), final: reading.statements, cost: reading.cost, seconds: reading.seconds, secondFired: false, firstEmpty: false, error: null }] : []
       })
       if (alone.length) out.push(`| ${row(`${short(a)} alone`, summarize(alone, truthOf, modules))} |`)
       for (const b of models) {

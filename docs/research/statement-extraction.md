@@ -2,6 +2,52 @@
 
 Two rounds, both run on 8 December 2026 against the 59 statement PDFs in `demo-data/`. Round two tests the pathway the product now runs and searches for a better combination under a price limit. Round one, kept below as history, chose the route and the first models. The harness is in `scripts/compat-lab/`, and the raw outputs are under `artifacts/tmp/compat-lab/` (git-ignored). This report gives structure, counts and scores only.
 
+## After the fixes (real check, 8 December 2026, 21:55)
+
+Round two led to three changes, and this real run checks them together:
+
+1. **The mapper** (`src/parser/compat/map.ts`) now merges a card payment that the bank prints split in two into one payment. It also dates a debit-card purchase by the purchase date printed at the start of its description, as the parsers do. The card payments check changed with it.
+2. **The text prompt** no longer says that a statement with no movements should come back with an empty `rows` array. That sentence made DeepSeek return empty readings on two providers. The image prompt keeps a version of it.
+3. **The second text model** is now GPT-6 Luna (`openai/gpt-6-luna`, effort `none`) instead of GLM 5.3 Flash. DeepSeek V4.1 Flash still reads first.
+
+The product's pathway was run once, in process as in round two, on the 12-file sample. The sample covers every bank, including the Banco Nacional and Promerica files. Each cell shows round two's real run on the same files, then this run.
+
+| Bank | Files | Rows right | Precision | Extra rows | Files identical to the parser | Second readings | Empty first readings | Cost per file (US$) | Seconds per file (worst) |
+|---|---|---|---|---|---|---|---|---|---|
+| BAC card | 2 | 98.0% → **100%** | 96.0% → **100%** | 12 → 0 | 1 → 2 of 2 | 2 → 1 | 0 → 0 | 0.0256 → 0.0156 | 135 (187) → 61 (62) |
+| BAC account | 2 | 100% → 98.1% | 100% → 98.1% | 0 → 2 | 2 → 1 of 2 | 1 → 1 | 0 → 0 | 0.0054 → 0.0049 | 23 (38) → 28 (40) |
+| BCR | 1 | 100% → 100% | 100% → 100% | 0 → 0 | 1 → 1 of 1 | 0 → 0 | 0 → 0 | 0.0017 → 0.0032 | 10 → 18 |
+| Banco Nacional | 1 | 75.0% → **94.4%** | 75.0% → 94.4% | 9 → 2 | 0 → 0 of 1 | 0 → 0 | 0 → 0 | 0.0018 → 0.0037 | 7 → 13 |
+| Promerica | 1 | 94.1% → 94.1% | 88.9% → 88.9% | 2 → 2 | 0 → 0 of 1 | 0 → 1 | 0 → 0 | 0.0033 → 0.0027 | 6 → 11 |
+| Davibank | 2 | 100% → 100% | 100% → 100% | 0 → 0 | 2 → 2 of 2 | 0 → 0 | 0 → 0 | 0.0009 → 0.0007 | 1 → 2 |
+| Davivienda | 3 | 92.9% → **96.4%** | 83.9% → **90.0%** | 5 → 3 | 1 → 1 of 3 | 1 → 2 | 0 → 0 | 0.0017 → 0.0027 | 6 (7) → 7 (11) |
+| **All 12** | **12** | **96.6% → 98.9%** | **94.8% → 98.3%** | **28 → 9** | **7 → 7 of 12** | **4 → 5** | **0 → 0** | **0.0063 → 0.0050** | **29.9 (187) → 20.3 (62)** |
+
+**The real run confirms the estimate.** Put together from round two's saved readings with the new mapper, DeepSeek then Luna on these 12 files was estimated at 98.5% of rows right, 97.9% precision, 11 extra rows and 7 files identical. The real run gave 98.9%, 98.3%, 9 and 7. In round two the put-together numbers ran about a point high; here the real run came in slightly better, within the noise. Per file the run was cheaper and faster than round two, mainly because the long card statement no longer waits for GLM. The costs OpenRouter reported for the calls add up to US$0.060, while the key's usage rose by US$0.036 over the run. As in round one, the reported costs run higher than what the key was billed.
+
+What the run still got wrong, as run (9 extra and 6 missed rows):
+
+- **Two payments to a card, read as money in** (BAC account bank-05). Both rows leave the account, but the reading the device kept has them as credits. This is new compared with round two's run of the same file.
+- **Two Banco Nacional transfers, dated a day or two early.** The model called them purchases, so the purchase-date rule took the date at the start of their description, while the parser dates transfers by the date column. *Fixed since* (see below).
+- **Split payments.** On Davivienda, the extra row was the bank's copy of the interest reversal in its payments table, which the parser keeps only in the interest section. *Fixed since.* On Promerica, the model returned the split as two payment rows with the same date and description. Rows alone cannot tell that from two real payments on one day, so it stays.
+- **Seconds** for the small files went up (BCR 10 → 18 s, Banco Nacional 7 → 13 s). Each was a single DeepSeek call, so this is most likely the provider's speed at the time, not the pathway.
+
+**Two more mapper fixes, scored without new calls.** After this run, StatementParser changed the mapper twice more:
+
+- a leading date counts only when no `/` follows it, which is the Banco Nacional parser's rule for debit-card purchases;
+- an interest credit that follows a payment is dropped when the same reading has a later interest credit with the same amount, currency and card.
+
+I put this run's saved readings through today's mapper and checks again, with the device's rule for choosing between the first and second reading (`LAB_REMAP=1` in `score2.lab.ts`). I did the same with round two's readings of the same files.
+
+| Same 12 files, today's mapper and checks | Rows right | Precision | Extra rows | Files identical to the parser | Banco Nacional | Davivienda extra rows |
+|---|---|---|---|---|---|---|
+| This run's readings (DeepSeek, then Luna; new prompt) | **99.2%** | **99.1%** | **5** | **9 of 12** | 36/36 | 1 |
+| Round two's readings (DeepSeek, then GLM; old prompt) | 99.6% | 99.4% | 3 | 10 of 12 | 36/36 | 1 |
+
+So the accuracy gain comes from the mapper. The switch to Luna and the prompt change are neither better nor worse on these files beyond the noise; the difference between the two rows is the bank-05 direction error. What the switch brings is a lower cost per file and a shorter worst case. The prompt change is aimed at the empty first readings, which hit 4 of 44 files in round two. These 12 files had none in either run, so this check cannot show whether the change helps. What remains: the bank-05 payments (2 rows), the Promerica split (2), and one Davivienda row.
+
+Not checked again: the other 47 files, images, and repeatability of this configuration.
+
 ## The answer (round two)
 
 **Keep what the product runs today.** For a PDF with text, the device builds the masked layout text. DeepSeek V4.1 Flash reads it first, the device checks the answer, and GLM 5.3 Flash reads it a second time only when a check fails. I measured every cheap alternative: other pairs and orders, two models that must agree, Markdown tables, three local converters, and two prompt variants. None beat today's pathway by more than the difference between two runs of the same model, which is about one point of recall.
@@ -27,10 +73,22 @@ A year of 24 statements costs about US$0.14 with today's pathway, or US$0.09 wit
 | Davivienda | 18 | 92.3% | 20 | 8 of 18 | 5 times | US$0.0018 | 4 (10) |
 | **All** | **59** | **97.5%** | **96** | **33 of 59** | **23 times** | **US$0.0057** | **28.5 (188)** |
 
-Almost every difference from the parser falls into two classes. Both appear in every model, with every text and every prompt:
+When these numbers were taken, almost every difference from the parser fell into two classes. Both appeared with every model, every text and every prompt:
 
 - **Card payments that the bank prints split in two.** The parser records one payment for the sum of the principal and the interest columns. The models return the principal as the payment and the interest part as a separate credit. This class makes up 82 of the 96 extra rows: 52 payments holding only the principal and 30 interest credits. The parser's 45 full payments are the matching missed rows. The device's card checks accept either way of writing these payments, so on 11 files they pass the reading anyway (see the checks below). Of the remaining 16 missed rows, 9 are the Banco Nacional dates below, 4 are SINPE and transfer rows on BAC accounts, and 3 are Davivienda transfers.
-- **Banco Nacional debit-card purchases.** The parser dates each purchase on the date in the statement's date column. Every model took the purchase date printed at the start of the description instead, which is a few days off. This happened on all 9 purchases in the file, with every model, with the Markdown table and its headers, and with a prompt that names the date column. It is a different convention, not a misread amount.
+- **Banco Nacional debit-card purchases.** The parser dates each purchase by the day it was made, which is printed at the start of the description (`dd-mm-yy`). Every model took the posting date in the FECHA column instead, 2 to 7 days later. This happened on all 9 purchases in the file, with every model, with the Markdown table and its headers, and with a prompt that names the date column. It is a different convention, not a misread amount.
+
+**The mapper has changed since.** After these measurements, the device's mapper (`src/parser/compat/map.ts`, StatementParser) learnt both conventions. It merges a payment that is followed at once by an interest credit with the same date, currency and card into one payment. It also dates a debit-card purchase by the day printed at the start of its description and removes that date from the description. The card checks were changed to match. I re-scored the saved first readings with the new mapper, with no new calls (`artifacts/tmp/compat-lab/r2-scores.md`; the scores in this report are in `r2-scores.before.md`).
+
+| Put together from saved readings, all 59 files | Recall before → after | Precision before → after | Files perfect before → after | Banco Nacional dates |
+|---|---|---|---|---|
+| DeepSeek → GLM (today's order) | 97.4% → 98.7% | 96.0% → 98.0% | 32 → 38 | 27/36 → 36/36 |
+| DeepSeek → Luna | 97.4% → 99.0% | 95.7% → 98.3% | 33 → 40 | 27/36 → 36/36 |
+| Luna → DeepSeek | 97.3% → 98.9% | 95.6% → 98.3% | 33 → 41 | 27/36 → 36/36 |
+| GLM → Luna | 98.2% → 98.9% | 97.0% → 98.1% | 35 → 38 | 27/36 → 36/36 |
+| Luna alone | 96.9% → 98.3% | 94.8% → 97.1% | 31 → 36 | 27/36 → 36/36 |
+
+The order of the configurations stays the same within the noise, so the answer above stands. The pipeline runs measured for real (the 97.5% and 97.2% rows) were not repeated with the new mapper. Put-together numbers ran about one point high in round two.
 
 **How the comparison was done, in five lines:**
 
@@ -89,7 +147,7 @@ What the table shows:
 | MarkItDown, masked | 94.9% | 93.3% | 0 | 94.9% / 93.3% | 27/36 | 37/40 | 0.0044 | 13.0 (56) |
 | anydoc (local), masked | 89.0% | 92.1% | 1 (could not open Promerica) | 92.0% / 92.1% | 21/36 | 40/40 | 0.0037 | 18.9 (140) |
 
-None of these beats the layout text. The Markdown tables with headers did not fix the Banco Nacional dates, cost 7 BCR rows, and twice drew an empty answer on the long card statements. PyMuPDF4LLM is the only converter level with the layout text, and it needs Python, which neither the browser nor the Worker has.
+None of these beats the layout text. The Markdown tables with headers changed nothing on the Banco Nacional dates, cost 7 BCR rows, and twice drew an empty answer on the long card statements. PyMuPDF4LLM is the only converter level with the layout text, and it needs Python, which neither the browser nor the Worker has. The Banco Nacional dates were not a column problem: the models read the column right, and the parser uses the other date (see the mapper note above).
 
 ### The prompt (DeepSeek, first reading only, the 12-file sample)
 
@@ -99,7 +157,7 @@ None of these beats the layout text. The Markdown tables with headers did not fi
 | Plus a date rule: use the table's first date column, the movement date and not the posting date, and never a date written inside the description | 95.4% | 94.7% | 0 | 95.4% / 94.7% | 27/36 | 40/40 | 0.0056 |
 | Plus a card rule: return a split payment once with its two parts added, return each interest-section line once, and never return subtotals | 48.0% | 94.1% | **2** | 96.6% / 94.1% | 27/36 | 40/40 | 0.0030 |
 
-The date rule is harmless; the round-one version had broken BCR for Gemini. It changes nothing on Banco Nacional, so it is not worth adding. The card rule reads slightly better when it reads, but it drew empty answers on 2 of the 12 files, including the 205-row card statement. That costs a second reading each time, and 12 files are too few to say whether the rule helps.
+The date rule is harmless; the round-one version had broken BCR for Gemini. It changes nothing on Banco Nacional, where the models already use the date column and the parser uses the purchase date in the description. So the rule is not worth adding, and its clause about dates inside the description points the wrong way for Banco Nacional. The card rule reads slightly better when it reads, but it drew empty answers on 2 of the 12 files, including the 205-row card statement. That costs a second reading each time, and 12 files are too few to say whether the rule helps.
 
 ### What the checks said against what was true (today's pathway, all 59 files)
 
@@ -297,7 +355,7 @@ Calling once per page repeats the system prompt and the page-1 header on every c
 | Failure | Where it happened | Can the client catch it? |
 |---|---|---|
 | **Card interest section and split columns.** The SUGEF card layout that BAC, Promerica, Davibank and Davivienda share prints each payment split into a principal column and an interest column, plus a section of interest lines. Models add interest lines that the parser does not count, or skip them, and read only one of the two payment columns. | Every card statement. This causes most "extra rows" and most of the missed rows. | Partly. Compare the purchases and payments totals per currency the way the parsers do. A single "opening ± movements = closing" check failed on every card statement, even when GLM returned all 205 rows of cc-12 correctly. |
-| **Which date.** BN prints a posting date and another date inside the description. The models took the description date on 9 of 36 rows. Telling them to use the row's own date column fixed nothing on BN and broke BCR for both Gemini models. | bn-01 (all models), bcr-01 (Gemini) | No. Sums still reconcile when only dates are wrong. Check that every date falls inside the statement period, and pin the date rule per layout. |
+| **Which date.** *Corrected in round two:* the BN parser dates a debit-card purchase by the day printed at the start of its description, and the models took the posting date in the FECHA column, 2 to 7 days later, on those 9 of 36 rows. Telling them to use the row's own date column changed nothing on BN and broke BCR for both Gemini models. | bn-01 (all models), bcr-01 (Gemini) | No. Sums still reconcile when only dates are wrong. The device's mapper now applies the parser's convention (see round two). |
 | **Wrong sign (debit read as credit).** Mostly when the text has lost the column positions. | anydoc, Workers AI toMarkdown, OpenRouter `cloudflare-ai`, low-resolution images | Yes. The flows and the balance no longer add up. |
 | **Truncation.** The answer is cut off at the output limit and is not valid JSON. | Hydrogen on the 205-row card (reasoning tokens use up the limit). Haiku stopped after 119 of 205 rows with `stop` as the finish reason, so it was not flagged as cut off. | A length stop is visible. A silent stop is only caught when the rows fall short of the printed totals. |
 | **Missing statements in multi-statement PDFs.** | Haiku (2 Davivienda files), calls per page (4 statements) | Yes, when the client knows how many products the file lists. Compare the number of products with the account summary. |
@@ -367,7 +425,7 @@ Movements
 Some numbers are masked as ···1234 (only the last four digits kept) and some names may be invented: copy them as given. Never invent a row that is not printed.
 ```
 
-Before the product uses this prompt, the date rule should name which column to use for each kind of layout, or be dropped. As written, it fixed nothing on BN and broke BCR for the Gemini models.
+Before the product uses this prompt, the date rule should name which column to use for each kind of layout, or be dropped. As written, it changed nothing on BN, where the models already took the date column, and it broke BCR for the Gemini models.
 
 ### Appendix B: schema and an invented example
 

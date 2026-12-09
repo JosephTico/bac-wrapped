@@ -3,9 +3,11 @@
 // statements in demo-data/, scored against the hand-written parsers.
 //
 // Paid. Runs only with COMPAT_LAB=1, through the lab's Vitest config (Vite resolves the product's modules):
-//   COMPAT_LAB=1 LAB_RUN=<name> LAB_PAIR='<first>,<second>' LAB_IDS=all|id,id [LAB_MODE=pipeline|first]
-//     [LAB_TEXT=layout|markdown|conv:<name>] [LAB_PROMPT=base|date|cards|both] \
+//   COMPAT_LAB=1 LAB_RUN=<name> LAB_PAIR=production|'<first>,<second>' LAB_IDS=all|id,id [LAB_MODE=pipeline|first]
+//     [LAB_TEXT=layout|markdown|conv:<name>] [LAB_PROMPT=base|date|cards|both] [LAB_BUDGET=2] [LAB_FLOOR=1.5] \
 //     pnpm exec vitest run --config scripts/compat-lab/vitest.config.ts scripts/compat-lab/pipeline.lab.ts
+// `LAB_PAIR=production` takes `AI_MODELS.extractText` from wrangler.jsonc as it stands, efforts included.
+// The run stops before a file once it has spent `LAB_BUDGET` dollars, or once the key would keep less than `LAB_FLOOR`.
 // `pipeline` runs `readWithAi` as the page does (first reading, checks, second reading on a failed check);
 // `first` asks for the first reading only, so pairs and agreement can be composed offline from saved readings.
 // Text variants replace the pages the device built, masked the product's way. Prompt variants rewrite the
@@ -23,11 +25,8 @@ import type { NameMap } from './lab.ts'
 
 const DEMO = join(ROOT, 'demo-data')
 const OTHERS = ['bcr', 'bn', 'promerica']
-/** Key usage before round two, and the most round two may spend; production shares the key, so it must keep US$1.50. */
-const ROUND_START_USAGE = 5.535944612
-const ROUND_BUDGET = 2
+/** The key's limit in dollars; production shares the key, so a run keeps `LAB_FLOOR` of it. */
 const KEY_LIMIT = 10
-const KEY_FLOOR = 1.5
 
 const env = process.env
 const run = env.COMPAT_LAB === '1' && existsSync(DEMO)
@@ -121,8 +120,16 @@ async function keyUsage(apiKey: string): Promise<number> {
   return ((await response.json()) as { data: { usage: number } }).data.usage
 }
 
-function canSpend(usage: number): boolean {
-  return usage - ROUND_START_USAGE < ROUND_BUDGET - 0.03 && KEY_LIMIT - usage > KEY_FLOOR + 0.03
+function canSpend(usage: number, startUsage: number, budget: number, floor: number): boolean {
+  return usage - startUsage < budget - 0.04 && KEY_LIMIT - usage > floor + 0.04
+}
+
+/** `AI_MODELS.extractText` as wrangler.jsonc has it now: the array is plain JSON inside the JSONC file. */
+function productionPair(): Record<string, unknown>[] {
+  const config = readFileSync(join(ROOT, 'wrangler.jsonc'), 'utf8')
+  const array = /"extractText":\s*(\[[\s\S]*?\])/.exec(config)?.[1]
+  if (!array) throw new Error('AI_MODELS.extractText not found in wrangler.jsonc')
+  return JSON.parse(array.replace(/\/\/[^\n]*/g, '').replace(/,(\s*[\]}])/g, '$1')) as Record<string, unknown>[]
 }
 
 /** Every PDF in demo-data/ with its round-one id (`<folder>-<nn>`, files sorted by name). */
@@ -180,7 +187,10 @@ async function loadModules(): Promise<Modules> {
 
 test.skipIf(!run)('round two: the product pathway on demo-data', async () => {
   const name = env.LAB_RUN ?? 'baseline'
-  const pair = (env.LAB_PAIR ?? 'deepseek/deepseek-v4.1-flash,z-ai/glm-5.3-flash').split(',')
+  const choices = env.LAB_PAIR === 'production' ? productionPair() : (env.LAB_PAIR ?? 'deepseek/deepseek-v4.1-flash,z-ai/glm-5.3-flash').split(',').map(choice)
+  const pair = choices.map((entry) => String(entry.model))
+  const budget = Number(env.LAB_BUDGET ?? 2)
+  const floor = Number(env.LAB_FLOOR ?? 1.5)
   const mode = env.LAB_MODE ?? 'pipeline'
   const textVariant = env.LAB_TEXT ?? 'layout'
   const promptVariant = env.LAB_PROMPT ?? 'base'
@@ -188,8 +198,9 @@ test.skipIf(!run)('round two: the product pathway on demo-data', async () => {
   const files = allFiles().filter((file) => wanted.includes('all') || wanted.includes(file.id))
   const apiKey = /^OPENROUTER_API_KEY=(.*)$/m.exec(readFileSync(join(ROOT, '.dev.vars'), 'utf8'))?.[1]?.trim().replace(/^"|"$/g, '')
   if (!apiKey) throw new Error('OPENROUTER_API_KEY missing from .dev.vars')
-  let usage = await keyUsage(apiKey)
-  if (!canSpend(usage)) throw new Error(`budget reached: round two spent $${(usage - ROUND_START_USAGE).toFixed(3)}`)
+  const startUsage = await keyUsage(apiKey)
+  let usage = startUsage
+  if (!canSpend(usage, startUsage, budget, floor)) throw new Error('the key is at its floor')
 
   const modules = await loadModules()
   instrumentFetch(promptVariant)
@@ -205,7 +216,7 @@ test.skipIf(!run)('round two: the product pathway on demo-data', async () => {
   const workerEnv = {
     OPENROUTER_API_KEY: apiKey,
     ALLOWED_ORIGINS: '',
-    AI_MODELS: { extractText: pair.map(choice), extractImages: pair.map(choice) },
+    AI_MODELS: { extractText: choices, extractImages: choices },
     EXTRACT_LIMITER: { limit: async () => ({ success: true }) },
   }
   const ctx = { waitUntil() {}, passThroughOnException() {} }
@@ -265,11 +276,11 @@ test.skipIf(!run)('round two: the product pathway on demo-data', async () => {
     Array.from({ length: Number(env.LAB_PARALLEL ?? 8) }, async () => {
       for (let file = queue.shift(); file; file = queue.shift()) {
         if (existsSync(join(dir, `${file.id}.json`))) continue
-        if (spent > 0.15) {
+        if (spent > 0.05) {
           usage = await keyUsage(apiKey)
           spent = 0
         }
-        if (!canSpend(usage + spent)) {
+        if (!canSpend(usage + spent, startUsage, budget, floor)) {
           log(`${name}: stopped at the budget before ${file.id}`)
           return
         }
