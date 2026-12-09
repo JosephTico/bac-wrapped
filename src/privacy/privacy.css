@@ -64,7 +64,7 @@
   gap: var(--space-sm);
 }
 
-.policy :is(h1, h2, p, ul) {
+.policy :is(h1, h2, p) {
   margin: 0;
 }
 
@@ -91,16 +91,6 @@
   font-weight: var(--weight-display);
   font-size: var(--text-xl);
   line-height: var(--leading-snug);
-}
-
-.policy ul {
-  display: grid;
-  gap: var(--space-xs);
-  padding-inline-start: 1.25em;
-}
-
-.policy li > ul {
-  margin-block-start: var(--space-xs);
 }
 
 .policy a {
@@ -244,7 +234,7 @@
     break-after: avoid;
   }
 
-  .policy :is(tr, li) {
+  .policy tr {
     break-inside: avoid;
   }
 }

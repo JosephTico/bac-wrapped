@@ -221,22 +221,37 @@
 }
 
 .drop-privacy {
-  display: flex;
-  align-items: start;
   gap: 0.4em;
   margin: 0;
   font-size: var(--text-sm);
-  line-height: var(--leading-snug);
-}
-
-.drop-privacy strong {
   font-weight: var(--weight-strong);
 }
 
-.drop-privacy .icon {
+/*
+ * A line of small type with an icon before it. The icon is centred on the
+ * capitals of the first line, also when the text wraps: it stands on the
+ * baseline (an SVG's baseline is its bottom edge) and comes down by half of
+ * what it is taller than a capital.
+ */
+.drop-privacy,
+.privacy-line {
+  display: flex;
+  align-items: baseline;
+}
+
+.drop-privacy .icon,
+.privacy-line .icon {
   flex: none;
   inline-size: 1.15em;
   block-size: 1.15em;
+  /* For engines without the `cap` unit: this face's capitals are about 0.7em tall. */
+  translate: 0 calc(0.225em + var(--icon-nudge, 0em));
+  translate: 0 calc((1.15em - 1cap) / 2 + var(--icon-nudge, 0em));
+}
+
+/* The lock's body is its heavy half, so centred to the pixel it still reads low: up a hair. */
+.drop-privacy .icon {
+  --icon-nudge: -0.04em;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -405,15 +420,19 @@
 }
 
 /* ── Fine print: personalisation ───────────────────────────────────
-   One small line on the page's own ground, directly above the start button. */
+   One small line on the page's own ground, with its icon. */
 
 .privacy {
-  flex-basis: 100%;
+  display: grid;
+  gap: var(--space-2xs);
+  max-inline-size: var(--measure);
 }
 
 .privacy-line {
+  gap: 0.5em;
   margin: 0;
   font-size: var(--text-sm);
+  /* Several lines of small type: body leading, or it reads as a block. */
   line-height: var(--leading-body);
 }
 
@@ -436,23 +455,6 @@
   content: '';
   position: absolute;
   inset: 50% -0.5rem auto;
-  block-size: 2.75rem;
-  translate: 0 -50%;
-}
-
-/* The way to the policy, after the toggle: lighter than it, and far enough that their tap areas do not meet. */
-.privacy-more {
-  position: relative;
-  margin-inline-start: var(--space-sm);
-  color: inherit;
-  text-underline-offset: 0.2em;
-  white-space: nowrap;
-}
-
-.privacy-more::after {
-  content: '';
-  position: absolute;
-  inset: 50% 0 auto;
   block-size: 2.75rem;
   translate: 0 -50%;
 }

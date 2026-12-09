@@ -155,9 +155,7 @@ export function UploadPage({
           />
           <p className="drop-privacy">
             <LockIcon />
-            <span>
-              Tus archivos <strong>no salen de tu dispositivo</strong>, salvo los que se leen con IA.
-            </span>
+            Tus estados de cuenta e información de transacciones nunca se almacenan.
           </p>
         </div>
         {files.entries.length > 0 && <Statements entries={files.entries} onRemove={files.remove} onRetry={files.retryWithAi} />}
@@ -175,8 +173,9 @@ export function UploadPage({
         </div>
       )}
 
+      <PrivacyNote on={ai} onChange={onAiChange} locked={aiLocked} />
+
       <div className="upload-actions">
-        <PrivacyNote on={ai} onChange={onAiChange} locked={aiLocked} />
         {readingWithAi > 0 && (
           <p id="start-wait" className="upload-wait">
             {waitingToStart(readingWithAi)}
