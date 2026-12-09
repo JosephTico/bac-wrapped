@@ -118,9 +118,14 @@ export function UploadPage({
       <section className="upload-files" aria-labelledby="drop-title">
         <div className="drop" data-dragging={dragging || undefined}>
           <h2 id="drop-title" className="drop-title">
-            {dragging ? 'Soltalos' : 'Soltá tus estados de cuenta'}
+            {dragging ? 'Soltalos' : 'Subí tus estados de cuenta'}
           </h2>
-          <p className="drop-line">Los PDF que tu banco te manda por correo cada mes: tarjetas, cuentas o los dos.</p>
+          {/* `role`: a list without markers of its own is not announced as one by every screen reader. */}
+          <ul className="drop-list" role="list">
+            <li>Los PDF de tus tarjetas de crédito o débito.</li>
+            <li>También los de tus cuentas de ahorro, para tener mejores datos.</li>
+            <li>Los bajás del sitio web de tu banco o de tu correo.</li>
+          </ul>
           <p className="drop-banks">{supportedLine(SUPPORTED_BANKS)}</p>
           <button
             type="button"

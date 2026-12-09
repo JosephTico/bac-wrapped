@@ -158,19 +158,58 @@
   letter-spacing: var(--tracking-display);
 }
 
-.drop-line {
+/* What to upload: each item continues the heading. The dots are drawn in the placard's ink, on the heading's left edge. */
+.drop-list {
+  display: grid;
+  gap: var(--space-2xs);
   margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-/* The banks that work: a list that grows, kept apart from the sentence and a size down. */
+.drop-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--space-xs);
+  text-wrap: pretty;
+}
+
+.drop-list li::before {
+  content: '';
+  inline-size: 0.375em;
+  block-size: 0.375em;
+  /* Centred on the first line, whatever its height. */
+  margin-block-start: 0.54em;
+  margin-block-start: calc((1lh - 0.375em) / 2);
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* The banks that work: a fact about the page, not an item, so it stands apart and a size down. */
 .drop-banks {
-  margin: 0;
+  margin: var(--space-2xs) 0 0;
   font-size: var(--text-sm);
   text-wrap: pretty;
 }
 
 .drop-pick {
   margin-block-start: var(--space-xs);
+}
+
+/* A short screen: the page's own spacing gives way, so the button to choose files stays in view under the list. */
+@media (height < 700px) {
+  /* Two classes: the page's own gap is set later in the cascade. */
+  .page.upload {
+    gap: var(--space-lg);
+  }
+
+  .upload-header {
+    gap: var(--space-sm);
+  }
+
+  .drop {
+    padding-block: var(--space-lg);
+  }
 }
 
 /* The whole area opens the picker, through its one real button. */
