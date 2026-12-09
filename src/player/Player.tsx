@@ -42,11 +42,27 @@ const HOLD_MS = 220
 const TAP_SLOP = 10
 /** Without `scrollend`, a scroll is over once no scroll event has come for this long. */
 const SCROLL_IDLE_MS = 120
+/** How long a turn that was prepared and never came stays prepared. */
+const ARM_MS = 300
+/** Sideways travel of a finger, in px, that says it is turning the page and not scrolling a list of the story. */
+const TURN_INTENT_PX = 6
+/** A list of the story is still moving if it scrolled this recently. */
+const LIST_QUIET_MS = 250
 
 /** Targets that keep their own pointer and key behaviour inside the feed. */
 const INTERACTIVE = 'a[href], button, input, select, textarea, label, summary, [role="button"], [data-interactive]'
 
 const isControl = (target: EventTarget) => target instanceof Element && target.closest(INTERACTIVE) !== null
+
+/** Whether a touch lands on something of the story that scrolls up and down: a sheet, a panel's rows. */
+function inList(target: EventTarget | null, feed: Element): boolean {
+  for (let node = target instanceof Element ? target : null; node && node !== feed; node = node.parentElement) {
+    if (node.scrollHeight <= node.clientHeight + 1) continue
+    const overflow = getComputedStyle(node).overflowY
+    if (overflow === 'auto' || overflow === 'scroll') return true
+  }
+  return false
+}
 /** A story control whose use holds the visit: all of them except the ones a story marks one-way. */
 const holdsClock = (target: EventTarget) => isControl(target) && holdsVisit(target as Element)
 const noop = () => {}
@@ -163,18 +179,34 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
 
   /**
    * Puts the panels on their turn before the first scrolled frame, so a scroll timeline
-   * that resolves a frame late never shows its start pose. Disarmed if no scroll follows.
+   * that resolves a frame late never shows its start pose. Taken off again if no scroll follows.
+   *
+   * Both rebuild the layers every story sits on, and iOS drops what a finger is doing to a
+   * list of the story when that happens under it: the list stops following, and a finger
+   * that was resting no longer scrolls it at all. So the panels are never taken off their
+   * turn under a finger or while a list still moves, and a finger that lands on a list
+   * prepares nothing until it shows that it is turning the page.
    */
   const armTimer = useRef(0)
+  const fingerDown = useRef(false)
+  const listMovedAt = useRef(0)
+  const disarmTurn = useCallback(function disarm() {
+    clearTimeout(armTimer.current)
+    const element = feed.current
+    if (!element || !landedRef.current) return
+    if (fingerDown.current || performance.now() - listMovedAt.current < LIST_QUIET_MS) {
+      armTimer.current = window.setTimeout(disarm, LIST_QUIET_MS)
+      return
+    }
+    element.removeAttribute('data-turning')
+  }, [])
   const armTurn = useCallback(() => {
     const element = feed.current
     if (!element || reducedMotion) return
     element.setAttribute('data-turning', '')
     clearTimeout(armTimer.current)
-    armTimer.current = window.setTimeout(() => {
-      if (landedRef.current) element.removeAttribute('data-turning')
-    }, 300)
-  }, [reducedMotion])
+    armTimer.current = window.setTimeout(disarmTurn, ARM_MS)
+  }, [reducedMotion, disarmTurn])
 
   const scrollToIndex = useCallback(
     (index: number) => {
@@ -283,13 +315,12 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
         setBrowse((old) => (old.shown && old.index === index ? old : { index, shown: true }))
       }
     }
-    let touching = false
     const land = () => {
       clearTimeout(idle)
       if (!isAligned(element.scrollLeft, width)) {
         // A scroll that ended between two stories (input the browser did not snap, such as wheel
         // events without gesture phases) settles on the nearer one; never under a finger.
-        if (!touching) element.scrollTo({ left: offsetOf(indexAt(element.scrollLeft, width, count), width), behavior: reducedMotion ? 'instant' : 'smooth' })
+        if (!fingerDown.current) element.scrollTo({ left: offsetOf(indexAt(element.scrollLeft, width, count), width), behavior: reducedMotion ? 'instant' : 'smooth' })
         return
       }
       aim.current = null
@@ -308,12 +339,12 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
       }
       turn.current = { person: false, cued: false }
       settle(landOn(positionRef.current, to))
-      // At rest no panel carries a transform: text stays sharp and nothing stays on a 3D layer.
-      element.removeAttribute('data-turning')
       if (!landedRef.current) {
         landedRef.current = true
         setLanded(true)
       }
+      // At rest no panel carries a transform: text stays sharp and nothing stays on a 3D layer.
+      disarmTurn()
       // Mounting the next neighbour is the heaviest render the player does: never mid-turn, and interruptible.
       const index = positionRef.current.index
       startTransition(() => setAnchor(index))
@@ -345,13 +376,32 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
       onTakeOver()
       if (event.deltaX !== 0 && landedRef.current) armTurn()
     }
-    const onTouchStart = () => {
-      touching = true
+    /** Where the finger went down, and whether this touch has prepared a turn. */
+    let touch = { x: 0, y: 0, armed: false }
+    const onTouchStart = (event: TouchEvent) => {
+      fingerDown.current = true
       onTakeOver()
-      if (landedRef.current) armTurn()
+      const point = event.touches[0]
+      touch = { x: point?.clientX ?? 0, y: point?.clientY ?? 0, armed: false }
+      if (!landedRef.current || inList(event.target, element)) return
+      touch.armed = true
+      armTurn()
+    }
+    // A finger that landed on a list: sideways, it is turning the page after all.
+    const onTouchMove = (event: TouchEvent) => {
+      const point = event.touches[0]
+      if (touch.armed || !landedRef.current || !point || event.touches.length > 1) return
+      const across = Math.abs(point.clientX - touch.x)
+      if (across < TURN_INTENT_PX || across <= Math.abs(point.clientY - touch.y) * 1.5) return
+      touch.armed = true
+      armTurn()
     }
     const onTouchEnd = (event: TouchEvent) => {
-      touching = event.touches.length > 0
+      fingerDown.current = event.touches.length > 0
+    }
+    // Scroll events do not bubble: heard on the way down, they tell when a list of the story moves.
+    const onListScroll = (event: Event) => {
+      if (event.target !== element) listMovedAt.current = performance.now()
     }
     const resize = new ResizeObserver(() => {
       width = element.clientWidth
@@ -366,8 +416,10 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
     element.addEventListener('scrollsnapchange', onSnap)
     element.addEventListener('wheel', onWheel, { passive: true })
     element.addEventListener('touchstart', onTouchStart, { passive: true })
+    element.addEventListener('touchmove', onTouchMove, { passive: true })
     element.addEventListener('touchend', onTouchEnd, { passive: true })
     element.addEventListener('touchcancel', onTouchEnd, { passive: true })
+    element.addEventListener('scroll', onListScroll, { capture: true, passive: true })
     resize.observe(element)
     return () => {
       cancelAnimationFrame(frame)
@@ -378,10 +430,12 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
       element.removeEventListener('scrollsnapchange', onSnap)
       element.removeEventListener('wheel', onWheel)
       element.removeEventListener('touchstart', onTouchStart)
+      element.removeEventListener('touchmove', onTouchMove)
       element.removeEventListener('touchend', onTouchEnd)
       element.removeEventListener('touchcancel', onTouchEnd)
+      element.removeEventListener('scroll', onListScroll, { capture: true })
     }
-  }, [count, settle, endPress, reducedMotion, armTurn, noteMove])
+  }, [count, settle, endPress, reducedMotion, armTurn, disarmTurn, noteMove])
 
   // The story clock. The route line is written directly to skip a render per frame.
   const elapsed = useRef(0)
