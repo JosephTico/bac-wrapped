@@ -1,8 +1,9 @@
 /**
  * Films the site's own opening and its preview reel as one 9:16 video for Instagram (1080×1920,
- * H.264, with a silent sound track): the opening plays as it does on a phone, the preview's board
- * then comes forward until it fills the frame, its stories play once round, and the last one
- * turns away onto an ending card: the wordmark and the site's address over the livery.
+ * 60 frames a second, H.264, with a silent sound track): the opening plays as it does on a phone
+ * up to its hand of stories, the cover comes forward out of the hand until it is the whole frame,
+ * the reel plays once round from there, and its last story turns away onto an ending card: the
+ * wordmark, the site's sentence and its address over the livery.
  *
  *   node scripts/intro-video.mjs [address] [file]
  *
@@ -12,10 +13,14 @@
  * DevTools protocol, as `opening-stills.mjs` does.
  *
  * It is the page, filmed, with these things done to it (`FILM_CSS` and `film` below):
+ * - the form and the rest of the page never show: of the page, only its wordmark, its livery
+ *   and its preview's board are in the film;
+ * - the board is the whole frame from the start, so the opening's hand lands on it there. Only
+ *   the cover comes forward, and its picture in the hand is a photograph of the board at that
+ *   size, taken first (the site's own is made for a board 9rem wide);
  * - the board's pause button is out of the picture: nobody can press it in a video;
- * - the reel is held on its cover while the board comes forward, by a transform;
- * - the ending card is the page's own wordmark where the opening stands it, its livery in the
- *   opening's colours, and one line that is not on the page: the address.
+ * - the ending card adds two lines that are not on the page as lines of their own: the sentence
+ *   under the wordmark, read from the page, and the address.
  *
  * The page runs `SLOW` times slower than written while it is filmed, its clock and its CSS
  * animations alike, and the video takes one frame for each of its own from what Chrome drew.
@@ -36,23 +41,24 @@ const FFMPEG = process.env.FFMPEG ?? 'ffmpeg'
 const HOST = /SITE_HOST = '([^']+)'/.exec(await readFile(join(ROOT, 'src', 'site.ts'), 'utf8'))?.[1]
 if (!HOST) throw new Error('`SITE_HOST` was not found in src/site.ts.')
 
-/** A phone's page, 9:16, and how many pixels each of its points takes: 1080 by 1920. Narrower than 30rem, so the page is laid out as on a phone. */
+/** A phone's page, 9:16, and how many pixels each of its points takes: 1080 by 1920. */
 const VIEW = { width: 450, height: 800, scale: 2.4 }
-/** Instagram plays 30 frames a second. */
-const FPS = Number(process.env.FPS ?? 30)
+const FPS = Number(process.env.FPS ?? 60)
 /** How many times slower the page runs while it is filmed. Chrome hands over some fifty frames a second at this size: this many times that is what each second of the video has to choose from. */
-const SLOW = Number(process.env.SLOW ?? 4)
+const SLOW = Number(process.env.SLOW ?? 5)
 
-/** The page stands this long once it has formed, before the board comes forward. In the video's own ms, as all of these. */
-const PAGE_RESTS = 900
-/** The board's way forward. */
-const ZOOM = 900
-/** The cover fills the frame for a moment before the reel goes on (which then waits its own second). */
-const COVER_RESTS = 150
+/** The cover's way out of the hand to the whole frame, in the video's own ms. Within the opening's own settling (`SETTLE_MS`, 900), which ends the hand. */
+const ZOOM = 720
 /** A story's turn: `--duration-flip`. The last one turns away onto the ending card. */
 const TURN = 550
 /** The ending card stands this long. */
 const CARD_STANDS = Number(process.env.CARD ?? 10_000)
+/**
+ * The board's edge and its cream outline end this far outside the picture, in the page's px: nine
+ * of the video's pixels on either side, and sixteen above and below, so the board is a whole
+ * number of pixels there and 9:16 still.
+ */
+const OVER = 3.75
 
 /**
  * Runs first in the page: its clock, timers and frames run `slow` times slower. CSS animations are
@@ -76,27 +82,56 @@ function slowClock(slow) {
   }
 }
 
-/** The film's own rules. The curves are the page's: `--ease-roll` for the board, `--ease-out` for the address. */
+/** The page's own curves: `--ease-roll` for what travels, `--ease-out` for what arrives. */
+const ROLL = 'cubic-bezier(0.65, 0, 0.12, 1)'
+const OUT = 'cubic-bezier(0.23, 1, 0.32, 1)'
+
+/** The film's own rules. `:root` in front of a selector only makes it win over the page's rule for the same thing. */
 const FILM_CSS = `
 .intro-pause { opacity: 0 !important; }
 
-/* The board comes forward: over the form, until it is the whole frame. */
-:root[data-film-front] .upload-header { position: relative; z-index: 30; }
-.intro-frame { transform-origin: 0 0; transition: transform ${ZOOM}ms cubic-bezier(0.65, 0, 0.12, 1), border-radius ${ZOOM}ms cubic-bezier(0.65, 0, 0.12, 1); }
-:root[data-film='reel'] .intro-frame { transform: translate(var(--film-x), var(--film-y)) scale(var(--film-s)); border-radius: 0; }
+/* Of the page, only the wordmark is in the film, and it stays where the opening stands it. */
+:root .upload :is(.upload-lead, .upload-files, .upload-choices, .upload-actions, .upload-footer) { visibility: hidden; }
+:root .upload:is([data-opening='settle'], :not([data-opening])) .upload-wordmark { position: relative; translate: var(--open-x, 0) var(--open-y, 0); scale: var(--open-s, 1); transition: none; }
 
-/* Behind it the ending card is set: the wordmark where the opening stands it, the address under it, and nothing else of the page. */
-:root[data-film-card] .upload :is(.upload-lead, .upload-files, .upload-choices, .upload-actions, .upload-footer) { visibility: hidden; }
-:root[data-film-card] .upload .upload-wordmark { position: relative; translate: var(--open-x, 0) var(--open-y, 0); scale: var(--open-s, 1); }
-.film-address { position: fixed; z-index: 29; inset-inline: 0; margin: 0; color: var(--color-fg); font-family: var(--font-body); font-weight: var(--weight-strong); line-height: 1; text-align: center; white-space: nowrap; opacity: 0; }
+/* The board is the whole frame (\`forward\`), out of sight until the hand has landed on it. */
+.intro-frame { transform-origin: 0 0; transform: translate(var(--film-x, 0), var(--film-y, 0)) scale(var(--film-s, 1)); border-radius: 0; }
+:root .upload[data-opening='settle'] .intro { transition: opacity 1ms linear ${ZOOM - 10}ms; }
+:root .upload:not([data-opening]) .upload-header { position: relative; z-index: 30; }
+
+/*
+ * From the opening to the reel: the cover, the middle of the hand, comes straight forward until it is the
+ * whole frame, over the rest of the hand and over the wordmark; it lands on the board, which takes over from
+ * it. The rest of the hand stays as it was dealt (the page's rule for a dealt board, said again) and is gone
+ * once the cover hides it.
+ */
+:root .upload[data-opening='settle'] .upload-header { z-index: 1; }
+:root .opening-hand[data-phase='settle'] .opening-board {
+  opacity: 0;
+  translate: calc(-50% + var(--k) * var(--w) * 0.8) calc(-50% + max(var(--k), -1 * var(--k)) * var(--w) * 0.14);
+  rotate: calc(var(--k) * 5deg);
+  scale: 1;
+  transition: opacity 1ms linear ${ZOOM - 40}ms;
+}
+:root .opening-hand[data-phase='settle'] .opening-board:nth-child(3) {
+  border-radius: 0;
+  outline-color: transparent;
+  translate: calc(-50% + var(--gather-x, 0px)) calc(-50% + var(--gather-y, 0px));
+  rotate: 0deg;
+  scale: var(--gather-s, 1);
+  transition: translate ${ZOOM}ms ${ROLL}, scale ${ZOOM}ms ${ROLL}, border-radius ${ZOOM}ms ${ROLL}, outline-color ${ZOOM}ms ${ROLL}, opacity 150ms linear ${ZOOM}ms;
+}
+
+/* The ending card's lines, set behind the board: in the type of the sentence under the wordmark on the page. */
+.film-line { position: fixed; z-index: 29; margin: 0; color: var(--color-fg); font-family: var(--font-body); font-weight: var(--weight-strong); line-height: var(--leading-snug); text-wrap: balance; opacity: 0; }
 
 /* The last story turns away as every story does, with no story behind it: the card is what it leaves. The board is gone before the reel would land on its next. */
 :root[data-film-end] :is(.intro-frame, .intro-screen, .reel) { background: none !important; outline-color: transparent; }
 :root[data-film-end] .reel-face[data-role='next'] { visibility: hidden !important; }
 :root[data-film-end] .intro-frame { animation: film-gone 1ms linear ${TURN - 10}ms forwards; }
-:root[data-film-end] .film-address { animation: film-address 450ms cubic-bezier(0.23, 1, 0.32, 1) ${TURN - 50}ms both; }
+:root[data-film-end] .film-line { animation: film-line 450ms ${OUT} calc(${TURN - 50}ms + var(--nth) * 140ms) both; }
 @keyframes film-gone { to { visibility: hidden; } }
-@keyframes film-address { from { opacity: 0; translate: 0 0.6em; } to { opacity: 1; translate: 0 0; } }
+@keyframes film-line { from { opacity: 0; translate: 0 0.6em; } to { opacity: 1; translate: 0 0; } }
 `
 
 /** Runs first in the page, after the clock: the film's rules, and what the script asks of the page. */
@@ -123,43 +158,48 @@ function film(css, host) {
         endedAt: window.__film.endedAt,
       }
     },
-    /** The reel's own button: stop, or go on. */
-    press: () => document.querySelector('.intro-pause').click(),
-    /** The board comes forward until it is the whole frame, and a hair more: its edge and its cream outline end outside the picture. */
-    forward() {
+    /** The board is the whole frame, and `over` px more on every side. The livery keeps the opening's colours when the page would take them back. */
+    forward(over) {
       const box = document.querySelector('.intro-frame').getBoundingClientRect()
-      const over = 1.5
       const scale = (innerWidth + 2 * over) / box.width
       root().style.setProperty('--film-x', `${-box.left - over}px`)
       root().style.setProperty('--film-y', `${-box.top - (box.height * scale - innerHeight) / 2}px`)
       root().style.setProperty('--film-s', String(scale))
-      root().setAttribute('data-film-front', '')
-      root().setAttribute('data-film', 'reel')
+      const livery = document.querySelector('.livery')
+      const keep = () => livery.getAttribute('data-mode') !== 'opening' && livery.setAttribute('data-mode', 'opening')
+      new MutationObserver(keep).observe(livery, { attributes: true, attributeFilter: ['data-mode'] })
     },
-    /** Behind the board, now the whole frame: the ending card. Returns where the wordmark stands. */
+    /** Ends the opening at once, as a key does. */
+    skip: () => dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift' })),
+    /** The reel's own button: stop, or go on. */
+    press: () => document.querySelector('.intro-pause').click(),
+    /**
+     * Behind the board: the ending card's lines, under the wordmark and from its left edge, as the sentence is on the page.
+     * The sentence is the page's own; the address stands apart from it, lower. Returns where everything stands.
+     */
     card() {
-      root().setAttribute('data-film-card', '')
       const mark = document.querySelector('.upload-wordmark').getBoundingClientRect()
-      const line = document.createElement('p')
-      line.className = 'film-address'
-      const words = document.createElement('span')
-      words.textContent = host
-      line.append(words)
-      // Under the wordmark, in the type of the sentence that stands there on the page, and four fifths as wide: measured, then sized.
-      line.style.fontSize = '100px'
-      line.style.top = `${mark.bottom + mark.height * 0.2}px`
-      document.querySelector('main.upload').append(line)
-      line.style.fontSize = `${(100 * mark.width * 0.8) / words.getBoundingClientRect().width}px`
-      return { left: mark.left, top: mark.top, width: mark.width, height: mark.height }
+      const main = document.querySelector('main.upload')
+      const line = (name, text, top, nth) => {
+        const element = document.createElement('p')
+        element.className = 'film-line'
+        element.setAttribute('data-line', name)
+        element.textContent = text
+        element.style.cssText = `left: ${mark.left}px; top: ${top}px; inline-size: ${mark.width}px; font-size: ${mark.width * 0.076}px; --nth: ${nth}`
+        main.append(element)
+        return element.getBoundingClientRect()
+      }
+      const sentence = line('sentence', document.querySelector('.upload-lead').textContent, mark.bottom + mark.height * 0.26, 0)
+      const address = line('address', host, sentence.bottom + mark.height * 0.5, 1)
+      return { mark: [mark.top, mark.bottom], sentence: [sentence.top, sentence.bottom], address: [address.top, address.bottom], height: innerHeight }
     },
-    /** Once round: when the reel turns back to its first story, that turn is the end. The livery takes the opening's colours and surges, as when the page leads on. */
+    /** Once round: when the reel turns back to its first story, that turn is the end. The livery surges, as when the page leads on. */
     endOnceRound(first) {
       const reel = document.querySelector('.reel')
       const watch = new MutationObserver(() => {
         if (!reel.hasAttribute('data-turning') || reel.querySelector('.reel-face[data-role="next"]')?.getAttribute('data-story') !== first) return
         watch.disconnect()
         root().setAttribute('data-film-end', '')
-        document.querySelector('.livery')?.setAttribute('data-mode', 'opening')
         dispatchEvent(new CustomEvent('livery:kick', { detail: { x: null } }))
         window.__film.endedAt = performance.now()
       })
@@ -196,7 +236,8 @@ try {
     socket.addEventListener('error', () => reject(new Error('Chrome did not answer')), { once: true })
   })
   const calls = new Map()
-  const heard = new Map()
+  /** What each tab is listening for. */
+  const tabs = new Map()
   let lastId = 0
   socket.addEventListener('message', (event) => {
     const message = JSON.parse(event.data)
@@ -205,33 +246,78 @@ try {
       calls.delete(message.id)
       if (message.error) call?.reject(new Error(message.error.message))
       else call?.resolve(message.result)
-    } else heard.get(message.method)?.(message.params)
+    } else tabs.get(message.sessionId)?.get(message.method)?.(message.params)
   })
-  let sessionId
-  const send = (method, params = {}) =>
+  const call = (method, params, sessionId) =>
     new Promise((resolve, reject) => {
       const id = ++lastId
       calls.set(id, { resolve, reject })
       socket.send(JSON.stringify({ id, method, params, sessionId }))
     })
-  /** Runs an expression in the page and returns its value. */
-  const ask = async (expression) => {
-    const { result, exceptionDetails } = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })
-    if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text)
-    return result.value
+
+  /** A tab on the phone's page, slowed, with the film's rules in it. `scale` is how many pixels each of its points takes. */
+  async function open(scale = VIEW.scale) {
+    const { targetId } = await call('Target.createTarget', { url: 'about:blank' })
+    const { sessionId } = await call('Target.attachToTarget', { targetId, flatten: true })
+    const heard = new Map()
+    tabs.set(sessionId, heard)
+    const send = (method, params = {}) => call(method, params, sessionId)
+    /** Runs an expression in the page and returns its value. */
+    const ask = async (expression) => {
+      const { result, exceptionDetails } = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })
+      if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text)
+      return result.value
+    }
+    await send('Page.enable')
+    await send('Animation.enable')
+    await send('Emulation.setDeviceMetricsOverride', { width: VIEW.width, height: VIEW.height, deviceScaleFactor: scale, mobile: true })
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: `(${slowClock})(${SLOW});(${film})(${JSON.stringify(FILM_CSS)}, ${JSON.stringify(HOST)})` })
+    // CSS animations and transitions, on the same slow clock: now, and again for the document about to load.
+    const slowAnimations = () => send('Animation.setPlaybackRate', { playbackRate: 1 / SLOW }).catch(() => {})
+    await slowAnimations()
+    heard.set('Page.frameNavigated', slowAnimations)
+    heard.set('Page.domContentEventFired', slowAnimations)
+    const state = () => ask('window.__film?.state() ?? null')
+    /** Asks the page until `test` holds, and returns what it then said. `seconds` are the video's. */
+    const until = async (what, test, seconds = 30) => {
+      const limit = Date.now() + seconds * 1000 * SLOW
+      for (;;) {
+        const now = await state()
+        if (now && test(now)) return now
+        if (Date.now() > limit) throw new Error(`The page never got to: ${what}. It said ${JSON.stringify(now)}`)
+        await sleep(20)
+      }
+    }
+    return { send, ask, heard, until, close: () => call('Target.closeTarget', { targetId }) }
   }
 
-  const { targetId } = await send('Target.createTarget', { url: 'about:blank' })
-  ;({ sessionId } = await send('Target.attachToTarget', { targetId, flatten: true }))
-  await send('Page.enable')
-  await send('Animation.enable')
-  await send('Emulation.setDeviceMetricsOverride', { width: VIEW.width, height: VIEW.height, deviceScaleFactor: VIEW.scale, mobile: true })
-  await send('Page.addScriptToEvaluateOnNewDocument', { source: `(${slowClock})(${SLOW});(${film})(${JSON.stringify(FILM_CSS)}, ${JSON.stringify(HOST)})` })
-  // CSS animations and transitions, on the same slow clock: now, and again for the document about to load.
-  const slowAnimations = () => send('Animation.setPlaybackRate', { playbackRate: 1 / SLOW }).catch(() => {})
-  await slowAnimations()
-  heard.set('Page.frameNavigated', slowAnimations)
-  heard.set('Page.domContentEventFired', slowAnimations)
+  // First, the cover as the board draws it in the film: the hand's cover is this photograph, so it is as sharp as the board it
+  // lands on. Here the board is the page, drawn with as many pixels as the film's board has, margins included: the same picture
+  // pixel for pixel, so nothing is seen when the board takes over.
+  let cover
+  {
+    const tab = await open((VIEW.scale * (VIEW.width + 2 * OVER)) / VIEW.width)
+    await tab.send('Page.navigate', { url: ADDRESS })
+    await tab.until('its opening', (now) => now.opening === 'stage', 20)
+    await tab.ask(`window.__film.forward(0); window.__film.skip()`)
+    await tab.until('its stories', (now) => now.opening === 'over' && now.story !== null, 20)
+    await tab.ask(`window.__film.press(); document.fonts.ready.then(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))`)
+    cover = (await tab.send('Page.captureScreenshot', { format: 'png' })).data
+    await tab.close()
+    console.log('          the cover is photographed at the whole frame')
+  }
+
+  const tab = await open()
+  const { send, ask, heard, until } = tab
+  // The cover's picture is asked for anew, and answered with the photograph.
+  let answered = 0
+  await send('Network.enable')
+  await send('Network.setCacheDisabled', { cacheDisabled: true })
+  heard.set('Fetch.requestPaused', ({ requestId }) => {
+    answered += 1
+    void send('Fetch.fulfillRequest', { requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'image/png' }], body: cover })
+  })
+  await send('Fetch.enable', { patterns: [{ urlPattern: '*cover*.webp*' }] })
 
   // Every frame Chrome draws, with the moment it was shown.
   const frames = []
@@ -248,37 +334,21 @@ try {
 
   await send('Page.navigate', { url: ADDRESS })
   const began = Date.now()
-  const state = () => ask('window.__film?.state() ?? null')
-  /** Asks the page until `test` holds, and returns what it then said. `seconds` are the video's. */
-  const until = async (what, test, seconds = 30) => {
-    const limit = Date.now() + seconds * 1000 * SLOW
-    for (;;) {
-      const now = await state()
-      if (now && test(now)) return now
-      if (Date.now() > limit) throw new Error(`The page never got to: ${what}. It said ${JSON.stringify(now)}`)
-      await sleep(20)
-    }
-  }
-  /** Waits `ms` of the video's time. */
-  const rest = (ms) => sleep(ms * SLOW)
   const say = (now, text) => console.log(`${(now / 1000).toFixed(2).padStart(6)} s  ${text}`)
 
   const staged = await until('its opening', (now) => now.opening === 'stage', 20)
+  await ask(`window.__film.forward(${OVER})`)
   say(staged.now, 'the opening is on')
+  const settling = await until('the end of its stage', (now) => now.opening !== 'stage')
+  say(settling.now, 'the cover comes forward out of the hand')
+  if (answered === 0) throw new Error('The hand never asked for its cover: its picture is no longer named `cover….webp`.')
   const formed = await until('the end of its opening', (now) => now.opening === 'over')
-  say(formed.now, 'the page has formed')
-  // The reel waits on its cover while the board comes forward: a second is all it would stand there by itself.
-  await ask('window.__film.press()')
+  say(formed.now, 'the board has taken over')
   const first = (await until('its stories', (now) => now.story !== null, 20)).story
-  await rest(PAGE_RESTS)
-  await ask('window.__film.forward()')
-  say((await state()).now, 'the board comes forward')
-  await rest(ZOOM + COVER_RESTS)
-  const mark = await ask('window.__film.card()')
-  console.log(`          the ending card is set behind it: the wordmark at ${Math.round(mark.left)}, ${Math.round(mark.top)}, ${Math.round(mark.width)} by ${Math.round(mark.height)}`)
+  const card = await ask('window.__film.card()')
+  const share = (pair) => pair.map((y) => `${Math.round((y / card.height) * 100)}%`).join(' to ')
+  console.log(`          the ending card is set behind it: wordmark ${share(card.mark)} of the height, sentence ${share(card.sentence)}, address ${share(card.address)}`)
   await ask(`window.__film.endOnceRound(${JSON.stringify(first)})`)
-  await ask('window.__film.press()')
-  say((await state()).now, `the reel goes on from ${first}`)
 
   // Once round: every story after the first, then the turn that ends it.
   let last = { story: first, turning: false }
