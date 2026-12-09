@@ -1,6 +1,6 @@
-import { formatColones, formatMonthName, plural } from '../../format'
-import { CATEGORY_LABELS } from '../../insights/labels'
+import { formatColones, formatMoneyValue, formatMonthName, plural } from '../../format'
 import type { WrappedData } from '../../insights/types'
+import type { RankRow } from '../kit'
 
 export const HEADING = 'TU GASTO, MES A MES'
 export const PEAK = 'más gasto'
@@ -38,14 +38,12 @@ export interface MonthRow {
   hasPurchases: boolean
   /** The AI's nickname, else the month's top merchant; `sin compras` on an empty month. */
   era: string
-  /** The era is only the top merchant's name, which the open row already gives. */
-  plain: boolean
   peak: boolean
   sticker: string | null
   amount: string
   count: string
-  merchant: string | null
-  category: string | null
+  /** The month's biggest purchases, at most ten: day and short month, merchant, amount as charged. */
+  purchases: RankRow[]
   /** The month as a sentence of the text alternative; null without purchases. */
   spoken: string | null
 }
@@ -63,7 +61,6 @@ export function rows(data: WrappedData): MonthRow[] {
     const count = plural(entry.count, 'compra', 'compras')
     const nickname = data.narrative?.eras[entry.month]
     const era = hasPurchases ? (nickname ?? entry.topMerchant ?? count) : EMPTY
-    const category = entry.topCategory
     const name = formatMonthName(entry.month)
     const amount = formatColones(entry.spent.totalCrc)
     const spent = entry.topMerchant ? `En ${name} gastaste ${amount}, sobre todo en ${entry.topMerchant}.` : `En ${name} gastaste ${amount}.`
@@ -74,16 +71,23 @@ export function rows(data: WrappedData): MonthRow[] {
       share: hasPurchases ? Math.max(0, entry.spent.totalCrc) / largest : 0,
       hasPurchases,
       era,
-      plain: era === entry.topMerchant,
       peak,
       sticker: !compared ? null : peak ? PEAK : hasPurchases && entry.month === months.quietest ? QUIETEST : null,
       amount,
       count,
-      merchant: entry.topMerchant ? `Sobre todo en ${entry.topMerchant}` : null,
-      category: category ? (data.categories?.find((known) => known.id === category)?.label ?? CATEGORY_LABELS[category]) : null,
+      purchases: entry.purchases.map((purchase, index) => ({
+        key: `${purchase.date}-${index}`,
+        lead: `${Number(purchase.date.slice(8, 10))} ${mon(purchase.date.slice(0, 7)).toLocaleLowerCase('es')}`,
+        name: purchase.name,
+        amount: formatMoneyValue(purchase.amount),
+      })),
       spoken: !hasPurchases ? null : nickname ? `${name.charAt(0).toLocaleUpperCase('es')}${name.slice(1)}, «${nickname}»: ${amount}.` : spent,
     }
   })
+}
+
+export function purchasesLabel(row: MonthRow): string {
+  return `Tus compras más grandes de ${row.name}`
 }
 
 export function describe(data: WrappedData): string {

@@ -1,6 +1,8 @@
-import { formatColones, formatMoneyValue, formatPercent, plural } from '../../format'
+import { formatColones, formatCount, formatMoneyValue, formatPercent, plural } from '../../format'
 import type { MerchantStat, WrappedData } from '../../insights/types'
-import type { Tone } from '../kit'
+import type { RankRow, Tone } from '../kit'
+import { EXPAND } from '../kit/copy'
+import { expandCount } from '../kit/expand-rules'
 import { weekdayHabit } from '../top-merchant/copy'
 
 export const TEASER = 'Y estos son los que le siguen.'
@@ -22,6 +24,30 @@ export function rowBox(index: number): { top: number; height: number } {
 
 export function rows(data: WrappedData): MerchantStat[] {
   return data.merchants?.bySpend.slice(0, 5) ?? []
+}
+
+/** The opener stands under the stack, beside the touch label, inside the expansion's window (which ends at y 86). */
+export const OPENER_Y = 78.2
+
+/** The whole ranking the five rows are the head of: place, name, amount, purchases. */
+export function ranking(data: WrappedData): RankRow[] {
+  return (data.merchants?.ranking ?? []).slice(0, 100).map((merchant, index) => ({
+    key: merchant.key,
+    lead: String(index + 1),
+    name: merchant.name,
+    amount: formatColones(merchant.totalCrc),
+    detail: plural(merchant.count, 'compra', 'compras'),
+  }))
+}
+
+/** `Ver el top 43`, or null when the five rows are all there is. */
+export function opener(data: WrappedData): string | null {
+  const count = expandCount(data.merchants?.ranking.length ?? 0, rows(data).length)
+  return count === null ? null : EXPAND.all(count)
+}
+
+export function rankingLabel(count: number): string {
+  return `Los ${formatCount(count)} comercios donde más gastaste`
 }
 
 /** The row's accessible name; its pressed state says whether it is turned over. */

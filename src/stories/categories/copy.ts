@@ -1,6 +1,6 @@
-import { formatPercent, plural } from '../../format'
-import type { CategoryStat, WrappedData } from '../../insights/types'
-import type { Tone } from '../kit'
+import { formatColones, formatPercent, plural } from '../../format'
+import type { CategoryStat, RankedMerchant, WrappedData } from '../../insights/types'
+import type { RankRow, Tone } from '../kit'
 
 export const HEADING = 'EN QUÉ SE TE FUE'
 
@@ -12,10 +12,10 @@ export const TEASER = 'Así se repartió tu plata.'
  * `top` leaves a line of bare ground under the heading (which ends at y
  * 18.5) for the touch label, clear of both at any frame shape. A board is
  * `base` tall plus its share of what is spare, up to `cap`, so none is
- * mostly empty; an open one is `open` tall. From `big` a board letters its
- * label at headline size.
+ * mostly empty. From `big` a board letters its label at headline size. An
+ * open board's panel may take the whole column.
  */
-export const COLUMN = { top: 22.5, height: 57.5, to: 84, base: 5.6, cap: 11, open: 24, big: 8.5 } as const
+export const COLUMN = { top: 22.5, height: 57.5, to: 84, base: 5.6, cap: 11, big: 8.5 } as const
 
 /** Board colours from the top down, each with the tone of its percentage sticker. */
 const TONES: readonly [board: Tone, sticker: Tone][] = [
@@ -38,6 +38,8 @@ export interface Board {
   totalCrc: number
   count: number
   topMerchant: string
+  /** The category's merchants by spend, at most ten: what the board opens into. */
+  merchants: readonly RankedMerchant[]
   tone: Tone
   /** The sticker's tone on that board. */
   sticker: Tone
@@ -60,6 +62,7 @@ export function boards(data: WrappedData): Board[] {
       totalCrc: category.total.totalCrc,
       count: category.count,
       topMerchant: category.topMerchant,
+      merchants: category.merchants,
       tone,
       sticker,
     }
@@ -75,17 +78,30 @@ export function closing(data: WrappedData): string | null {
   return `Y ${plural(rest.length, 'categoría', 'categorías')} más: ${share}`
 }
 
-/** Board heights in cqb: at rest, or with the board at `open` expanded and the others giving way. */
-export function heights(list: readonly Board[], open: number | null): number[] {
-  const closed = list.filter((_, index) => index !== open)
-  const spare = Math.max(0, COLUMN.height - (open === null ? 0 : COLUMN.open) - closed.length * COLUMN.base)
-  const shares = closed.reduce((sum, board) => sum + board.share, 0)
-  return list.map((board, index) => (index === open ? COLUMN.open : Math.min(COLUMN.cap, COLUMN.base + (shares > 0 ? (board.share / shares) * spare : 0))))
+/** Board heights in cqb: each its base plus its share of what is spare. */
+export function heights(list: readonly Board[]): number[] {
+  const spare = Math.max(0, COLUMN.height - list.length * COLUMN.base)
+  const shares = list.reduce((sum, board) => sum + board.share, 0)
+  return list.map((board) => Math.min(COLUMN.cap, COLUMN.base + (shares > 0 ? (board.share / shares) * spare : 0)))
 }
 
-/** What an open board adds under its row. */
+/** What an open board says to assistive tech before its list. */
 export function more(board: Board): [string, string] {
   return [plural(board.count, 'compra', 'compras'), `Sobre todo en ${board.topMerchant}`]
+}
+
+/** The open board's own facts, under its name. */
+export function facts(board: Board): string {
+  return `${plural(board.count, 'compra', 'compras')} · ${formatPercent(board.share)}`
+}
+
+/** What a board opens into: its merchants, biggest first. */
+export function merchantRows(board: Board): RankRow[] {
+  return board.merchants.map((merchant, index) => ({ key: merchant.key, lead: String(index + 1), name: merchant.name, amount: formatColones(merchant.totalCrc) }))
+}
+
+export function merchantsLabel(board: Board): string {
+  return `Donde más gastaste en ${board.name}`
 }
 
 export function describe(data: WrappedData): string {

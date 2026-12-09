@@ -9,8 +9,6 @@ export const LIST_TOP = 20
 export const LIST_HEIGHT = 62
 /** A row never grows past this at rest, so a short year does not become three huge bars. */
 export const MAX_REST = 8
-/** An open row. */
-export const OPEN = 22
 /** Bars start at x 18 and stop at x 86, clear of the rail livery (x 88–99). */
 export const LIST_END = 86
 export const TRACK = LIST_END - 18

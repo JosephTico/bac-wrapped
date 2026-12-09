@@ -1,8 +1,8 @@
-import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
-import { At, FittedBlock, Line, Sticker, Story, Tag, Teaser, TouchLabel, useStoryTimeline } from '../kit'
+import { useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
+import { At, ExpandFace, ExpandMark, ExpandNode, FittedBlock, RankList, Sticker, Story, Teaser, TouchLabel, useExpandNode, useStoryTimeline } from '../kit'
 import type { StoryProps } from '../types'
-import { HEADING, rows, teaser, type MonthRow } from './copy'
-import { BAR_FLOOR, BAR_PAD, GAP, HEADING_TOP, LIST_END, LIST_HEIGHT, LIST_TOP, MAX_REST, OPEN, ROW_VARS, TRACK, barLength, eraFits, place, type Placement } from './layout'
+import { HEADING, purchasesLabel, rows, teaser, type MonthRow } from './copy'
+import { BAR_FLOOR, BAR_PAD, GAP, HEADING_TOP, LIST_END, LIST_HEIGHT, LIST_TOP, MAX_REST, ROW_VARS, TRACK, barLength, eraFits, place, type Placement } from './layout'
 import './months.css'
 
 /** The rows follow the heading; the peak takes its colour and the impact once they are in. */
@@ -11,11 +11,14 @@ const PEAK = 4.7
 
 export function Months({ data }: StoryProps) {
   const list = rows(data)
-  const [open, setOpen] = useState<string | null>(null)
+  // A month is a node that expands: it opens into its biggest purchases over the list, and the other months give way.
+  const node = useExpandNode<string>()
+  const opened = node.open !== null
+  const shown = list.find((row) => row.month === node.shown)
   const [root, placements] = usePlacements(list)
   // One touch label for the list: it hangs under the last month that opens, on the ground the list leaves above y 86.
   const hintRow = list.findLastIndex((row) => row.hasPurchases)
-  const story = useStoryTimeline({ settle: 5.3, waiting: open !== null }, (tl, at) => {
+  const story = useStoryTimeline({ settle: 5.3, waiting: opened }, (tl, at) => {
     const { duration, ease, stagger } = at.motion
     at.land('.months-heading [data-fit-line]', at.reveal)
     at.select('.months-row').forEach((row, index) => {
@@ -50,8 +53,9 @@ export function Months({ data }: StoryProps) {
       <At y={LIST_TOP} h={LIST_HEIGHT} to={LIST_END}>
         <ol
           ref={root}
-          className="months-list"
-          data-open={open !== null || undefined}
+          className={opened ? 'months-list months-away' : 'months-list'}
+          // While a month is open the others are out of reach, under its panel.
+          inert={opened}
           style={
             {
               ...ROW_VARS,
@@ -59,7 +63,6 @@ export function Months({ data }: StoryProps) {
               '--months-talls': placements.filter((placement) => placement.tall).length,
               '--months-height': `${LIST_HEIGHT}cqb`,
               '--months-max': `${MAX_REST}cqb`,
-              '--months-open': `${OPEN}cqb`,
             } as CSSProperties
           }
         >
@@ -69,20 +72,24 @@ export function Months({ data }: StoryProps) {
               row={row}
               // Before the first measure: nothing inside a bar, so nothing can overflow one.
               placement={placements[index] ?? { era: 'out', lines: [row.era], pin: row.sticker ? 'out' : null, stack: false, tall: false, cut: false }}
-              open={open === row.month}
-              onToggle={() => setOpen((old) => (old === row.month ? null : row.month))}
+              open={node.open === row.month}
+              onToggle={(element) => node.toggle(row.month, element)}
               hint={index === hintRow}
             />
           ))}
         </ol>
+        {shown && (
+          <ExpandNode state={node} label={shown.name} head={<ExpandFace name={shown.name.toLocaleUpperCase('es')} amount={shown.amount} facts={shown.count} />}>
+            <RankList label={purchasesLabel(shown)} rows={shown.purchases} />
+          </ExpandNode>
+        )}
       </At>
     </Story>
   )
 }
 
-function Row({ row, placement, open, hint, onToggle }: { row: MonthRow; placement: Placement; open: boolean; hint: boolean; onToggle(): void }) {
-  const detail = useId()
-  // One span per line; a squeezed or open row runs them together on one line.
+function Row({ row, placement, open, hint, onToggle }: { row: MonthRow; placement: Placement; open: boolean; hint: boolean; onToggle(element: HTMLElement): void }) {
+  // One span per line of the era, as it was measured.
   const era = (
     <span className="months-era">
       {placement.lines.map((line, index) => (
@@ -97,9 +104,7 @@ function Row({ row, placement, open, hint, onToggle }: { row: MonthRow; placemen
     <li
       className="months-row"
       data-share={row.share}
-      data-open={open || undefined}
       data-peak={row.peak || undefined}
-      data-plain={row.plain || undefined}
       data-era={placement.era}
       data-pin={placement.pin ?? undefined}
       data-stack={placement.stack || undefined}
@@ -107,12 +112,14 @@ function Row({ row, placement, open, hint, onToggle }: { row: MonthRow; placemen
       style={{ '--share': row.share } as CSSProperties}
     >
       {row.hasPurchases && (
-        <button type="button" className="months-toggle" aria-expanded={open} aria-controls={detail} aria-label={`${row.name}: ${row.era}`} onClick={onToggle}>
+        <button type="button" className="months-toggle" aria-expanded={open} aria-label={`${row.name}: ${row.era}`} onClick={(event) => onToggle(event.currentTarget)}>
           {hint && <TouchLabel story="months" gesture="open" />}
         </button>
       )}
       <span className="months-mon" aria-hidden="true">
         {row.short}
+        {/* The mark that says the month opens. */}
+        {row.hasPurchases && <ExpandMark />}
       </span>
       <div className="months-track">
         {row.hasPurchases && (
@@ -126,18 +133,6 @@ function Row({ row, placement, open, hint, onToggle }: { row: MonthRow; placemen
                   </Sticker>
                 </span>
               )}
-            </div>
-            <div className="months-detail" id={detail}>
-              <p className="months-amount">{row.amount}</p>
-              <div className="months-facts">
-                <Tag>{row.count}</Tag>
-                {row.category && (
-                  <Sticker size="note" tone="ground">
-                    {row.category}
-                  </Sticker>
-                )}
-              </div>
-              {row.merchant && <Line size="body">{row.merchant}</Line>}
             </div>
           </div>
         )}

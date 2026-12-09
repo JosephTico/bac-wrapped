@@ -1,0 +1,362 @@
+/*
+ * Expansion: a story that opens into all of its kind (`ExpandStory`) and a
+ * node that opens into what it is made of (`ExpandNode`). Both keep to one
+ * window of the frame, under the top band and above the share bar, and both
+ * scroll natively inside it: a sideways pan is not theirs, so it reaches the
+ * player's feed and changes story.
+ */
+
+@property --kit-fade-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --kit-fade-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+/* The mark of everything that expands: a chevron that points where the rest is, and back up once it is open. */
+.kit-expand-mark {
+  display: inline-block;
+  flex: none;
+  inline-size: 1.1em;
+  block-size: 1.1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.kit-expand-mark[data-up] {
+  rotate: 180deg;
+}
+
+/* ── A scroll window: native scroll, no scrollbar, its edges fade where there is more ── */
+
+.kit-expand-scroller,
+.kit-expand-window {
+  --kit-fade-size: 9cqi;
+
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: none;
+  touch-action: pan-x pan-y pinch-zoom;
+  /* An opaque layer minus a band at each end: only the bands fade, and they are 0 tall until the story marks an edge. */
+  mask:
+    linear-gradient(black, black) no-clip subtract,
+    linear-gradient(to bottom, black, transparent) 0 0 / 100% var(--kit-fade-start) no-repeat no-clip,
+    linear-gradient(to bottom, transparent, black) 0 100% / 100% var(--kit-fade-end) no-repeat no-clip;
+}
+
+:is(.kit-expand-scroller, .kit-expand-window)::-webkit-scrollbar {
+  display: none;
+}
+
+.kit-expand-window[data-more-above] {
+  --kit-fade-start: var(--kit-fade-size);
+}
+
+:is(.kit-expand-scroller, .kit-expand-window)[data-more-below] {
+  --kit-fade-end: var(--kit-fade-size);
+}
+
+/* The scrollbar is hidden, so the fade is not the only cue: a round mark stands over the edge while there are rows under it. */
+.kit-expand-more {
+  display: grid;
+  place-items: center;
+  inline-size: 7.5cqi;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--placard-fg, var(--color-on-surface));
+  color: var(--placard-bg, var(--color-surface));
+  font-size: 4cqi;
+  opacity: 0;
+  pointer-events: none;
+}
+
+:is(.kit-expand-scroller, .kit-expand-window)[data-more-below] ~ .kit-expand-more,
+.kit-expand-scroller[data-more-below] .kit-expand-more {
+  opacity: 1;
+}
+
+/* ── An expanding story ──────────────────────────────────────────── */
+
+/* The window. The story is pinned in it and the sheet is what scrolls: it rests on the story or on the sheet, never in between. */
+.kit-expand-scroller {
+  position: absolute;
+  inset-inline: 0;
+  inset-block: calc(var(--expand-top) * 1cqb) calc((100 - var(--expand-bottom)) * 1cqb);
+  scroll-snap-type: y mandatory;
+}
+
+/* While the story moves it by itself, on its own curve. */
+.kit-expand-scroller[data-moving] {
+  scroll-snap-type: none;
+}
+
+/* Pinned at the frame's top edge and as tall as nothing: the story places its parts on the frame's grid from it, as always. */
+.kit-expand-stage {
+  position: sticky;
+  inset-block-start: calc(var(--expand-top) * -1cqb);
+  block-size: 0;
+  margin-block: calc(var(--expand-top) * -1cqb) calc(var(--expand-top) * 1cqb);
+  /* A part of the story wider than the frame (a hidden ruler, a row in mid-turn) must not give the window a sideways scroll. */
+  overflow-x: clip;
+}
+
+.kit-expand-stop {
+  block-size: 100%;
+  scroll-snap-align: start;
+}
+
+.kit-expand-opener-at {
+  display: flex;
+  /* At the end: a story's touch label hangs at the start of the same ground. */
+  justify-content: flex-end;
+}
+
+.kit-expand-opener,
+.kit-expand-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.5cqi;
+  position: relative;
+  min-block-size: var(--tap-target);
+  border: 0;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-display);
+  font-size: var(--story-text-body);
+  font-weight: var(--weight-display);
+  font-stretch: var(--wdth-narrow);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/*
+ * Small enough to stand beside a touch label with ground between them: with
+ * `Ver el top 100` it is 28.5cqi wide, and the longest label ends at x 64.
+ * Its hit area is still a full tap target.
+ */
+.kit-expand-opener {
+  gap: 1cqi;
+  min-block-size: 8.5cqi;
+  padding-inline: 2.4cqi 2cqi;
+  background: var(--color-fg);
+  color: var(--color-bg);
+  font-size: var(--story-text-note);
+}
+
+.kit-expand-opener .kit-expand-mark {
+  font-size: 0.9em;
+}
+
+.kit-expand-opener::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block: min(0px, calc((100% - var(--tap-target)) / 2));
+}
+
+.kit-expand-back {
+  flex: none;
+  padding-inline: 4cqi 3cqi;
+  background: var(--color-on-surface);
+  color: var(--color-surface);
+}
+
+:is(.kit-expand-opener, .kit-expand-back, .kit-expand-node-head, .kit-expand-window):focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+/* Pressed, a control of an expansion gives a little, as every board that opens or turns does. */
+:is(.kit-expand-opener, .kit-expand-back, .kit-expand-node-head):active {
+  scale: var(--scale-small);
+}
+
+/* The sheet: a board that comes up over the story, as wide as the story's column, at least as tall as the window. */
+.kit-expand-sheet {
+  position: relative;
+  z-index: 1;
+  min-block-size: 100%;
+  margin-inline: 6cqi;
+  padding: 0 4cqi 5cqi;
+  border-radius: var(--story-radius-board) var(--story-radius-board) 0 0;
+  background: var(--color-surface);
+  color: var(--color-on-surface);
+  scroll-snap-align: start;
+}
+
+/* Its head stays at the top of the window: the way back is always in reach, and rows pass under it, not under the top band. */
+.kit-expand-head {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3cqi;
+  margin-inline: -4cqi;
+  padding: 3cqi 4cqi 2.5cqi;
+  border-radius: var(--story-radius-board) var(--story-radius-board) 0 0;
+  background: var(--color-surface);
+}
+
+.kit-expand-title {
+  min-inline-size: 0;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--story-text-body);
+  font-weight: var(--weight-display);
+  font-stretch: var(--wdth-narrow);
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+/* The mark over the window's lower edge, at the end of the sheet in the flow and held at the edge while rows remain. */
+.kit-expand-sheet > .kit-expand-more {
+  position: sticky;
+  inset-block-end: 2cqi;
+  margin-block: -7.5cqi 0;
+  margin-inline: auto;
+}
+
+/* ── An expanding node ───────────────────────────────────────────── */
+
+/* Over the area its story gives it. The panel hangs where its node is and moves up only as far as it must to fit. */
+.kit-expand-node {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+}
+
+.kit-expand-node-spacer {
+  flex: 0 1 var(--node-top, 0px);
+  min-block-size: 0;
+}
+
+.kit-expand-panel {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  max-block-size: 100%;
+  border-radius: var(--story-radius-board);
+  background: var(--placard-bg, var(--color-surface));
+  color: var(--placard-fg, var(--color-on-surface));
+  pointer-events: auto;
+}
+
+/* The node's own face, kept as the head: a tap on it folds the panel, as a second tap on the node would. */
+.kit-expand-node-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2.5cqi;
+  inline-size: 100%;
+  min-block-size: var(--tap-target);
+  padding: 2.4cqi 4cqi;
+  border: 0;
+  border-radius: var(--story-radius-board);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* The face most nodes keep as a head: name and amount on one line, a quieter line of facts under them. */
+.kit-expand-face {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.6cqi 3cqi;
+}
+
+.kit-expand-face-name,
+.kit-expand-face-amount {
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-stretch: var(--wdth-narrow);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+
+.kit-expand-face-name {
+  overflow: hidden;
+  font-size: var(--story-text-lead);
+  text-overflow: ellipsis;
+}
+
+.kit-expand-face-amount {
+  font-size: var(--story-text-body);
+}
+
+.kit-expand-face-facts {
+  grid-column: 1 / -1;
+  font-family: var(--font-mono);
+  font-size: var(--story-text-note);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums slashed-zero;
+  letter-spacing: var(--tracking-label);
+  line-height: 1.2;
+}
+
+.kit-expand-node-face {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.kit-expand-node-head .kit-expand-mark {
+  font-size: 5cqi;
+}
+
+.kit-expand-window {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  padding: 0 4cqi 2.5cqi;
+  /* A row never comes to rest inside a fade. */
+  scroll-padding-block: var(--kit-fade-size);
+}
+
+.kit-expand-panel > .kit-expand-more {
+  position: absolute;
+  inset-block-end: 1.5cqi;
+  inset-inline-start: calc(50% - 3.75cqi);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kit-expand-scroller,
+  .kit-expand-window {
+    transition:
+      --kit-fade-start var(--duration-quick) linear,
+      --kit-fade-end var(--duration-quick) linear;
+  }
+
+  .kit-expand-more {
+    transition: opacity var(--duration-quick) linear;
+  }
+
+  .kit-expand-mark {
+    transition: rotate var(--duration-fast) var(--ease-smooth-out);
+  }
+
+  .kit-expand-opener,
+  .kit-expand-back,
+  .kit-expand-node-head {
+    transition: scale var(--duration-quick) var(--ease-out);
+  }
+}

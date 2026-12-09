@@ -6,9 +6,13 @@
 /* ── The column: boards touching, each as tall as its share allows ── */
 
 .cat-column,
-.cat-controls {
+.cat-buttons {
   display: flex;
   flex-direction: column;
+}
+
+.cat-buttons {
+  block-size: 100%;
 }
 
 /* `--grow` runs 0 → 1 as the board opens during the reveal. */
@@ -31,11 +35,15 @@
   padding-block: 1.7cqi;
 }
 
-/* Every board shows the same facts in the same place: label, amount, share. */
+/* Every board shows the same facts in the same place: label, amount, share, and the mark that says it opens. */
 .cat-row {
   display: flex;
   align-items: center;
   gap: 2.5cqi;
+}
+
+.cat-row .kit-expand-mark {
+  font-size: 3.4cqi;
 }
 
 /* One line of label: the name block steps down until the label fits it. */
@@ -62,36 +70,14 @@
   padding-block-start: 0.12em;
 }
 
-/* An open board hangs its row from the top and adds what it bought under it, in the room that is left. */
-.cat-board[data-open] .cat-face {
-  grid-template-rows: auto minmax(0, 1fr);
-  align-content: stretch;
-  padding-block: 2.5cqi;
+/* While a board is open the others give way: its panel takes the column. */
+.cat-away {
+  opacity: 0;
 }
 
-/*
- * As large as fits that room: a long merchant name, or a short screen, steps
- * the lines down the type scale (`data-size`, set by the story) instead of
- * leaving the last one under the board's edge.
- */
-.cat-more {
-  display: grid;
-  align-content: start;
-  gap: 0.25em;
-  min-block-size: 0;
-  /* Room for the last line's descenders, which hang below a line box as tall as its type. */
-  padding-block-end: 0.12em;
-  overflow: hidden;
-  font-size: var(--kit-size);
-}
-
-.cat-more p {
-  font-family: var(--font-display);
-  font-weight: var(--weight-display);
-  font-stretch: var(--wdth-narrow);
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  text-wrap: balance;
+/* The room an open board's panel may take: the column. Only the panel takes taps there. */
+.cat-expand {
+  pointer-events: none;
 }
 
 /* What is left after the boards, under the stack. */
@@ -119,18 +105,23 @@
   box-shadow: inset 0 0 0 6px var(--vinyl-ink);
 }
 
+/* Pressed, a board gives a little, as every board that opens does. Its button is over it, in another layer. */
+.kit-story:has(.cat-button:nth-child(1):active) .cat-board:nth-child(1),
+.kit-story:has(.cat-button:nth-child(2):active) .cat-board:nth-child(2),
+.kit-story:has(.cat-button:nth-child(3):active) .cat-board:nth-child(3),
+.kit-story:has(.cat-button:nth-child(4):active) .cat-board:nth-child(4),
+.kit-story:has(.cat-button:nth-child(5):active) .cat-board:nth-child(5),
+.kit-story:has(.cat-button:nth-child(6):active) .cat-board:nth-child(6),
+.kit-story:has(.cat-button:nth-child(7):active) .cat-board:nth-child(7) {
+  scale: var(--scale-small);
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  :is(.cat-board, .cat-button)[data-eased] {
-    transition: block-size var(--duration-fast) var(--ease-smooth-out);
+  .cat-column {
+    transition: opacity var(--duration-quick) linear;
   }
 
-  .cat-more {
-    transition: opacity var(--duration-quick) linear var(--duration-quick);
-  }
-
-  @starting-style {
-    .cat-more {
-      opacity: 0;
-    }
+  .cat-board {
+    transition: scale var(--duration-quick) var(--ease-out);
   }
 }

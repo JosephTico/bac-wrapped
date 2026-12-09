@@ -1,4 +1,4 @@
-import { formatLongDate } from '../../format'
+import { formatCount, formatLongDate } from '../../format'
 
 /** `14 de marzo – 2 de diciembre`: the date range a tag prints under a figure. */
 export function dateRange(from: string, to: string): string {
@@ -25,3 +25,17 @@ export type TouchGesture = keyof typeof TOUCH
 export const TOUCH_WITH_MOUSE: Partial<Record<TouchGesture, string>> = {
   start: 'Hacé clic para empezar',
 }
+
+/**
+ * What an expansion says, the same in every story. An expanding story has an
+ * opener that names how many there are and a way back; an expanding node is
+ * opened by a tap on it and says how to fold it.
+ */
+export const EXPAND = {
+  /** The opener of a story that opens into all of its kind: `Ver el top 100`. */
+  all: (count: number) => `Ver el top ${formatCount(count)}`,
+  /** Folds an expanded story back. */
+  back: 'Volver',
+  /** Folds an open node: added to the node's own name for assistive tech. */
+  close: 'cerrar',
+} as const

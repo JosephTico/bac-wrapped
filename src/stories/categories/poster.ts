@@ -11,7 +11,7 @@ export function poster(poster: Poster, data: WrappedData): void {
   poster.livery('rail')
   poster.fitted([HEADING], { x: poster.gutter, y: poster.cqb(13), width })
   let y = poster.cqb(COLUMN.top)
-  heights(list, null).forEach((height, index) => {
+  heights(list).forEach((height, index) => {
     const board = list[index]
     const box = { x: poster.gutter, y, width, height: poster.cqb(height) }
     y += box.height

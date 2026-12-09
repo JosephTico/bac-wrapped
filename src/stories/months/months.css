@@ -1,4 +1,4 @@
-/* One row per month: its short name, a bar as long as its spend, its era. A row opens into a board. */
+/* One row per month: its short name, a bar as long as its spend, its era. A month opens into its biggest purchases (`ExpandNode`). */
 
 /* The rail livery owns x 88–99: the teaser stops short of it. */
 .months .kit-teaser {
@@ -6,14 +6,12 @@
 }
 
 /*
- * Row sizes, from what the component sets. At rest a row that holds a
- * two-line era over its sticker is tall and the others share what is left;
- * while one is open the others are squeezed. `layout.ts` has the same sums
- * for the poster.
+ * Row sizes, from what the component sets: a row that holds a two-line era
+ * over its sticker is tall and the others share what is left. `layout.ts`
+ * has the same sums for the poster.
  */
 .months-list {
   --months-rest: min((var(--months-height) - var(--months-talls) * var(--months-tall)) / max(1, var(--months-count) - var(--months-talls)), var(--months-max));
-  --months-squeezed: min(var(--months-rest), (var(--months-height) - var(--months-open)) / max(1, var(--months-count) - 1));
 
   display: flex;
   flex-direction: column;
@@ -35,14 +33,6 @@
   block-size: var(--months-tall);
 }
 
-.months-list[data-open] .months-row {
-  block-size: var(--months-squeezed);
-}
-
-.months-list[data-open] .months-row[data-open] {
-  block-size: var(--months-open);
-}
-
 /* The whole row is the control; what it shows sits under it. */
 .months-toggle {
   position: absolute;
@@ -60,10 +50,11 @@
   outline-offset: 0;
 }
 
-/* Beside the bar's first line: an open row keeps its month at the top. */
+/* The month, and after it the mark that says it opens. */
 .months-mon {
-  display: grid;
-  align-content: center;
+  display: flex;
+  align-items: center;
+  gap: 0.5cqi;
   max-block-size: calc(var(--months-rest) - 2 * var(--months-pad));
   font-family: var(--font-mono);
   font-size: var(--story-text-note);
@@ -71,7 +62,16 @@
   letter-spacing: var(--tracking-label);
 }
 
-.months-row[data-tall]:not([data-open]) .months-mon {
+.months-mon .kit-expand-mark {
+  font-size: 2cqi;
+}
+
+/* While a month is open the others give way: its panel takes the list. */
+.months-away {
+  opacity: 0;
+}
+
+.months-row[data-tall] .months-mon {
   max-block-size: none;
 }
 
@@ -104,13 +104,6 @@
   color: color-mix(in oklch, var(--color-on-accent) calc(var(--peak, 1) * 100%), var(--color-on-surface));
 }
 
-.months-row[data-open] .months-bar {
-  align-content: start;
-  row-gap: 0.8cqb;
-  inline-size: 100%;
-  padding-block: 1.2cqb;
-}
-
 .months-head,
 .months-aside {
   display: flex;
@@ -139,11 +132,6 @@
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-/* While a row is open the others are too short for two lines, and the open one has the width for one. */
-.months-list[data-open] .months-line {
-  display: inline;
 }
 
 /* Inside a bar the sticker goes to its end. */
@@ -176,28 +164,21 @@
 }
 
 /* No room side by side: the sticker goes under the era. */
-.months-list:not([data-open]) .months-row[data-stack] :is(.months-head, .months-aside) {
+.months-row[data-stack] :is(.months-head, .months-aside) {
   flex-direction: column;
   align-items: flex-start;
   gap: var(--months-stack);
 }
 
-.months-list:not([data-open]) .months-row[data-stack] .months-pin {
+.months-row[data-stack] .months-pin {
   margin-inline-start: 0;
 }
 
-/* A squeezed row has no room for the pair. */
-.months-list[data-open] .months-row[data-stack]:not([data-open]) .months-pin {
-  display: none;
-}
-
 /* Each era and sticker is drawn in both places; the measured placement picks one. */
-.months-row:not([data-era='in'], [data-open]) .months-head .months-era,
-.months-row:not([data-pin='in'], [data-open]) .months-head .months-pin,
+.months-row:not([data-era='in']) .months-head .months-era,
+.months-row:not([data-pin='in']) .months-head .months-pin,
 .months-row[data-era='in'] .months-aside .months-era,
-.months-row:not([data-pin='out']) .months-aside .months-pin,
-.months-row[data-open] .months-aside,
-.months-row[data-open][data-plain] .months-head .months-era {
+.months-row:not([data-pin='out']) .months-aside .months-pin {
   display: none;
 }
 
@@ -219,40 +200,8 @@
   white-space: pre;
 }
 
-.months-detail {
-  display: none;
-  gap: 0.6cqb;
-}
-
-.months-row[data-open] .months-detail {
-  display: grid;
-}
-
-.months-amount {
-  font-family: var(--font-display);
-  font-size: var(--story-text-title);
-  font-weight: var(--weight-poster);
-  font-stretch: var(--wdth-narrow);
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
-
-.months-facts {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 2cqi;
-}
-
-.months-detail .kit-line {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-}
-
 .months-row:has(.months-toggle:active) .months-bar {
-  scale: 0.98;
+  scale: var(--scale-small);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -262,21 +211,11 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .months-row {
-    transition: block-size var(--duration-fast) var(--ease-smooth-out);
+  .months-list {
+    transition: opacity var(--duration-quick) linear;
   }
 
   .months-bar {
-    transition:
-      inline-size var(--duration-fast) var(--ease-smooth-out),
-      scale var(--duration-quick) var(--ease-out);
-  }
-
-  .months-row[data-open] .months-detail {
-    transition: opacity var(--duration-fast) linear var(--duration-micro);
-
-    @starting-style {
-      opacity: 0;
-    }
+    transition: scale var(--duration-quick) var(--ease-out);
   }
 }
