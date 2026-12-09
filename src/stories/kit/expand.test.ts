@@ -47,13 +47,17 @@ describe('the cue that a window has more rows', () => {
 })
 
 describe('where an open node grows from', () => {
-  it('starts at the node inside its panel', () => {
-    expect(nodeClip({ top: 300, bottom: 340 }, { top: 100, bottom: 600 })).toEqual({ top: 200, bottom: 260 })
+  const panel = { top: 100, bottom: 600, left: 20, right: 370 }
+
+  it('starts at the node inside its panel, on every side', () => {
+    expect(nodeClip({ top: 300, bottom: 340, left: 20, right: 370 }, panel)).toEqual({ top: 200, bottom: 260, left: 0, right: 0 })
+    expect(nodeClip({ top: 300, bottom: 340, left: 60, right: 250 }, panel)).toEqual({ top: 200, bottom: 260, left: 40, right: 120 })
   })
 
   it('starts at the nearest edge for a node outside the panel, never past it', () => {
-    expect(nodeClip({ top: 40, bottom: 80 }, { top: 100, bottom: 600 })).toEqual({ top: 0, bottom: 500 })
-    expect(nodeClip({ top: 700, bottom: 740 }, { top: 100, bottom: 600 })).toEqual({ top: 500, bottom: 0 })
+    expect(nodeClip({ top: 40, bottom: 80, left: 20, right: 370 }, panel)).toEqual({ top: 0, bottom: 500, left: 0, right: 0 })
+    expect(nodeClip({ top: 700, bottom: 740, left: 20, right: 370 }, panel)).toEqual({ top: 500, bottom: 0, left: 0, right: 0 })
+    expect(nodeClip({ top: 300, bottom: 340, left: 0, right: 400 }, panel)).toEqual({ top: 200, bottom: 260, left: 0, right: 0 })
   })
 })
 

@@ -94,19 +94,22 @@
   scroll-snap-type: y mandatory;
 }
 
-/* While the story moves it by itself, on its own curve. */
-.kit-expand-scroller[data-moving] {
+/* While the story moves it by itself, on its own curve. And past the sheet's top, where the rows scroll freely: a stop that pulls a long list back to its top makes it hard to scroll on a phone. */
+.kit-expand-scroller:is([data-moving], [data-inside]) {
   scroll-snap-type: none;
 }
 
-/* Pinned at the frame's top edge and as tall as nothing: the story places its parts on the frame's grid from it, as always. */
+/*
+ * Pinned at the frame's top edge and as tall as nothing: the story places its parts on the frame's grid from it, as always.
+ * It clips nothing: Safari clips both axes of a box this flat when one is clipped, and what stood in it was not drawn.
+ * A part of the story wider than the frame (a hidden ruler, a row in mid-turn) cannot be scrolled to: the window hides
+ * its sideways overflow and undoes a scroll that tries.
+ */
 .kit-expand-stage {
   position: sticky;
   inset-block-start: calc(var(--expand-top) * -1cqb);
   block-size: 0;
   margin-block: calc(var(--expand-top) * -1cqb) calc(var(--expand-top) * 1cqb);
-  /* A part of the story wider than the frame (a hidden ruler, a row in mid-turn) must not give the window a sideways scroll. */
-  overflow-x: clip;
 }
 
 .kit-expand-stop {

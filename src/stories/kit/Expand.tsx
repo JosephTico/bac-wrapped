@@ -41,6 +41,8 @@ import './expand.css'
  */
 
 const WHEEL_IDLE_MS = 160
+/** How long the window has to be still before it is taken to a stop it did not reach by itself. */
+const SETTLE_IDLE_MS = 180
 const WINDOW_VARS = { '--expand-top': EXPAND_WINDOW.top, '--expand-bottom': EXPAND_WINDOW.bottom } as CSSProperties
 const FIELDS = 'input, textarea, select, [contenteditable], dialog'
 
@@ -150,20 +152,36 @@ export function ExpandStory({ label, title, openerY, sheet, children }: ExpandSt
     const root = scroller.current
     if (!root) return
     let frame = 0
+    /** A finger on the window, and the wait for it to be still. */
+    const still = { touching: false, timer: 0 }
     const sync = () => {
       frame = 0
       const step = root.clientHeight
       const open = step > 0 && root.scrollTop > step / 2
+      // Past the sheet's top the rows scroll freely: the stops are for the way between the story and the sheet.
+      root.toggleAttribute('data-inside', step > 0 && root.scrollTop > step + 1)
       root.toggleAttribute('data-more-below', open && moreEdges(root.scrollTop, step, root.scrollHeight).below)
-      // Nothing here scrolls sideways: a `scrollIntoView` that tried is undone.
-      if (root.scrollLeft !== 0) root.scrollLeft = 0
+      // Nothing here scrolls sideways: a `scrollIntoView` that tried is undone. Not under a finger: writing the offset there ends the scroll the finger is making.
+      if (root.scrollLeft !== 0 && !still.touching) root.scrollLeft = 0
       if (root.scrollTop > 1) latest.current.take()
       if (open === now.current.expanded) return
       now.current.expanded = open
       setExpanded(open)
     }
+    // Between its two stops the window never rests. Snapping takes it to one; where it did not (a fling that came up out of the sheet, a browser that let go early), this does.
+    const settle = () => {
+      still.timer = 0
+      const step = root.clientHeight
+      if (still.touching || now.current.tween || step === 0) return
+      if (root.scrollTop > 1 && root.scrollTop < step - 1) latest.current.move(root.scrollTop > step / 2 ? 'sheet' : 'story')
+    }
+    const settleSoon = () => {
+      window.clearTimeout(still.timer)
+      still.timer = window.setTimeout(settle, SETTLE_IDLE_MS)
+    }
     const onScroll = () => {
       frame ||= requestAnimationFrame(sync)
+      settleSoon()
     }
     // A notch of a mouse wheel is less than half a window and would snap back: past a nudge it opens or folds.
     const wheel = { sum: 0, from: 'story' as WheelFrom, timer: 0 }
@@ -182,16 +200,28 @@ export function ExpandStory({ label, title, openerY, sheet, children }: ExpandSt
         if (intent) latest.current.move(intent)
       }, WHEEL_IDLE_MS)
     }
-    const onTouch = () => latest.current.stop()
+    const onTouchStart = () => {
+      still.touching = true
+      latest.current.stop()
+    }
+    const onTouchEnd = () => {
+      still.touching = false
+      settleSoon()
+    }
     root.addEventListener('scroll', onScroll, { passive: true })
     root.addEventListener('wheel', onWheel, { passive: true })
-    root.addEventListener('touchstart', onTouch, { passive: true })
+    root.addEventListener('touchstart', onTouchStart, { passive: true })
+    root.addEventListener('touchend', onTouchEnd, { passive: true })
+    root.addEventListener('touchcancel', onTouchEnd, { passive: true })
     return () => {
       cancelAnimationFrame(frame)
       window.clearTimeout(wheel.timer)
+      window.clearTimeout(still.timer)
       root.removeEventListener('scroll', onScroll)
       root.removeEventListener('wheel', onWheel)
-      root.removeEventListener('touchstart', onTouch)
+      root.removeEventListener('touchstart', onTouchStart)
+      root.removeEventListener('touchend', onTouchEnd)
+      root.removeEventListener('touchcancel', onTouchEnd)
     }
   }, [label])
 
@@ -312,7 +342,7 @@ export function ExpandNode<T>({ state, head, label, tone, children }: ExpandNode
     }
   }, [shown])
 
-  // One movement: the panel's clip runs between its node's box and its own.
+  // One movement: the panel's clip runs between its node's box and its own, and the panel is only there while it is larger than its node.
   useLayoutEffect(() => {
     const box = area.current
     const board = panel.current
@@ -329,11 +359,17 @@ export function ExpandNode<T>({ state, head, label, tone, children }: ExpandNode
     }
     if (reduced || !node) return done()
     const clip = nodeClip(node.getBoundingClientRect(), board.getBoundingClientRect())
-    const folded = `inset(${clip.top}px 0px ${clip.bottom}px 0px round var(--story-radius-board))`
+    const folded = `inset(${clip.top}px ${clip.right}px ${clip.bottom}px ${clip.left}px round var(--story-radius-board))`
     const whole = 'inset(0px 0px 0px 0px round var(--story-radius-board))'
     const { ease, duration } = motion()
-    const tween = gsap.fromTo(board, { clipPath: opening ? folded : whole }, { clipPath: opening ? whole : folded, duration: opening ? duration.beat : duration.fast * 1.4, ease: ease.snap, onComplete: done })
-    return () => void tween.kill()
+    const length = opening ? duration.beat : duration.fast * 1.4
+    const timeline = gsap.timeline({ onComplete: done })
+    timeline.fromTo(board, { clipPath: opening ? folded : whole }, { clipPath: opening ? whole : folded, duration: length, ease: ease.snap }, 0)
+    // The panel is not its node: closed down to the node's box it would show a slice of its rows and then be gone.
+    // It lets the node through as it closes on it, and comes out of the node the same way.
+    if (opening) timeline.fromTo(board, { opacity: 0 }, { opacity: 1, duration: length * 0.3, ease: 'none' }, 0)
+    else timeline.fromTo(board, { opacity: 1 }, { opacity: 0, duration: length * 0.6, ease: 'power1.in' }, length * 0.4)
+    return () => void timeline.kill()
   }, [opening, shown, reduced, origin])
 
   if (shown === null) return null

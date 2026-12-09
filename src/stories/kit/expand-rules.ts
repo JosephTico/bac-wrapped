@@ -38,15 +38,26 @@ export function moreEdges(scrollTop: number, clientHeight: number, scrollHeight:
   return { above: scrollTop > 2, below: scrollTop + clientHeight < scrollHeight - 2 }
 }
 
+/** A box by its edges, as `getBoundingClientRect` gives it. */
+export interface Edges {
+  top: number
+  bottom: number
+  left: number
+  right: number
+}
+
 /**
  * The inset that clips an open node's panel down to the node it opens from,
- * in px from the panel's top and bottom edges: the movement starts there and
- * ends at 0, so the panel grows out of its node. Never negative: a node
- * outside the panel starts from the nearest edge.
+ * in px from each of the panel's edges: the movement starts there and ends
+ * at 0, so the panel grows out of its node and folds back to the node's own
+ * size. Never negative: a node outside the panel starts from the nearest edge.
  */
-export function nodeClip(node: { top: number; bottom: number }, panel: { top: number; bottom: number }): { top: number; bottom: number } {
+export function nodeClip(node: Edges, panel: Edges): Edges {
   const height = panel.bottom - panel.top
+  const width = panel.right - panel.left
   const top = Math.min(Math.max(node.top - panel.top, 0), height)
   const bottom = Math.min(Math.max(panel.bottom - node.bottom, 0), height - top)
-  return { top, bottom }
+  const left = Math.min(Math.max(node.left - panel.left, 0), width)
+  const right = Math.min(Math.max(panel.right - node.right, 0), width - left)
+  return { top, bottom, left, right }
 }
