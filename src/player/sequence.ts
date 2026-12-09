@@ -6,10 +6,20 @@ export function playableStories(stories: readonly StoryDefinition[], data: Wrapp
   return stories.filter((story) => story.available(data) && !story.skip?.(data))
 }
 
-/** Seconds a story stays on screen for this data. `Infinity` never advances. */
+/**
+ * Seconds of a story's own length for this data: its animations and the time
+ * to read it. The player stays `FINALE_S` longer. `Infinity` never advances.
+ */
 export function storyDuration(story: Pick<StoryDefinition, 'duration'>, data: WrappedData): number {
   return typeof story.duration === 'function' ? story.duration(data) : story.duration
 }
+
+/**
+ * The finale: how long a story stays after its own length has run, in
+ * seconds. Nothing moves any more, so the next arrow pulses to say the
+ * person can go on, and at its end the player goes on by itself.
+ */
+export const FINALE_S = 10
 
 /** The order a clashing theme looks for a replacement in. */
 export const THEME_CYCLE = ['fluor', 'cobalt', 'tomato', 'mandarin', 'jade', 'guava'] as const
@@ -111,7 +121,7 @@ export function isVisitHeld(hold: VisitHold, position: Position): boolean {
   return hold === position.epoch
 }
 
-/** How long the active story stays stopped before its bar offers the next story. */
+/** How long the active story stays stopped before the next arrow asks for the tap. */
 export const OFFER_NEXT_AFTER_MS = 5000
 
 /** What the player knows about the active story when it decides whether the story is stopped. */
@@ -133,12 +143,15 @@ export interface StopConditions {
 }
 
 /**
- * True when the active story's clock has stopped and nothing but the person
- * will start it again. A hidden tab is not an input: a story playing in a
- * hidden tab resumes by itself, and a paused one stays stopped either way.
+ * True when the person has stopped the active story and nothing but them
+ * will start it again: they paused it, or used one of its controls. A story
+ * that waits for an answer it asked for (an unanswered quiz) is not stopped
+ * by them, so pausing it does not count either; using a control does. A
+ * hidden tab is not an input: a story playing in a hidden tab resumes by
+ * itself, and a paused one stays stopped either way.
  */
 export function isStopped(c: StopConditions): boolean {
-  return (c.paused || c.visitHeld || c.waiting) && !c.pressing && !c.sharing && !c.turning && !c.last
+  return (c.visitHeld || (c.paused && !c.waiting)) && !c.pressing && !c.sharing && !c.turning && !c.last
 }
 
 /** The stop under way: since when, and on which visit. */
@@ -160,7 +173,7 @@ export function followStop(previous: Stop, stopped: boolean, epoch: number, now:
   return { since: now, epoch }
 }
 
-/** True once the stop has lasted `OFFER_NEXT_AFTER_MS`: the bar shows its next button. */
+/** True once the stop has lasted `OFFER_NEXT_AFTER_MS`: the next arrow pulses. */
 export function offersNext(stop: Stop, now: number): boolean {
   return stop.since !== null && now - stop.since >= OFFER_NEXT_AFTER_MS
 }

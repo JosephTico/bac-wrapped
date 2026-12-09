@@ -41,10 +41,12 @@ export interface StoryDefinition {
   /** Short name read after the position: `3 de 21: Total gastado`. */
   title: string
   /**
-   * Seconds on screen before auto-advancing, counted from the story becoming
-   * current: a number, or a function of the data when the length depends on
-   * it (one more stop, one more board). The player resolves it once per
-   * story. `Infinity` for a story that never advances (`summary`).
+   * Seconds of the story's own length, counted from the story becoming
+   * current: its animations and the time to read it. A number, or a function
+   * of the data when the length depends on it (one more stop, one more
+   * board). The player resolves it once per story and stays a finale longer
+   * before it moves on. `Infinity` for a story that never advances (`cover`,
+   * `summary`).
    */
   duration: number | ((data: WrappedData) => number)
   /**
@@ -127,6 +129,12 @@ export interface StorySlotState {
   epoch: number
   /** Stops or resumes the auto-advance clock. Ignored unless `active`. */
   setWaiting(waiting: boolean): void
+  /**
+   * The person took the story's pace into their own hands without using a
+   * control (a swipe between boards): the visit stops auto-advancing, as
+   * after a control. Ignored unless `active`.
+   */
+  hold(): void
   /** The composition is final: the share bar may appear. */
   setSettled(): void
   /** Registers the story's handler for next/previous, or clears it with null. */

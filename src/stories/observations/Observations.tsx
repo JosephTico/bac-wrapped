@@ -36,6 +36,11 @@ export function Observations({ data }: StoryProps) {
   const revealed = arrived || slot?.reducedMotion === true
   /** The person moved a board this visit: the story stays where they left it. */
   const [moved, setMoved] = useState(false)
+  // A swipe is not a control, so the story tells the player itself that the person has taken over.
+  const hold = slot?.hold
+  useEffect(() => {
+    if (moved) hold?.()
+  }, [moved, hold])
   const scroller = useRef<HTMLDivElement>(null)
   const stack = useRef<HTMLDivElement>(null)
   const heights = useRef<number[]>([])

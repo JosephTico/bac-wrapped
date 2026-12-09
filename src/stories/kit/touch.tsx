@@ -1,5 +1,6 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { useContext, useEffect, useRef, useSyncExternalStore } from 'react'
 import type { StoryId } from '../ids'
+import { StorySlotContext } from '../types'
 import { TOUCH, TOUCH_WITH_MOUSE, type TouchGesture } from './copy'
 
 const CONTROLS = 'a[href], button, input, select, textarea, label, summary, [role="button"], [data-interactive]'
@@ -50,7 +51,9 @@ export interface TouchLabelProps {
  *
  * `start` is the cover's: a swipe, with an arrow drawn before the words that
  * points the way the finger moves and drifts that way a little. With a mouse
- * and no touch screen it says what is true there, without the arrow.
+ * and no touch screen it says what is true there, without the arrow. The
+ * cover does not go on by itself, so this label asks again (`data-nudge`)
+ * while the person stays on it, until they have left the cover once.
  */
 export function TouchLabel({ story, gesture, place = 'under-start', onTap }: TouchLabelProps) {
   const element = useRef<HTMLSpanElement>(null)
@@ -58,6 +61,14 @@ export function TouchLabel({ story, gesture, place = 'under-start', onTap }: Tou
   const pointsAtElement = gesture !== 'start'
   const shown = !(done && pointsAtElement)
   const mouse = TOUCH_WITH_MOUSE[gesture]
+  const active = useContext(StorySlotContext)?.active ?? false
+  const wasActive = useRef(false)
+
+  // Leaving the cover takes a swipe, a tap or a key: the person knows the way now.
+  useEffect(() => {
+    if (!pointsAtElement && wasActive.current && !active) markTouched(story)
+    wasActive.current = active
+  }, [active, pointsAtElement, story])
 
   useEffect(() => {
     const root = element.current?.closest('.kit-story')
@@ -77,6 +88,7 @@ export function TouchLabel({ story, gesture, place = 'under-start', onTap }: Tou
       className="kit-touch"
       data-touch
       data-place={place}
+      data-nudge={!pointsAtElement && !done ? '' : undefined}
       // Outside a button the player would take the tap for "next": this keeps it, and `onTap` passes it on.
       data-interactive={onTap ? '' : undefined}
       onClick={onTap}

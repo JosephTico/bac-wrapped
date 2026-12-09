@@ -229,7 +229,7 @@ describe('tapMove', () => {
   })
 })
 
-describe('the next button', () => {
+describe('the next arrow asking for the tap', () => {
   const playing: StopConditions = { paused: false, visitHeld: false, waiting: false, pressing: false, sharing: false, turning: false, last: false }
 
   /** Drives the rule the way the player does: one call per change of conditions, on a fake clock. */
@@ -245,9 +245,14 @@ describe('the next button', () => {
     expect(shown(1000 + OFFER_NEXT_AFTER_MS)).toBe(true)
   })
 
-  it('counts a story held by its own controls, and one waiting for the person', () => {
+  it('counts a story held by its own controls, whether or not it also waits', () => {
     expect(run([[0, { ...playing, visitHeld: true }]])(OFFER_NEXT_AFTER_MS)).toBe(true)
-    expect(run([[0, { ...playing, waiting: true }]])(OFFER_NEXT_AFTER_MS)).toBe(true)
+    expect(run([[0, { ...playing, visitHeld: true, waiting: true }]])(OFFER_NEXT_AFTER_MS)).toBe(true)
+  })
+
+  it('never asks while the story waits for an answer the person owes, paused or not', () => {
+    expect(run([[0, { ...playing, waiting: true }]])(60_000)).toBe(false)
+    expect(run([[0, { ...playing, waiting: true, paused: true }]])(60_000)).toBe(false)
   })
 
   it('never shows for a story that is playing', () => {

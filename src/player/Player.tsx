@@ -6,6 +6,7 @@ import { holdsVisit } from '../stories/kit/visit'
 import { STORIES } from '../stories/registry'
 import { StorySlotContext, type StepDirection, type StoryActions, type StoryDefinition, type StorySlotState } from '../stories/types'
 import {
+  FINALE_S,
   followStop,
   indexAt,
   isAligned,
@@ -92,6 +93,8 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
   const [waiting, setWaiting] = useState(false)
   const [heldVisit, setHeldVisit] = useState<VisitHold>(null)
   const [settledEpoch, setSettledEpoch] = useState(-1)
+  /** The visit whose own length has run: it is in its finale. */
+  const [finaleOf, setFinaleOf] = useState<Position | null>(null)
   const hidden = usePageHidden()
   const reducedMotion = useReducedMotion()
 
@@ -170,7 +173,6 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
     const target = stepTarget(aim.current ?? positionRef.current.index, 'next', count)
     if (target !== null) scrollToIndex(target)
   }, [count, scrollToIndex])
-  const goNext = useCallback(() => go('next'), [go])
 
   const setStepHandler = useCallback((handler: ((direction: StepDirection) => boolean) | null) => {
     stepHandler.current = handler
@@ -309,9 +311,10 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
   }, [position, count])
   useEffect(() => {
     if (!advancing || !current) return
-    // A story that never advances (`summary`) has no clock to run.
+    // A story that never advances (`cover`, `summary`) has no clock to run.
     if (!Number.isFinite(duration)) return
-    const total = duration * 1000
+    const own = duration * 1000
+    const total = own + FINALE_S * 1000
     const fill = fillAt(position.index)
     let last = performance.now()
     let frame = requestAnimationFrame(function tick(now) {
@@ -319,6 +322,8 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
       last = now
       const progress = Math.min(1, elapsed.current / total)
       if (fill) fill.style.transform = `scaleX(${progress})`
+      // Its own length is over and it stays for the finale: the same value every frame, so one render.
+      if (elapsed.current >= own) setFinaleOf(position)
       if (progress < 1) frame = requestAnimationFrame(tick)
       // The clock never asks the story for an internal step.
       else toNext()
@@ -326,14 +331,14 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
     return () => cancelAnimationFrame(frame)
   }, [advancing, current, duration, position, toNext])
 
-  // The bar offers the next story once the active one has been stopped for a while.
+  // The next arrow asks for the tap once the person has had the active story stopped for a while.
   // A timer, not the frame loop: nothing runs while it waits.
   const stopped = isStopped({ paused: userPaused, visitHeld, waiting, pressing: held, sharing, turning: !landed, last: position.index === count - 1 })
   const stop = useRef(NO_STOP)
-  /** The visit whose bar shows its next button, or -1. */
-  const [offeredEpoch, setOfferedEpoch] = useState(-1)
-  // A turn carries the button away with its story; anything else that ends the stop takes it back.
-  if (offeredEpoch !== -1 && !stopped && landed) setOfferedEpoch(-1)
+  /** The visit stopped long enough for the arrow to ask, or -1. */
+  const [stalledEpoch, setStalledEpoch] = useState(-1)
+  // Anything that ends the stop takes the pulse back.
+  if (stalledEpoch !== -1 && !stopped) setStalledEpoch(-1)
   useEffect(() => {
     stop.current = followStop(stop.current, stopped, position.epoch, performance.now())
     const since = stop.current.since
@@ -341,7 +346,7 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
     const epoch = position.epoch
     const timer = window.setTimeout(
       () => {
-        if (offersNext(stop.current, performance.now())) setOfferedEpoch(epoch)
+        if (offersNext(stop.current, performance.now())) setStalledEpoch(epoch)
       },
       Math.max(0, Math.ceil(since + OFFER_NEXT_AFTER_MS - performance.now())),
     )
@@ -451,10 +456,7 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
                 playing={playing}
                 reducedMotion={reducedMotion}
                 epoch={epoch}
-                barShown={active && (settledEpoch === epoch || offeredEpoch === epoch)}
-                nextShown={active && offeredEpoch === epoch}
-                last={index === count - 1}
-                onNext={goNext}
+                barShown={active && settledEpoch === epoch}
                 setWaiting={setWaiting}
                 onControl={onControl}
                 onSettled={onSettled}
@@ -489,7 +491,15 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
               <path d="M15 5l-7 7 7 7" />
             </svg>
           </button>
-          <button type="button" className="player-nav player-nav-next" aria-label="Siguiente" disabled={position.index === count - 1} onClick={() => go('next')}>
+          <button
+            type="button"
+            className="player-nav player-nav-next"
+            aria-label="Siguiente"
+            disabled={position.index === count - 1}
+            // The story is in its finale, or the person has had it stopped for a while: the arrow asks for the tap.
+            data-pulse={finaleOf === position || stalledEpoch === position.epoch || undefined}
+            onClick={() => go('next')}
+          >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M9 5l7 7-7 7" />
             </svg>
@@ -530,12 +540,8 @@ interface PanelProps {
   playing: boolean
   reducedMotion: boolean
   epoch: number
-  /** The story has settled, or has stopped long enough to offer the next one: its share bar is there. */
+  /** The story has settled: its share bar is there. */
   barShown: boolean
-  /** The bar offers the next story: the active one has been stopped for `OFFER_NEXT_AFTER_MS`. */
-  nextShown: boolean
-  last: boolean
-  onNext(): void
   setWaiting(waiting: boolean): void
   /** A control inside the story was activated: the visit stops auto-advancing. */
   onControl(): void
@@ -545,8 +551,8 @@ interface PanelProps {
 }
 
 const Panel = memo(function Panel(props: PanelProps) {
-  const { index, story, theme, data, label, mounted, active, playing, reducedMotion, epoch, barShown, nextShown, last } = props
-  const { setWaiting, onControl, onSettled, setStepHandler, onNext, actions } = props
+  const { index, story, theme, data, label, mounted, active, playing, reducedMotion, epoch, barShown } = props
+  const { setWaiting, onControl, onSettled, setStepHandler, actions } = props
   // Only the settled story talks to the player; the others wait at their start.
   const slot = useMemo<StorySlotState>(
     () => ({
@@ -555,11 +561,12 @@ const Panel = memo(function Panel(props: PanelProps) {
       reducedMotion,
       epoch,
       setWaiting: active ? setWaiting : noop,
+      hold: active ? onControl : noop,
       setSettled: active ? () => onSettled(epoch) : noop,
       setStepHandler: active ? setStepHandler : noop,
       actions,
     }),
-    [active, playing, reducedMotion, epoch, setWaiting, onSettled, setStepHandler, actions],
+    [active, playing, reducedMotion, epoch, setWaiting, onControl, onSettled, setStepHandler, actions],
   )
   const shareBar = story.poster !== undefined && story.shareBar !== false
   const { Component } = story
@@ -600,21 +607,6 @@ const Panel = memo(function Panel(props: PanelProps) {
                 <button type="button" className="player-share-button" onClick={actions.share}>
                   Compartir
                 </button>
-                {/* Never focused when it appears; after `Compartir` in the tab order once it is there. */}
-                {!last && (
-                  <button
-                    type="button"
-                    className="player-next"
-                    data-shown={nextShown || undefined}
-                    inert={!nextShown}
-                    aria-label="Siguiente"
-                    onClick={onNext}
-                  >
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M5 12h13M12 6l6 6-6 6" />
-                    </svg>
-                  </button>
-                )}
               </div>
             )}
           </>

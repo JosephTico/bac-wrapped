@@ -476,3 +476,69 @@
     animation: kit-touch-drift 2.4s var(--ease-in-out) infinite alternate;
   }
 }
+
+/*
+ * The cover waits for the person's first move. When they have stayed on it
+ * for a while its label asks again, on the breathing's own beat so the words
+ * are at their brightest: it tugs twice the way the finger goes, or swells
+ * twice for a mouse, which has no way to go. Under reduced motion it blinks.
+ */
+@keyframes kit-touch-tug {
+  5% {
+    translate: -1.1em 0;
+  }
+
+  10% {
+    translate: 0.12em 0;
+  }
+
+  15% {
+    translate: -0.55em 0;
+  }
+
+  22% {
+    translate: 0 0;
+  }
+}
+
+@keyframes kit-touch-swell {
+  5%,
+  15% {
+    scale: 1.14;
+  }
+
+  10%,
+  22% {
+    scale: 1;
+  }
+}
+
+@keyframes kit-touch-blink {
+  4%,
+  12% {
+    opacity: 0.3;
+  }
+
+  8%,
+  16% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-playing] [data-active] .kit-touch[data-nudge] {
+    animation: kit-touch-tug 4.8s var(--ease-in-out) 9.6s infinite;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    [data-playing] [data-active] .kit-touch[data-nudge] {
+      animation-name: kit-touch-swell;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-playing] [data-active] .kit-touch[data-nudge] .kit-touch-words {
+    animation: kit-touch-blink 4.8s linear 9.6s infinite;
+  }
+}

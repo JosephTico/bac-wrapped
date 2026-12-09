@@ -343,7 +343,7 @@ html:has(.player) {
   inset-inline-end: calc(6cqi - (var(--tap-target) - 1.5rem) / 2 + 2 * var(--tap-target));
 }
 
-:is(.player-nav, .player-next):dir(rtl) svg {
+.player-nav:dir(rtl) svg {
   scale: -1 1;
 }
 
@@ -352,7 +352,86 @@ html:has(.player) {
   cursor: default;
 }
 
-:is(.player-close, .player-nav, .player-next) svg {
+/*
+ * The arrow asks for the tap: the story is in its finale, with nothing left
+ * to play, or the person has had it stopped for a while. Two things on one
+ * slow beat and nothing else: the arrow itself grows and shrinks, and one
+ * thin ring opens from it and fades. Under reduced motion the ring only
+ * glows.
+ */
+.player-nav-next {
+  /* The arrow is mirrored under RTL: its pulse keeps the mirror. */
+  --flip: 1;
+}
+
+.player-nav-next:dir(rtl) {
+  --flip: -1;
+}
+
+.player-nav-next[data-pulse]:not(:disabled)::after {
+  content: '';
+  position: absolute;
+  inset: 0.25rem;
+  border: 1.5px solid currentColor;
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+}
+
+@keyframes player-nav-ping-grow {
+  from {
+    scale: 0.8;
+  }
+
+  to {
+    scale: 1.25;
+  }
+}
+
+@keyframes player-nav-ping-fade {
+  from {
+    opacity: 0.7;
+  }
+
+  70%,
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes player-nav-swell {
+  25% {
+    scale: calc(var(--flip) * 1.3) 1.3;
+  }
+
+  55% {
+    scale: var(--flip) 1;
+  }
+}
+
+@keyframes player-nav-glow {
+  to {
+    opacity: 0.7;
+  }
+}
+
+.player:not([data-reduced-motion]) .player-nav-next[data-pulse]:not(:disabled) {
+  &::after {
+    animation:
+      player-nav-ping-grow 1.6s var(--ease-out) infinite,
+      player-nav-ping-fade 1.6s linear infinite;
+  }
+
+  svg {
+    animation: player-nav-swell 1.6s var(--ease-in-out) infinite;
+  }
+}
+
+.player[data-reduced-motion] .player-nav-next[data-pulse]:not(:disabled)::after {
+  animation: player-nav-glow 1.2s linear infinite alternate;
+}
+
+:is(.player-close, .player-nav) svg {
   inline-size: 1.5rem;
   block-size: 1.5rem;
   fill: none;
@@ -411,8 +490,6 @@ html:has(.player) {
  */
 .player-share {
   --bar-block: max(7cqb, var(--tap-target));
-  /* As tall as the pill where the 20cqi beside it has room: gap, circle and plate ring stay inside the frame. */
-  --next-size: max(var(--tap-target), min(var(--bar-block), 16cqi));
 
   position: absolute;
   inset-block-start: 88cqb;
@@ -456,45 +533,7 @@ html:has(.player) {
   cursor: pointer;
 }
 
-/*
- * Siguiente: offered once the story has been stopped for a while. A circle in
- * the free room after the pill, 2cqi from it, so `Compartir` keeps its place.
- * The tint of the ink the bar's secondary buttons use, so the two read as one
- * set with the pill as the main action. Its plate is a ring of board colour.
- */
-.player-next {
-  position: absolute;
-  inset-block-start: calc((var(--bar-block) - var(--next-size)) / 2);
-  inset-inline-start: calc(100% + 2cqi);
-  display: grid;
-  place-items: center;
-  inline-size: var(--next-size);
-  block-size: var(--next-size);
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-pill);
-  /* Mixed in oklab: in oklch the hue travels between the two and a navy ink on fluor comes out green. */
-  background: color-mix(in oklab, var(--color-fg) 16%, var(--color-bg));
-  box-shadow: 0 0 0 1.5cqi var(--color-bg);
-  color: var(--color-fg);
-  cursor: pointer;
-  opacity: 0;
-  visibility: hidden;
-  /* A fade is not motion: under reduced motion it appears and goes without travel. */
-  transition:
-    opacity var(--duration-quick) var(--ease-out),
-    visibility 0s linear var(--duration-quick);
-}
-
-.player-next[data-shown] {
-  opacity: 1;
-  visibility: visible;
-  transition:
-    opacity var(--duration-fast) var(--ease-out),
-    visibility 0s;
-}
-
-:is(.player-close, .player-key, .player-share-button, .player-nav, .player-next):focus-visible {
+:is(.player-close, .player-key, .player-share-button, .player-nav):focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 3px;
 }
@@ -507,10 +546,6 @@ html:has(.player) {
   .player-share-button:hover {
     background: var(--color-accent-hover);
   }
-
-  .player-next:hover {
-    background: color-mix(in oklab, var(--color-fg) 24%, var(--color-bg));
-  }
 }
 
 .player-share-button:active {
@@ -518,7 +553,7 @@ html:has(.player) {
   scale: var(--scale-medium);
 }
 
-:is(.player-close, .player-key, .player-next, .player-nav:not(:disabled)):active {
+:is(.player-close, .player-key, .player-nav:not(:disabled)):active {
   scale: var(--scale-large);
 }
 
@@ -529,29 +564,6 @@ html:has(.player) {
 
   .player-share {
     transition: opacity var(--duration-fast) var(--ease-out);
-  }
-
-  /* It slides out from behind the pill's side and back toward it: quick, no overshoot. */
-  .player-next {
-    translate: calc(-1 * var(--distance-base)) 0;
-    transition:
-      opacity var(--duration-quick) var(--ease-out),
-      translate var(--duration-quick) var(--ease-out),
-      scale var(--duration-micro) var(--ease-out),
-      visibility 0s linear var(--duration-quick);
-  }
-
-  .player-next:dir(rtl) {
-    translate: var(--distance-base) 0;
-  }
-
-  .player-next[data-shown] {
-    translate: none;
-    transition:
-      opacity var(--duration-fast) var(--ease-smooth-out),
-      translate var(--duration-fast) var(--ease-smooth-out),
-      scale var(--duration-micro) var(--ease-out),
-      visibility 0s;
   }
 
   .player-paused {

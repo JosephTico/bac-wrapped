@@ -195,23 +195,6 @@ export function shareBarPlate(width: number, height: number): Zone {
   return { left: 0.2 * width - margin, top: top - margin, right: 0.8 * width + margin, bottom: bottom + margin, radius: (bottom - top) / 2 + margin }
 }
 
-/**
- * The plate round the bar's next button, offered after the story has been
- * stopped for a while: a circle 2cqi after the pill, as tall as the pill
- * where 16cqi allows and never under 44px, with a 1.5cqi ring of ground.
- * `player.css` draws it (`.player-next`'s box shadow); the numbers are the
- * same and are tested. It ends inside the frame at every frame size the
- * player shows.
- */
-export function nextButtonPlate(width: number, height: number): Zone {
-  const margin = 0.015 * width
-  const bar = Math.max(0.07 * height, TAP_TARGET)
-  const size = Math.max(TAP_TARGET, Math.min(bar, 0.16 * width))
-  const left = 0.82 * width
-  const top = 0.88 * height + (bar - size) / 2
-  return { left: left - margin, top: top - margin, right: left + size + margin, bottom: top + size + margin, radius: size / 2 + margin }
-}
-
 /** True when the point lies in a zone, its rounded corners respected. */
 export function inZone(zone: Zone, x: number, y: number): boolean {
   if (x < zone.left || x > zone.right || y < zone.top || y > zone.bottom) return false
