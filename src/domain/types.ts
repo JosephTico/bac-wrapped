@@ -9,10 +9,13 @@ export type ProductKind = 'credit-card' | 'bank-account'
 
 export type CardBrand = 'VISA' | 'MASTERCARD' | 'AMEX'
 
-/** Issuing bank of a statement. */
-export type BankId = 'bac' | 'bcr' | 'promerica' | 'davibank' | 'davivienda' | 'bn'
+/**
+ * Issuing bank of a statement. `other`: a bank the app has no parser for,
+ * read with AI; its name is `ParsedStatement.bankName`.
+ */
+export type BankId = 'bac' | 'bcr' | 'promerica' | 'davibank' | 'davivienda' | 'bn' | 'other'
 
-/** Name of each bank in prose (`Funciona con BAC, BCR y Banco Nacional.`). */
+/** Name of each bank in prose (`Funciona con BAC, BCR y Banco Nacional.`). For `other`, prefer the statement's `bankName`. */
 export const BANK_NAMES: Record<BankId, string> = {
   bac: 'BAC',
   bcr: 'BCR',
@@ -20,6 +23,7 @@ export const BANK_NAMES: Record<BankId, string> = {
   davibank: 'Davibank',
   davivienda: 'Davivienda',
   bn: 'Banco Nacional',
+  other: 'Otro banco',
 }
 
 /** Short label of each bank for the page's wordmark; equal to the name except where the name is long. */
@@ -30,6 +34,7 @@ export const BANK_MARKS: Record<BankId, string> = {
   davibank: 'Davibank',
   davivienda: 'Davivienda',
   bn: 'BN',
+  other: 'Otro banco',
 }
 
 export interface Account {
@@ -211,11 +216,13 @@ export interface Cardholder {
  * same rows. `expected !== actual` means rows were missed or misread; such a
  * statement must be reported to the person, not silently accepted.
  * `balance`: the printed closing balance against the printed opening balance
- * plus the credits read minus the debits read.
+ * plus the credits read minus the debits read. Statements read with AI add
+ * `dates` (expected: the rows; actual: the rows dated inside the period) and
+ * `rows` (expected: 0; actual: rows or totals the server had to drop).
  */
 export interface ControlTotal {
   accountId: string
-  label: 'purchases' | 'payments' | 'debits' | 'credits' | 'balance'
+  label: 'purchases' | 'payments' | 'debits' | 'credits' | 'balance' | 'dates' | 'rows'
   currency: Currency
   expected: number
   actual: number
@@ -224,6 +231,13 @@ export interface ControlTotal {
 export interface ParsedStatement {
   fileName: string
   bank: BankId
+  /**
+   * The issuing bank's name as the statement prints it. Set on every statement
+   * read with AI (the only name an `other` bank has); parsers leave it unset.
+   */
+  bankName?: string
+  /** True when the statement was read with AI (compatibility mode) rather than by a parser. */
+  readWithAi?: boolean
   kind: ProductKind
   /** Cut date for cards, last day of the period for accounts. ISO `YYYY-MM-DD`. */
   statementDate: string
@@ -243,26 +257,68 @@ export interface ParsedStatement {
 }
 
 export type StatementErrorCode =
-  /** The bytes are not a PDF. */
+  /** Neither a PDF nor an image the page accepts. */
   | 'not-pdf'
   /** The PDF needs a password to open. */
   | 'password-protected'
-  /** A PDF with a text layer that no supported bank's card or account format recognises. */
+  /** A PDF with a text layer that no supported bank's format recognises. Readable with AI: `compat === 'text'`. */
   | 'unrecognized'
-  /** A scanned or image-only PDF. */
+  /** A scanned or image-only PDF. Readable with AI: `compat === 'images'`. */
   | 'no-text'
+  /** An image file (JPEG, PNG, WebP). Only readable with AI: `compat === 'images'`. */
+  | 'image'
+
+/** How compatibility mode would read a file: its text layer, or images of its pages. */
+export type CompatWay = 'text' | 'images'
 
 export class StatementError extends Error {
   readonly code: StatementErrorCode
   readonly fileName: string
+  /** Set when the file can be read with AI, and by which way. */
+  readonly compat?: CompatWay
 
-  constructor(code: StatementErrorCode, fileName: string) {
+  constructor(code: StatementErrorCode, fileName: string, compat?: CompatWay) {
     super(`${code}: ${fileName}`)
     this.name = 'StatementError'
     this.code = code
     this.fileName = fileName
+    if (compat) this.compat = compat
   }
 }
+
+/** Why reading a file with AI failed; each code is worded by the page. */
+export type AiReadErrorCode =
+  /** The answer says the file is not a bank or card statement, or it holds no rows and no balances. */
+  | 'not-a-statement'
+  /** Larger than the endpoint accepts. */
+  | 'too-large'
+  /** More pages than the endpoint accepts (`AI_MAX_PAGES`). */
+  | 'too-many-pages'
+  /** Too many readings from this address for now. */
+  | 'rate-limited'
+  /** The endpoint or the model did not answer. */
+  | 'unavailable'
+  /** The browser cannot decode the image or render the PDF's pages. */
+  | 'unreadable-image'
+  /** The PDF needs a password to open. */
+  | 'password-protected'
+  /** The answer did not fit even in its compact form: the file is too long for one reading. */
+  | 'too-long'
+
+export class AiReadError extends Error {
+  readonly code: AiReadErrorCode
+  readonly fileName: string
+
+  constructor(code: AiReadErrorCode, fileName: string) {
+    super(`${code}: ${fileName}`)
+    this.name = 'AiReadError'
+    this.code = code
+    this.fileName = fileName
+  }
+}
+
+/** Progress of `readWithAi`, in order; `second-reading` only when the first reading fails a check. */
+export type AiReadStage = 'preparing' | 'first-reading' | 'checking' | 'second-reading' | 'done'
 
 /** Every statement the user loaded, de-duplicated and ready for insights. */
 export interface StatementSet {

@@ -1,5 +1,4 @@
 import type { CSSProperties } from 'react'
-import type { BankId } from '../domain/types'
 import { markRows } from './bank-mark'
 import { Fitted } from './Fitted'
 import { CheckIcon } from './icons'
@@ -20,8 +19,8 @@ interface WorkingProps {
   state: PipelineState
   /** Files read so far out of those that can be read. */
   reading: { done: number; total: number }
-  /** The banks of the statements being read, BAC first. */
-  banks: readonly BankId[]
+  /** The wordmark's labels for the banks of the statements being read, BAC first. */
+  banks: readonly string[]
   onBack(): void
 }
 

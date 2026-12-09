@@ -197,10 +197,12 @@ button.month:active {
   font-size: var(--text-sm);
 }
 
+/* An entry stays whole: when the two do not fit side by side, the second goes under the first. */
 .months-legend li {
   display: flex;
   align-items: center;
   gap: 0.45em;
+  white-space: nowrap;
 }
 
 /* ── A month, opened ───────────────────────────────────────────── */
@@ -266,6 +268,11 @@ button.month:active {
 
 .files-list {
   border-block-start: var(--stroke-hair) solid var(--placard-line);
+}
+
+/* Nothing read yet: the list is the placard's first thing, and needs no rule above it. */
+.files-list:first-child {
+  border-block-start: 0;
 }
 
 /* A message, and its controls at the end: room for one action beside the button that removes the file. */
@@ -340,6 +347,68 @@ button.month:active {
 
 .month-file .file-remove {
   grid-area: auto;
+}
+
+/*
+ * A file whose reading with AI failed for a passing reason: what happened, and
+ * the way to try again. On a narrow placard the action sits under the text, at
+ * full width; on a wide one, beside it.
+ */
+.file[data-status='ai-retry'] {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'name controls'
+    'read read'
+    'action action';
+  row-gap: var(--space-2xs);
+}
+
+@container (inline-size >= 34rem) {
+  .file[data-status='ai-retry'] {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'name action controls'
+      'read action controls';
+  }
+}
+
+.file-action {
+  grid-area: action;
+  min-block-size: var(--tap-target);
+  padding-inline: var(--space-md);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+/* Being read with AI. Nothing asked before sending it, so the row says it: a ring that turns, why, and how far along. */
+.file[data-status='ai-reading'] .file-read {
+  align-items: start;
+  font-weight: var(--weight-body);
+}
+
+.file[data-status='ai-reading'] .file-spinner {
+  margin-block-start: 0.2em;
+}
+
+.file-spinner {
+  flex: none;
+  inline-size: 1em;
+  block-size: 1em;
+  border: var(--stroke-rule) solid var(--placard-line);
+  border-block-start-color: currentColor;
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .file-spinner {
+    animation: file-spin 0.9s linear infinite;
+  }
+}
+
+@keyframes file-spin {
+  to {
+    rotate: 1turn;
+  }
 }
 
 @media (forced-colors: active) {

@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
-import type { ParsedStatement, Transaction } from '../domain/types'
+import type { ParsedStatement, StatementError, Transaction } from '../domain/types'
 import { parseBankLines } from './bac-account'
 import { parseCardLines } from './bac-card'
 import { bankCharges, bankNewGeneration, bankOldGeneration, bankOtherBanks, cardCharges, cardHolders, cardNewGeneration, cardOldGeneration } from './fixtures'
@@ -296,13 +296,22 @@ function pdf(content: string, font: boolean): File {
   return new File([body], 'documento.pdf')
 }
 
+/** A text layer long enough not to count as a scan: lines of invented invoice text. */
+const invoiceText = Array.from({ length: 12 }, (_, index) => `BT /F1 10 Tf 72 ${720 - index * 14} Td (Factura de ejemplo, linea ${index + 1} de servicios varios) Tj ET`).join('\n')
+
+/** The first bytes of a PNG: enough for the file to be recognised as an image. */
+const PNG_HEAD = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d])
+
 describe('parseStatementFile rejections', () => {
   test.each([
-    ['not-pdf', new File(['Fecha,Monto\n2026-01-01,100'], 'movimientos.csv')],
-    ['no-text', pdf('0 0 1 rg 72 72 200 200 re f', false)],
-    ['unrecognized', pdf('BT /F1 12 Tf 72 720 Td (Factura de ejemplo) Tj ET', true)],
-    ['password-protected', new File([readFileSync(join(import.meta.dirname, 'fixtures/locked.pdf'))], 'bloqueado.pdf')],
-  ])('%s', async (code, file) => {
-    await expect(parseStatementFile(file)).rejects.toMatchObject({ name: 'StatementError', code, fileName: file.name })
+    ['not-pdf', undefined, new File(['Fecha,Monto\n2026-01-01,100'], 'movimientos.csv')],
+    ['no-text', 'images', pdf('0 0 1 rg 72 72 200 200 re f', false)],
+    ['unrecognized', 'text', pdf(invoiceText, true)],
+    ['image', 'images', new File([PNG_HEAD], 'foto.png')],
+    ['password-protected', undefined, new File([readFileSync(join(import.meta.dirname, 'fixtures/locked.pdf'))], 'bloqueado.pdf')],
+  ])('%s', async (code, compat, file) => {
+    const error = await parseStatementFile(file).catch((reason: unknown) => reason)
+    expect(error).toMatchObject({ name: 'StatementError', code, fileName: file.name })
+    expect((error as StatementError).compat).toBe(compat)
   })
 })

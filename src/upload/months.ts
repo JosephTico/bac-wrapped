@@ -19,6 +19,8 @@ export type SlotState = 'none' | 'missing' | 'partial' | 'full'
 export interface Product {
   key: string
   bank: BankId
+  /** The name an unknown bank's statement prints. */
+  bankName?: string
   kind: ProductKind
   /** Masked label, safe to render: `VISA ···1234`. */
   label: string
@@ -57,10 +59,10 @@ export interface Calendar {
   outside: CalendarMonth[]
 }
 
-/** The account's label covers debit: at most banks a debit card's movements are on the account statement. */
+/** The account's label names debit too: at most banks a debit card's movements are on the savings account's statement. */
 export const KIND_LABELS: Record<ProductKind, string> = {
   'credit-card': 'Tarjeta de crédito',
-  'bank-account': 'Cuenta y débito',
+  'bank-account': 'Ahorros/Tarjeta de débito',
 }
 
 const monthOf = (statement: ParsedStatement) => statement.statementDate.slice(0, 7)
@@ -85,11 +87,11 @@ export function buildCalendar(entries: readonly FileEntry[]): Calendar | null {
   const loaded = new Map<string, Set<string>>()
   for (const statement of statements) {
     const month = monthOf(statement)
-    const key = [statement.bank, statement.kind, ...statement.accounts.map((account) => account.id).sort()].join('|')
+    const key = [statement.bank, statement.bankName ?? '', statement.kind, ...statement.accounts.map((account) => account.id).sort()].join('|')
     const known = products.get(key)
     if (!known) {
       const label = statement.accounts.map((account) => account.label).join(', ')
-      products.set(key, { key, bank: statement.bank, kind: statement.kind, label, first: month, last: month })
+      products.set(key, { key, bank: statement.bank, bankName: statement.bankName, kind: statement.kind, label, first: month, last: month })
     } else {
       if (month < known.first) known.first = month
       if (month > known.last) known.last = month
@@ -103,7 +105,7 @@ export function buildCalendar(entries: readonly FileEntry[]): Calendar | null {
     const here = loaded.get(month) ?? new Set<string>()
     const missing = [...products.values()]
       .filter((product) => product.first <= month && month <= product.last && !here.has(product.key))
-      .map(({ key, bank, kind, label }) => ({ key, bank, kind, label }))
+      .map(({ key, bank, bankName, kind, label }): Product => ({ key, bank, bankName, kind, label }))
     const slot = (kind: ProductKind): SlotState => {
       const some = [...here].some((key) => products.get(key)!.kind === kind)
       const lacks = missing.some((product) => product.kind === kind)
@@ -134,24 +136,27 @@ export function monthTitle(month: string, year: number): string {
   return month.startsWith(`${year}-`) ? name : `${name} ${month.slice(0, 4)}`
 }
 
-/** A month cell read out: `marzo: tarjeta de crédito y cuenta`, `abril: tarjeta de crédito, falta 1 estado de cuenta`. */
+/** A month cell read out: `marzo: tarjeta de crédito y ahorros o tarjeta de débito`, `abril: tarjeta de crédito, falta 1 estado de cuenta`. */
 export function describeMonth(cell: CalendarMonth, year: number): string {
   const has = (state: SlotState) => state === 'full' || state === 'partial'
-  const kinds = [has(cell.card) && 'tarjeta de crédito', has(cell.account) && 'cuenta'].filter(Boolean)
+  const kinds = [has(cell.card) && 'tarjeta de crédito', has(cell.account) && 'ahorros o tarjeta de débito'].filter(Boolean)
   const lacks = cell.missing.length
   const gap = lacks === 0 ? null : lacks === 1 ? 'falta 1 estado de cuenta' : `faltan ${lacks} estados de cuenta`
   const said = [kinds.join(' y '), gap].filter(Boolean).join(', ')
   return `${monthTitle(cell.month, year)}: ${said || 'sin estados de cuenta'}`
 }
 
+/** The bank's name in a row: an unknown bank goes by the name its statement prints. */
+const bankName = ({ bank, bankName }: { bank: BankId; bankName?: string }) => (bank === 'other' && bankName ? bankName : BANK_NAMES[bank])
+
 /** `BAC · Tarjeta de crédito · VISA ···1234`. */
-export function statementLine(statement: Pick<ParsedStatement, 'bank' | 'kind' | 'accounts'>): string {
-  return [BANK_NAMES[statement.bank], KIND_LABELS[statement.kind], statement.accounts.map((account) => account.label).join(', ')].join(' · ')
+export function statementLine(statement: Pick<ParsedStatement, 'bank' | 'bankName' | 'kind' | 'accounts'>): string {
+  return [bankName(statement), KIND_LABELS[statement.kind], statement.accounts.map((account) => account.label).join(', ')].join(' · ')
 }
 
 /** `BAC · Tarjeta de crédito · VISA ···1234`, for a product that has no statement in a month. */
 export function productLine(product: Product): string {
-  return [BANK_NAMES[product.bank], KIND_LABELS[product.kind], product.label].join(' · ')
+  return [bankName(product), KIND_LABELS[product.kind], product.label].join(' · ')
 }
 
 const monthList = new Intl.ListFormat('es-CR', { type: 'conjunction' })

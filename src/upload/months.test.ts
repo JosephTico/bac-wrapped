@@ -55,7 +55,7 @@ describe('buildCalendar', () => {
       ),
     )!
     expect(states(calendar).slice(0, 3)).toEqual(['full/none', 'partial/none', 'full/none'])
-    expect(calendar.months[1].missing.map((product) => product.key)).toEqual(['bac|credit-card|cc:2222'])
+    expect(calendar.months[1].missing.map(productLine)).toEqual(['BAC · Tarjeta de crédito · VISA ···2222'])
     expect(describeMonth(calendar.months[1], 2026)).toBe('febrero: tarjeta de crédito, falta 1 estado de cuenta')
   })
 
@@ -87,7 +87,7 @@ describe('buildCalendar', () => {
     )!
     expect(calendar.year).toBe(2026)
     expect(calendar.outside.map((cell) => [cell.month, cell.account, cell.counted])).toEqual([['2025-12', 'full', false]])
-    expect(describeMonth(calendar.outside[0], 2026)).toBe('diciembre 2025: cuenta')
+    expect(describeMonth(calendar.outside[0], 2026)).toBe('diciembre 2025: ahorros o tarjeta de débito')
     expect(states(calendar).slice(0, 3)).toEqual(['none/full', 'none/full', 'none/none'])
   })
 
@@ -131,7 +131,7 @@ describe('describeMonth', () => {
   )!
 
   it('says what a month holds and what it lacks, without the year for a month of the year', () => {
-    expect(describeMonth(calendar.months[0], 2026)).toBe('enero: tarjeta de crédito y cuenta')
+    expect(describeMonth(calendar.months[0], 2026)).toBe('enero: tarjeta de crédito y ahorros o tarjeta de débito')
     expect(describeMonth(calendar.months[1], 2026)).toBe('febrero: faltan 2 estados de cuenta')
     expect(describeMonth(calendar.months[5], 2026)).toBe('junio: sin estados de cuenta')
   })
@@ -140,7 +140,7 @@ describe('describeMonth', () => {
 describe('statementLine and productLine', () => {
   it('name the bank, the kind and the masked product', () => {
     expect(statementLine(statement('credit-card', '2026-03', 'cc:1111'))).toBe('BAC · Tarjeta de crédito · VISA ···1111')
-    expect(statementLine(statement('bank-account', '2026-03', 'bank:CR01', 'promerica'))).toBe('Promerica · Cuenta y débito · CR00 ···CR01')
+    expect(statementLine(statement('bank-account', '2026-03', 'bank:CR01', 'promerica'))).toBe('Promerica · Ahorros/Tarjeta de débito · CR00 ···CR01')
     expect(productLine({ key: 'bcr|cc:2222', bank: 'bcr', kind: 'credit-card', label: 'VISA ···2222' })).toBe('BCR · Tarjeta de crédito · VISA ···2222')
   })
 })

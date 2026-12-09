@@ -1,3 +1,4 @@
+import type { ExtractErrorCode } from './extract-contract'
 /**
  * Wire contract between the browser and the Worker's `/api/*` routes.
  * Imported by both sides. Nothing here may carry a holder name, an account
@@ -98,5 +99,5 @@ export interface NarrateResponse {
 
 /** Body of every non-2xx response from `/api/*`. */
 export interface ApiError {
-  error: 'bad-request' | 'rate-limited' | 'upstream' | 'unavailable'
+  error: 'bad-request' | 'rate-limited' | 'upstream' | 'unavailable' | ExtractErrorCode
 }

@@ -1,4 +1,5 @@
-import { BANK_NAMES, type Account, type BankId, type StatementSet, type Transaction } from '../domain/types'
+import { BANK_NAMES, type Account, type BankId, type ParsedStatement, type StatementSet, type Transaction } from '../domain/types'
+import { plainText } from '../domain/counterparty'
 import { dayNumber, inDominantYear, isoFromDay, monthRange, weekdayOf } from './dates'
 import { CATEGORY_LABELS } from './labels'
 import { groupMerchants, isSpendRow, resolveMerchant } from './merchants'
@@ -6,6 +7,7 @@ import { Converter, DEFAULT_CRC_PER_USD, addTo, emptySum, mergeInto, round2, toD
 import { buildDeductions, buildPeople, buildSalary, classifyIncome, type PaydayEffect } from './bank'
 import { buildBankCosts } from './costs'
 import { buildRewards, type CardSpend } from './rewards'
+import { usableSet } from './usable'
 import { normaliseMemo, writtenMemo } from '../domain/memos'
 import { buildPersona, buildQuiz } from './persona'
 import { guessPlace, knownCity, looksOnline, titleCase } from './normalize'
@@ -67,9 +69,10 @@ const PAYDAY_WINDOW_DAYS = 3
 const MAX_MEMOS = 12
 
 export function buildWrapped(
-  loaded: StatementSet,
+  read: StatementSet,
   options: { merchants?: MerchantInfo[]; crcPerUsd?: number; rates?: Record<string, number> } = {},
 ): WrappedData {
+  const loaded = usableSet(read)
   const { year, set } = inDominantYear(loaded)
   const rate = options.crcPerUsd ?? DEFAULT_CRC_PER_USD
   const converter = new Converter(options.rates, rate)
@@ -179,20 +182,37 @@ function kindFromId(accountId: string): Account['kind'] {
   return accountId.startsWith('cc:') ? 'credit-card' : 'bank-account'
 }
 
+/** A statement's bank: a known bank by its id, an unknown one by the name its statement prints. */
+interface StatementBank {
+  id: BankId
+  name: string
+  /** Equal for the statements of one bank: the id, or the printed name for `other`. */
+  key: string
+}
+
+function bankOf(statement: ParsedStatement): StatementBank {
+  if (statement.bank !== 'other') return { id: statement.bank, name: BANK_NAMES[statement.bank], key: statement.bank }
+  const name = statement.bankName?.trim() || BANK_NAMES.other
+  return { id: 'other', name, key: `other:${plainText(name)}` }
+}
+
 /** The banks of the loaded statements: BAC first when present, then each other bank by its first statement. */
 function banksOf(loaded: StatementSet): BankId[] {
-  const first = new Map<BankId, string>()
+  const first = new Map<string, { id: BankId; date: string }>()
   for (const statement of loaded.statements) {
-    const seen = first.get(statement.bank)
-    if (!seen || statement.statementDate < seen) first.set(statement.bank, statement.statementDate)
+    const { id, key } = bankOf(statement)
+    const seen = first.get(key)
+    if (!seen || statement.statementDate < seen.date) first.set(key, { id, date: statement.statementDate })
   }
-  return [...first].sort(([a, dateA], [b, dateB]) => (a === 'bac' ? -1 : b === 'bac' ? 1 : cmp(dateA, dateB) || cmp(a, b))).map(([bank]) => bank)
+  return [...first]
+    .sort(([keyA, a], [keyB, b]) => (keyA === 'bac' ? -1 : keyB === 'bac' ? 1 : cmp(a.date, b.date) || cmp(keyA, keyB)))
+    .map(([, { id }]) => id)
 }
 
 /** The bank each loaded account belongs to, from the statements that print it. */
-function bankOfAccounts(set: StatementSet): Map<string, BankId> {
-  const banks = new Map<string, BankId>()
-  for (const statement of set.statements) for (const account of statement.accounts) banks.set(account.id, statement.bank)
+function bankOfAccounts(set: StatementSet): Map<string, StatementBank> {
+  const banks = new Map<string, StatementBank>()
+  for (const statement of set.statements) for (const account of statement.accounts) banks.set(account.id, bankOf(statement))
   return banks
 }
 
@@ -721,8 +741,8 @@ function buildTravel(context: Context): TravelInsight | null {
  * more than one, since last digits repeat across banks.
  */
 function buildCards(context: Context, set: StatementSet): CardStat[] | null {
-  const bankOf = bankOfAccounts(set)
-  const manyBanks = new Set(bankOf.values()).size > 1
+  const bankOfAccount = bankOfAccounts(set)
+  const manyBanks = new Set([...bankOfAccount.values()].map((bank) => bank.key)).size > 1
   const cards: CardStat[] = []
   for (const account of set.accounts) {
     const rows = context.rows.filter((row) => row.tx.accountId === account.id)
@@ -739,12 +759,14 @@ function buildCards(context: Context, set: StatementSet): CardStat[] | null {
     for (const row of purchases) if (row.tx.card) bump(digits, row.tx.card, 1)
     const card = argMax(digits)
     const own = debit ? (card ? `Débito ···${card.slice(-4)}` : `Débito ${account.label}`) : account.label
-    const bank = bankOf.get(account.id) ?? 'bac'
+    // Every account comes from a statement; a set built by hand without one is BAC's.
+    const bank = bankOfAccount.get(account.id) ?? { id: 'bac', name: BANK_NAMES.bac }
     const total = toDual(sum)
     cards.push({
       accountId: account.id,
-      label: manyBanks ? `${BANK_NAMES[bank]} · ${own}` : own,
-      bank,
+      label: manyBanks ? `${bank.name} · ${own}` : own,
+      bank: bank.id,
+      ...(bank.id === 'other' ? { bankName: bank.name } : {}),
       kind: debit ? 'debit' : 'credit',
       ...(account.brand ? { brand: account.brand } : {}),
       ...(account.loyaltyPlan ? { loyaltyPlan: account.loyaltyPlan } : {}),

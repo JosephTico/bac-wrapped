@@ -1,13 +1,12 @@
 import type { CSSProperties } from 'react'
-import type { BankId } from '../domain/types'
 import { markRows, SITE_NAME, wordmarkFor } from './bank-mark'
 import { Fitted } from './Fitted'
 
 interface WordmarkProps {
   as: 'h1' | 'p'
   className: string
-  /** The banks of the statements loaded, BAC first. */
-  banks: readonly BankId[]
+  /** The wordmark's labels for the banks of the statements loaded (`listMarks`), BAC first. */
+  banks: readonly string[]
 }
 
 /**

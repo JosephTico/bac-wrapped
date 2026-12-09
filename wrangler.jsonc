@@ -30,6 +30,16 @@
       "narrate": [
         { "model": "deepseek/deepseek-v4.1-flash", "effort": "none" },
         { "model": "google/gemini-3.1-flash-lite", "effort": "none" }
+      ],
+      // Compatibility mode: first and second reading of a statement file (docs/research/statement-extraction.md).
+      // GLM rejects effort "none" (its reasoning is mandatory).
+      "extractText": [
+        { "model": "deepseek/deepseek-v4.1-flash", "effort": "none" },
+        { "model": "z-ai/glm-5.3-flash", "effort": "minimal" }
+      ],
+      "extractImages": [
+        { "model": "google/gemini-3.1-flash-lite", "effort": "none" },
+        { "model": "deepseek/deepseek-v4.1-flash", "effort": "none" }
       ]
     },
     // Extra origins allowed to call /api/*, comma separated. The site's own origin is always allowed.
@@ -42,6 +52,8 @@
   // Per client IP. `namespace_id` is any account-unique integer string; no resource to create.
   "ratelimits": [
     { "name": "ENRICH_LIMITER", "namespace_id": "4101", "simple": { "limit": 30, "period": 60 } },
-    { "name": "NARRATE_LIMITER", "namespace_id": "4102", "simple": { "limit": 6, "period": 60 } }
+    { "name": "NARRATE_LIMITER", "namespace_id": "4102", "simple": { "limit": 6, "period": 60 } },
+    // A year of statements sent at once: up to about 24 files plus a second reading for some.
+    { "name": "EXTRACT_LIMITER", "namespace_id": "4103", "simple": { "limit": 40, "period": 60 } }
   ]
 }

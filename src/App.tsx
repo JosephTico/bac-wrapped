@@ -4,7 +4,7 @@ import type { PipelineOptions } from './app/pipeline'
 import { describePage, isPlayerEntry, pushPlayerEntry, readRoute, ROUTE_EVENT } from './app/route'
 import { changeScreen } from './app/transition'
 import { usePipeline } from './app/usePipeline'
-import { listBanks, readForcedBanks } from './app/bank-mark'
+import { listMarks, readForcedMarks } from './app/bank-mark'
 import { Working } from './app/Working'
 import type { WrappedData } from './insights/types'
 // The pure module, not the parser's index: that one brings pdf.js into the first paint.
@@ -14,7 +14,7 @@ import type { StoryId } from './stories/ids'
 import type { PrivacyPage as PrivacyPageComponent } from './privacy/PrivacyPage'
 import { excludedAmong, setIncluded } from './upload/cardholders'
 import { loadDemoStatements, readDemoLink } from './upload/demo'
-import { readingProgress, readStatements } from './upload/files'
+import { hasAiRead, readingProgress, readStatements } from './upload/files'
 import { UploadPage } from './upload/UploadPage'
 import { useStatementFiles } from './upload/useStatementFiles'
 import './app/app.css'
@@ -56,6 +56,10 @@ export default function App() {
   /** The last Wrapped built, kept so closing the player does not lose it. */
   const [wrapped, setWrapped] = useState<WrappedData | null>(null)
   const files = useStatementFiles()
+
+  // A statement read with AI keeps personalisation on (the owner's rule). The person's own choice is kept, and comes back with the choice.
+  const aiLocked = hasAiRead(files.entries)
+  const personalised = ai || aiLocked
   const pipeline = usePipeline()
 
   // Whose card purchases stay out. Adjusted while rendering, so a person whose files were removed is forgotten at once.
@@ -65,8 +69,8 @@ export default function App() {
   if (excluded !== excludedKeys) setExcludedKeys(excluded)
 
   // The wordmark follows the banks of the statements read so far.
-  const [forcedBanks] = useState(() => (import.meta.env.DEV ? readForcedBanks(location.search) : null))
-  const banks = useMemo(() => forcedBanks ?? listBanks(readStatements(files.entries)), [forcedBanks, files.entries])
+  const [forcedMarks] = useState(() => (import.meta.env.DEV ? readForcedMarks(location.search) : null))
+  const banks = useMemo(() => forcedMarks ?? listMarks(readStatements(files.entries)), [forcedMarks, files.entries])
 
   // One screen change at a time is asked for: a press while one is under way starts nothing.
   const busy = useRef(false)
@@ -215,10 +219,11 @@ export default function App() {
           banks={banks}
           cardholders={cardholders}
           excludedCardholders={excluded}
-          ai={ai}
+          ai={personalised}
+          aiLocked={aiLocked}
           onCardholderChange={(key, included) => setExcludedKeys(setIncluded(excluded, key, included))}
           onAiChange={setAi}
-          onStart={() => void start({ ai, excludedCardholders: excluded })}
+          onStart={() => void start({ ai: personalised, excludedCardholders: excluded })}
           onSample={() => void open(() => playSample())}
           onReopen={wrapped ? () => void open(() => play(wrapped, false)) : undefined}
         />

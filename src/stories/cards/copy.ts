@@ -7,8 +7,18 @@ const MAX_CARDS = 4
 
 const list = new Intl.ListFormat('es', { type: 'conjunction' })
 
-/** A bank after a card, as people say it: acronyms take the article. */
-const OF_BANK: Record<BankId, string> = { bac: 'del BAC', bcr: 'del BCR', promerica: 'de Promerica', davibank: 'de Davibank', davivienda: 'de Davivienda', bn: 'del Banco Nacional' }
+/** A known bank after a card, as people say it: acronyms take the article. */
+const OF_BANK: Record<Exclude<BankId, 'other'>, string> = { bac: 'del BAC', bcr: 'del BCR', promerica: 'de Promerica', davibank: 'de Davibank', davivienda: 'de Davivienda', bn: 'del Banco Nacional' }
+
+/** The card's bank by name: a bank read with AI goes by the name its statement prints. */
+function bankName(card: CardStat): string {
+  return card.bank === 'other' ? (card.bankName ?? BANK_NAMES.other) : BANK_NAMES[card.bank]
+}
+
+/** The card's bank after the card: `del BCR`, `de Banco Uno`. A printed name takes no article, since it may already carry one. */
+function ofBank(card: CardStat): string {
+  return card.bank === 'other' ? (card.bankName ? `de ${card.bankName}` : 'de otro banco') : OF_BANK[card.bank]
+}
 
 /** Board and sticker tones, front card first. */
 export const TONES = [
@@ -52,8 +62,8 @@ export function cards(stats: CardStat[], banks: readonly BankId[]): Card[] {
       return {
         id: card.accountId,
         label: card.label,
-        name: several ? `${BANK_NAMES[card.bank]} · ${name}` : name,
-        spoken: several ? `${spoken} ${OF_BANK[card.bank]}` : spoken,
+        name: several ? `${bankName(card)} · ${name}` : name,
+        spoken: several ? `${spoken} ${ofBank(card)}` : spoken,
         plan: card.loyaltyPlan ?? null,
         share: card.share,
         figure: formatPercent(card.share),

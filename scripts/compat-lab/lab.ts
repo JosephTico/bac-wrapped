@@ -36,30 +36,9 @@ export function readLines(id: string): PdfLine[] {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Device route renderers
+// Device route renderers: the layout text and the masking are the product's own.
 
-/** PDF points per character column: 600-point pages become about 140 columns. */
-const POINTS_PER_COLUMN = 4.2
-
-/** Layout-preserving plain text: each item starts at the column its x position maps to. One string per page. */
-export function layoutPages(lines: PdfLine[]): string[] {
-  const pages: string[][] = []
-  for (const line of lines) {
-    let row = ''
-    for (const item of line.items) {
-      const column = Math.round(item.x / POINTS_PER_COLUMN)
-      row += row.length < column ? ' '.repeat(column - row.length) : row.length > 0 ? ' ' : ''
-      row += item.text
-    }
-    ;(pages[line.page - 1] ??= []).push(row.trimEnd())
-  }
-  return pages.map((rows) => dropCommonIndent(rows).join('\n'))
-}
-
-function dropCommonIndent(rows: string[]): string[] {
-  const indent = Math.min(...rows.filter((row) => row.trim()).map((row) => row.length - row.trimStart().length))
-  return Number.isFinite(indent) && indent > 0 ? rows.map((row) => row.slice(indent)) : rows
-}
+export { layoutPages, maskIdentifiers, type Masked } from '../../src/parser/compat/text.ts'
 
 /**
  * Markdown: runs of two or more consecutive lines with three or more items become a table whose
@@ -134,39 +113,6 @@ export function joinPages(pages: string[]): string {
   return pages.map((page, index) => `=== Page ${index + 1} ===\n${page}`).join('\n\n')
 }
 
-// ---------------------------------------------------------------------------------------------
-// Masking: what the product would also mask on the device before sending text
-
-const DATE_LIKE = /^(?:\d{4}-\d{2}-\d{2}|\d{2}-\d{2}-\d{4})$/
-
-export interface Masked {
-  text: string
-  replacements: number
-}
-
-export function maskIdentifiers(input: string): Masked {
-  let replacements = 0
-  const keepLast4 = (match: string) => {
-    replacements++
-    return `···${match.replace(/\D/g, '').slice(-4)}`
-  }
-  let text = input.replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, () => {
-    replacements++
-    return '[email]'
-  })
-  // IBAN, with or without spaces.
-  text = text.replace(/\bCR ?\d{2}(?:[ -]?\d){16,20}\b/gi, keepLast4)
-  // Card numbers the bank already masks in part (`4111-22XX-XXXX-1234`, `************1234`).
-  text = text.replace(/(?<![\w])[\dXx*•]{4}[ -]?[\dXx*•]{2,6}[ -]?[\dXx*•]{0,6}[ -]?[Xx*•][\dXx*•]*\d{4}\b/g, keepLast4)
-  // Account, card, identity and reference numbers: eight or more digits, single dashes allowed.
-  text = text.replace(/(?<![\d.,])\d(?:-?\d){7,}(?![\d]|[.,]\d)/g, (match) => (DATE_LIKE.test(match) ? match : keepLast4(match)))
-  // Phone numbers written as two groups of four (`8888 8888`, `+506 2222-3333`).
-  text = text.replace(/(?<![\d.,])(?:\+?506[ -]?)?[2-8]\d{3}[ -]\d{4}(?![\d]|[.,]\d)/g, () => {
-    replacements++
-    return '[phone]'
-  })
-  return { text, replacements }
-}
 
 // ---------------------------------------------------------------------------------------------
 // Name replacement (this experiment only): holder, cardholders and people named as counterparties

@@ -222,14 +222,19 @@
 
 .drop-privacy {
   display: flex;
-  align-items: center;
+  align-items: start;
   gap: 0.4em;
   margin: 0;
   font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+}
+
+.drop-privacy strong {
   font-weight: var(--weight-strong);
 }
 
 .drop-privacy .icon {
+  flex: none;
   inline-size: 1.15em;
   block-size: 1.15em;
 }
@@ -399,30 +404,17 @@
   line-height: var(--leading-snug);
 }
 
-/* ── Fine print: what stays, what is sent ──────────────────────────
-   Two small lines on the page's own ground, an icon each. */
+/* ── Fine print: personalisation ───────────────────────────────────
+   One small line on the page's own ground, directly above the start button. */
 
 .privacy {
-  display: grid;
-  gap: var(--space-2xs);
-  max-inline-size: var(--measure);
+  flex-basis: 100%;
 }
 
 .privacy-line {
-  display: flex;
-  align-items: start;
-  gap: 0.5em;
   margin: 0;
   font-size: var(--text-sm);
-  /* Several lines of small type: body leading, or it reads as a block. */
   line-height: var(--leading-body);
-}
-
-.privacy-line .icon {
-  flex: none;
-  inline-size: 1.15em;
-  block-size: 1.15em;
-  margin-block-start: 0.1em;
 }
 
 /* A link in the sentence, with a full-size hit area around it. */
@@ -448,6 +440,23 @@
   translate: 0 -50%;
 }
 
+/* The way to the policy, after the toggle: lighter than it, and far enough that their tap areas do not meet. */
+.privacy-more {
+  position: relative;
+  margin-inline-start: var(--space-sm);
+  color: inherit;
+  text-underline-offset: 0.2em;
+  white-space: nowrap;
+}
+
+.privacy-more::after {
+  content: '';
+  position: absolute;
+  inset: 50% 0 auto;
+  block-size: 2.75rem;
+  translate: 0 -50%;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .choice-row {
     transition:
@@ -467,6 +476,28 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-sm);
+}
+
+/* Why the start is held: a reading with AI is still under way. Its own line, above the buttons. */
+.upload-wait {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
+}
+
+/* Personalisation switching itself on because a file was read with AI is not silent: its line lands once. */
+@media (prefers-reduced-motion: no-preference) {
+  .privacy-line[data-locked] {
+    animation: privacy-land var(--duration-slow) var(--ease-bounce);
+  }
+}
+
+@keyframes privacy-land {
+  from {
+    opacity: 0.4;
+    scale: 0.98;
+  }
 }
 
 /*

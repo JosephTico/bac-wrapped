@@ -156,3 +156,76 @@ describe('sets that mix banks', () => {
     expect(data.banks).toEqual(['bac', 'bcr'])
   })
 })
+
+describe('banks read with AI', () => {
+  /** Invented banks the app has no parser for; ids follow `cc:other:<slug>:<last4>`. */
+  const UNO_CARD: Account = { id: 'cc:other:banco-uno:1111', kind: 'credit-card', label: 'VISA ···1111', brand: 'VISA' }
+  const DOS_CARD: Account = { id: 'cc:other:banco-dos:1111', kind: 'credit-card', label: 'VISA ···1111', brand: 'VISA' }
+  const UNO_ACCOUNT: Account = { id: 'bank:other:banco-uno:0077', kind: 'bank-account', label: '···0077', currency: 'CRC' }
+  const PRINTED: Record<string, string> = { [UNO_CARD.id]: 'Banco Uno', [DOS_CARD.id]: 'BANCO DOS S.A.', [UNO_ACCOUNT.id]: 'BANCO UNO' }
+
+  /** Statements of the accounts in `PRINTED` become `other`, named and marked as the reading delivers them. */
+  function read(accounts: Account[], rows: Transaction[]): StatementSet {
+    const set = statementSet(accounts, rows, 'ANA MORA SOLIS', Object.fromEntries(Object.keys(PRINTED).map((id) => [id, 'other'])))
+    return {
+      ...set,
+      statements: set.statements.map((statement) => {
+        const name = PRINTED[statement.accounts[0].id]
+        return name ? { ...statement, bankName: name, readWithAi: true } : statement
+      }),
+    }
+  }
+
+  it('keeps two unknown banks apart, cards with the same last digits included, and names each as printed', () => {
+    const data = buildWrapped(
+      read(
+        [CARD_A, UNO_CARD, DOS_CARD],
+        [
+          purchase('2026-01-05', 'TIENDA UNO_ SAN', 30000),
+          purchase('2026-02-05', 'Tienda Dos', 20000, { accountId: UNO_CARD.id }),
+          purchase('2026-03-05', 'Tienda Tres', 10000, { accountId: DOS_CARD.id }),
+        ],
+      ),
+    )
+    expect(data.banks).toEqual(['bac', 'other', 'other'])
+    expect(data.cards!.map((c) => [c.label, c.bank, c.bankName])).toEqual([
+      ['BAC · VISA ···1111', 'bac', undefined],
+      ['Banco Uno · VISA ···1111', 'other', 'Banco Uno'],
+      ['BANCO DOS S.A. · VISA ···1111', 'other', 'BANCO DOS S.A.'],
+    ])
+  })
+
+  it('takes one bank printed in two ways as one bank', () => {
+    const data = buildWrapped(
+      read(
+        [UNO_CARD, UNO_ACCOUNT],
+        [purchase('2026-02-05', 'Tienda Dos', 20000, { accountId: UNO_CARD.id }), purchase('2026-02-06', 'Panaderia Sol', 5000, { accountId: UNO_ACCOUNT.id, card: '4321' })],
+      ),
+    )
+    expect(data.banks).toEqual(['other'])
+    expect(data.cards!.map((c) => c.label)).toEqual(['VISA ···1111', 'Débito ···4321'])
+  })
+
+  it('uses the counterparty and the memo the reading gives, as given', () => {
+    const data = buildWrapped(
+      read(
+        [UNO_ACCOUNT],
+        [
+          ...[1, 2, 3].map((day) =>
+            bankRow(`2026-03-0${day}`, 15000, {
+              accountId: UNO_ACCOUNT.id,
+              kind: 'transfer',
+              direction: 'in',
+              description: 'Transferencia recibida',
+              counterparty: { name: 'LUCIA FERNANDEZ ROJAS', organisation: false },
+            }),
+          ),
+          { ...sinpe('2026-03-10', 4000, 'out', 'Pizza del viernes'), accountId: UNO_ACCOUNT.id },
+          { ...sinpe('2026-03-11', 2500, 'out', 'Pases del bus'), accountId: UNO_ACCOUNT.id },
+        ],
+      ),
+    )
+    expect(data.people!.senders.map((s) => [s.name, s.count])).toEqual([['Lucia Fernandez Rojas', 3]])
+    expect(data.sinpe!.memos.map((m) => m.detail)).toEqual(expect.arrayContaining(['Pizza del viernes', 'Pases del bus']))
+  })
+})

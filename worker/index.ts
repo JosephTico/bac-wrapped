@@ -1,10 +1,13 @@
 import type { MerchantInfo, Narrative } from '../src/insights/types.ts'
 import type { ApiError, EnrichResponse, MerchantQuery, NarrateResponse } from '../src/ai/types.ts'
+import type { Extraction, ExtractRequest } from '../src/ai/extract-contract.ts'
 import { ENRICH_SCHEMA, enrichMaxTokens, enrichMessages, parseEnrichOutput } from './enrich.ts'
 import { buildDigestView } from './digest-view.ts'
+import { EXTRACT_BODY_BYTES, EXTRACT_MAX_TOKENS, extractMessages, ExtractRefused, extractSchema, ExtractTooLarge, parseExtractAnswer, parseExtractRequest } from './extract.ts'
+import type { ExtractShape } from './extract.ts'
 import { handleFx } from './fx.ts'
 import { NARRATE_MAX_TOKENS, NARRATE_SCHEMA, narrateMessages, parseNarrateOutput } from './narrate.ts'
-import { complete, UpstreamError } from './openrouter.ts'
+import { complete, TruncatedError, UpstreamError } from './openrouter.ts'
 import type { CompletionRequest, ModelChoice } from './openrouter.ts'
 import { BadRequest, isRecord, LIMITS, parseEnrichRequest, parseNarrateRequest, readJson } from './validate.ts'
 
@@ -12,7 +15,11 @@ const ENRICH_TIMEOUT_MS = 45_000
 // Measured at about 3 s for the labels; a call still running after this is stuck, so the fallback model gets its turn.
 const NARRATE_TIMEOUT_MS = 20_000
 
-type Route = 'enrich' | 'narrate'
+// A second reading of a long card statement took up to 144 s in the experiment; anything past this is stuck.
+const EXTRACT_TIMEOUT_MS = 180_000
+
+type Route = 'enrich' | 'narrate' | 'extract'
+type ModelKey = 'enrich' | 'narrate' | 'extractText' | 'extractImages'
 
 class Unavailable extends Error {}
 class RateLimited extends Error {}
@@ -36,21 +43,26 @@ export default {
 
 async function handleApi(request: Request, env: Env, ctx: ExecutionContext, url: URL): Promise<Response> {
   if (url.pathname === '/api/fx') return handleFx(request, env, ctx, url)
-  const route: Route | null = url.pathname === '/api/enrich' ? 'enrich' : url.pathname === '/api/narrate' ? 'narrate' : null
+  const routes: Record<string, Route> = { '/api/enrich': 'enrich', '/api/narrate': 'narrate', '/api/extract': 'extract' }
+  const route: Route | null = routes[url.pathname] ?? null
   if (!route) throw new HttpError(404)
   if (request.method !== 'POST') throw new HttpError(405)
   if (!isAllowedOrigin(request.headers.get('origin'), url.origin, env.ALLOWED_ORIGINS)) throw new HttpError(403)
 
   const ip = request.headers.get('cf-connecting-ip') ?? 'unknown'
-  const limiter = route === 'enrich' ? env.ENRICH_LIMITER : env.NARRATE_LIMITER
+  const limiter = { enrich: env.ENRICH_LIMITER, narrate: env.NARRATE_LIMITER, extract: env.EXTRACT_LIMITER }[route]
   if (!(await limiter.limit({ key: ip })).success) throw new RateLimited('rate limited')
 
   if (!env.OPENROUTER_API_KEY) throw new Unavailable('OPENROUTER_API_KEY is not set')
-  const models = modelConfig(env.AI_MODELS)
 
+  if (route === 'extract') {
+    const request_ = parseExtractRequest(await readJson(request, EXTRACT_BODY_BYTES.images))
+    const extraction = await extract(request_, modelConfig(env.AI_MODELS, request_.kind === 'text' ? 'extractText' : 'extractImages'), env.OPENROUTER_API_KEY)
+    return json({ extraction })
+  }
   if (route === 'enrich') {
     const { merchants } = parseEnrichRequest(await readJson(request, LIMITS.enrichBodyBytes))
-    const result = await enrich(merchants, models.enrich, env.OPENROUTER_API_KEY)
+    const result = await enrich(merchants, modelConfig(env.AI_MODELS, 'enrich'), env.OPENROUTER_API_KEY)
     return json({ merchants: result } satisfies EnrichResponse)
   }
   const { digest } = parseNarrateRequest(await readJson(request, LIMITS.narrateBodyBytes))
@@ -58,7 +70,7 @@ async function handleApi(request: Request, env: Env, ctx: ExecutionContext, url:
   const narrative = await generate(
     env.OPENROUTER_API_KEY,
     'narrate',
-    models.narrate,
+    modelConfig(env.AI_MODELS, 'narrate'),
     (choice) => ({
       choice,
       messages: narrateMessages(digest, view),
@@ -103,6 +115,77 @@ async function enrich(merchants: MerchantQuery[], choices: ModelChoice[], apiKey
   )
 }
 
+/**
+ * Reads one statement file. `reading` picks the model of the pair; on a
+ * provider error or an unusable answer the other one is tried once. An answer
+ * cut at the output limit is asked again in the compact shape on the same
+ * model; if that is cut too, the file is too long to read in one go.
+ */
+async function extract(request: ExtractRequest, pair: ModelChoice[], apiKey: string): Promise<Extraction> {
+  const order = request.reading === 'first' ? [0, 1] : [1, 0]
+  const tries = order.filter((index) => index < pair.length)
+  let lastStatus: number | null = null
+  for (const index of tries) {
+    const choice = pair[index]
+    for (const shape of ['verbose', 'compact'] as ExtractShape[]) {
+      const started = Date.now()
+      try {
+        const result = await complete(apiKey, {
+          choice,
+          messages: extractMessages(request, shape),
+          schemaName: 'statements',
+          schema: extractSchema(shape),
+          maxTokens: EXTRACT_MAX_TOKENS,
+          timeoutMs: EXTRACT_TIMEOUT_MS,
+        })
+        const answer = parseExtractAnswer(result.output, shape)
+        const written = isRecord(result.output) && Array.isArray(result.output.statements) ? result.output.statements.length : 0
+        log({
+          event: 'completion',
+          route: 'extract',
+          model: result.model,
+          provider: result.provider,
+          shape,
+          ok: answer !== null && answer.statements.length > 0,
+          ms: Date.now() - started,
+          promptTokens: result.promptTokens,
+          completionTokens: result.completionTokens,
+          cost: result.cost,
+        })
+        if (answer && answer.statements.length > 0) {
+          const extraction: Extraction = { ...answer, reading: index === 0 ? 'first' : 'second', compact: shape === 'compact' }
+          log({
+            event: 'extract',
+            kind: request.kind,
+            pages: request.kind === 'text' ? request.pages.length : request.images.length,
+            asked: request.reading,
+            reading: extraction.reading,
+            compact: extraction.compact,
+            statements: extraction.statements.length,
+            rows: extraction.statements.reduce((sum, statement) => sum + statement.rows.length, 0),
+            dropped: extraction.dropped,
+          })
+          return extraction
+        }
+        if (answer && written === 0) throw new ExtractRefused('not-a-statement')
+        throw new UpstreamError('answer is not a usable statement')
+      } catch (error) {
+        if (error instanceof TruncatedError) {
+          log({ event: 'completion', route: 'extract', model: choice.model, shape, ok: false, ms: Date.now() - started, message: error.message })
+          if (shape === 'verbose') continue
+          throw new ExtractRefused('too-long')
+        }
+        if (!(error instanceof UpstreamError)) throw error
+        lastStatus = error.status
+        log({ event: 'completion', route: 'extract', model: choice.model, shape, ok: false, ms: Date.now() - started, message: error.message })
+        break
+      }
+    }
+  }
+  if (lastStatus === 401 || lastStatus === 402 || lastStatus === 403) throw new Unavailable(`OpenRouter ${lastStatus}`)
+  throw new UpstreamError('every model failed')
+}
+
 /** Tries each configured model in order until one returns output that parses. */
 async function generate<T>(
   apiKey: string,
@@ -143,26 +226,24 @@ async function generate<T>(
 
 const EFFORTS: ReadonlySet<string> = new Set(['none', 'minimal', 'low'])
 
-function modelConfig(value: unknown): Record<Route, ModelChoice[]> {
-  const list = (route: Route): ModelChoice[] => {
-    const entries = isRecord(value) ? value[route] : null
-    if (!Array.isArray(entries) || entries.length === 0) throw new Unavailable(`AI_MODELS.${route} is missing`)
-    return entries.map((entry) => {
-      if (!isRecord(entry) || typeof entry.model !== 'string' || typeof entry.effort !== 'string' || !EFFORTS.has(entry.effort)) {
-        throw new Unavailable(`AI_MODELS.${route} is malformed`)
-      }
-      const { temperature, seed } = entry
-      if (temperature !== undefined && (typeof temperature !== 'number' || !(temperature >= 0 && temperature <= 2))) {
-        throw new Unavailable(`AI_MODELS.${route} has a bad temperature`)
-      }
-      if (seed !== undefined && !Number.isSafeInteger(seed)) throw new Unavailable(`AI_MODELS.${route} has a bad seed`)
-      const choice: ModelChoice = { model: entry.model, effort: entry.effort as ModelChoice['effort'] }
-      if (temperature !== undefined) choice.temperature = temperature as number
-      if (seed !== undefined) choice.seed = seed as number
-      return choice
-    })
-  }
-  return { enrich: list('enrich'), narrate: list('narrate') }
+/** The models configured for one use, checked; a missing or malformed entry makes the route unavailable. */
+function modelConfig(value: unknown, route: ModelKey): ModelChoice[] {
+  const entries = isRecord(value) ? value[route] : null
+  if (!Array.isArray(entries) || entries.length === 0) throw new Unavailable(`AI_MODELS.${route} is missing`)
+  return entries.map((entry) => {
+    if (!isRecord(entry) || typeof entry.model !== 'string' || typeof entry.effort !== 'string' || !EFFORTS.has(entry.effort)) {
+      throw new Unavailable(`AI_MODELS.${route} is malformed`)
+    }
+    const { temperature, seed } = entry
+    if (temperature !== undefined && (typeof temperature !== 'number' || !(temperature >= 0 && temperature <= 2))) {
+      throw new Unavailable(`AI_MODELS.${route} has a bad temperature`)
+    }
+    if (seed !== undefined && !Number.isSafeInteger(seed)) throw new Unavailable(`AI_MODELS.${route} has a bad seed`)
+    const choice: ModelChoice = { model: entry.model, effort: entry.effort as ModelChoice['effort'] }
+    if (temperature !== undefined) choice.temperature = temperature as number
+    if (seed !== undefined) choice.seed = seed as number
+    return choice
+  })
 }
 
 /** Browsers send `Origin` on every POST; anything else is a script we did not invite. */
@@ -185,6 +266,8 @@ function classify(error: unknown): [number, ApiError['error']] {
   if (error instanceof HttpError) return [error.status, 'bad-request']
   if (error instanceof BadRequest) return [400, 'bad-request']
   if (error instanceof RateLimited) return [429, 'rate-limited']
+  if (error instanceof ExtractTooLarge) return [413, error.code]
+  if (error instanceof ExtractRefused) return [422, error.code]
   if (error instanceof UpstreamError) return [502, 'upstream']
   return [503, 'unavailable']
 }
@@ -211,7 +294,14 @@ function logDropped(output: unknown, narrative: Narrative): void {
 
 /** Our own errors carry fixed text; anything else logs only its class name, never a message that might quote data. */
 function errorMessage(error: unknown): string {
-  const ours = error instanceof BadRequest || error instanceof UpstreamError || error instanceof Unavailable || error instanceof RateLimited || error instanceof HttpError
+  const ours =
+    error instanceof BadRequest ||
+    error instanceof UpstreamError ||
+    error instanceof Unavailable ||
+    error instanceof RateLimited ||
+    error instanceof HttpError ||
+    error instanceof ExtractTooLarge ||
+    error instanceof ExtractRefused
   return ours ? error.message : error instanceof Error ? error.name : 'unknown'
 }
 

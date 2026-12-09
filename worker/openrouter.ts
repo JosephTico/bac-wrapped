@@ -3,9 +3,16 @@
  * Worker and, unchanged, in Node for the model research scripts.
  */
 
+/**
+ * A part of a user message: text, or an image as a data URL. There is no file
+ * part on purpose: a file makes OpenRouter run a parsing plugin, and plugins
+ * are outside zero-data-retention routing.
+ */
+export type ContentPart = { type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } }
+
 export interface ChatMessage {
   role: 'system' | 'user'
-  content: string
+  content: string | ContentPart[]
 }
 
 export type JsonSchema = Record<string, unknown>
@@ -52,6 +59,14 @@ export class UpstreamError extends Error {
     super(message)
     this.name = 'UpstreamError'
     this.status = status
+  }
+}
+
+/** The provider stopped at the output limit: the answer is cut and is not retried as a provider error. */
+export class TruncatedError extends UpstreamError {
+  constructor() {
+    super('stopped at the output limit (finish_reason length)')
+    this.name = 'TruncatedError'
   }
 }
 
@@ -103,6 +118,7 @@ export async function complete(apiKey: string, request: CompletionRequest): Prom
   // OpenRouter can answer 200 with an error object when the provider fails mid-request.
   if (payload.error) throw new UpstreamError(`provider error (code ${token(payload.error.code)})`)
   const choice = payload.choices?.[0]
+  if (choice?.finish_reason === 'length') throw new TruncatedError()
   const content = choice?.message?.content
   if (typeof content !== 'string' || !content.trim()) {
     throw new UpstreamError(`empty content (finish_reason ${token(choice?.finish_reason)})`)

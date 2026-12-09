@@ -4,7 +4,7 @@ import { kickLivery } from '../app/kick'
 import { RouteLink } from '../app/RouteLink'
 import { Wordmark } from '../app/Wordmark'
 import { wordmarkFor } from '../app/bank-mark'
-import type { BankId, Cardholder } from '../domain/types'
+import type { Cardholder } from '../domain/types'
 // The registry, not the parser's index: that one brings pdf.js into the first paint.
 import { SUPPORTED_BANKS } from '../parser/registry'
 import { supportedLine } from './banks'
@@ -13,20 +13,23 @@ import { Choice } from './Choice'
 import { loadDemoStatements } from './demo'
 import { Statements } from './Statements'
 import { PrivacyNote } from './PrivacyNote'
+import { waitingToStart } from './compat'
 import { preloadParser, type StatementFiles } from './useStatementFiles'
 import './upload.css'
 
 interface UploadPageProps {
   files: StatementFiles
-  /** The banks of the statements read so far, BAC first. */
-  banks: readonly BankId[]
+  /** The wordmark's labels for the banks of the statements read so far, BAC first. */
+  banks: readonly string[]
   /** Everyone named on a card in the statements read so far. */
   cardholders: readonly Cardholder[]
   /** Keys of the cardholders whose purchases stay out. */
   excludedCardholders: readonly string[]
   onCardholderChange(key: string, included: boolean): void
-  /** Personalisation with AI: on unless the person turns it off. */
+  /** Personalisation with AI: on unless the person turns it off, and always on while a statement read with AI is loaded. */
   ai: boolean
+  /** A statement read with AI is loaded: personalisation stays on, and cannot be turned off. */
+  aiLocked: boolean
   onAiChange(ai: boolean): void
   onStart(): void
   onSample(): void
@@ -37,6 +40,7 @@ interface UploadPageProps {
 export function UploadPage({
   files,
   banks,
+  aiLocked,
   cardholders,
   excludedCardholders,
   ai,
@@ -106,7 +110,9 @@ export function UploadPage({
 
   // Bank statements name no cardholder; with a choice on screen, someone has to stay checked.
   const someoneIncluded = excludedCardholders.length === 0 || excludedCardholders.length < cardholders.length
-  const canStart = someoneIncluded && files.entries.some((entry) => entry.status === 'read')
+  // A reading with AI under way is part of the Wrapped the person asked for: the start waits for it, or for its removal.
+  const readingWithAi = files.entries.filter((entry) => entry.status === 'ai-reading').length
+  const canStart = someoneIncluded && readingWithAi === 0 && files.entries.some((entry) => entry.status === 'read')
 
   return (
     <main className="page upload">
@@ -126,7 +132,7 @@ export function UploadPage({
             <li>También los de tus cuentas de ahorro, para tener mejores datos.</li>
             <li>Los bajás del sitio web de tu banco o de tu correo.</li>
           </ul>
-          <p className="drop-banks">{supportedLine(SUPPORTED_BANKS)}</p>
+          <p className="drop-banks">{supportedLine(SUPPORTED_BANKS)} Otros bancos y fotos se leen con IA.</p>
           <button
             type="button"
             className="button button-quiet drop-pick"
@@ -140,7 +146,7 @@ export function UploadPage({
             ref={picker}
             hidden
             type="file"
-            accept="application/pdf,.pdf"
+            accept="application/pdf,.pdf,image/jpeg,image/png,image/webp"
             multiple
             onChange={(event) => {
               if (event.currentTarget.files) add(event.currentTarget.files)
@@ -149,10 +155,12 @@ export function UploadPage({
           />
           <p className="drop-privacy">
             <LockIcon />
-            Los PDF no salen de este dispositivo.
+            <span>
+              Tus archivos <strong>no salen de tu dispositivo</strong>, salvo los que se leen con IA.
+            </span>
           </p>
         </div>
-        {files.entries.length > 0 && <Statements entries={files.entries} onRemove={files.remove} />}
+        {files.entries.length > 0 && <Statements entries={files.entries} onRemove={files.remove} onRetry={files.retryWithAi} />}
       </section>
 
       {cardholders.length >= 2 && (
@@ -167,13 +175,18 @@ export function UploadPage({
         </div>
       )}
 
-      <PrivacyNote on={ai} onChange={onAiChange} />
-
       <div className="upload-actions">
+        <PrivacyNote on={ai} onChange={onAiChange} locked={aiLocked} />
+        {readingWithAi > 0 && (
+          <p id="start-wait" className="upload-wait">
+            {waitingToStart(readingWithAi)}
+          </p>
+        )}
         <button
           type="button"
           className="button button-primary"
           disabled={!canStart}
+          aria-describedby={readingWithAi > 0 ? 'start-wait' : undefined}
           onClick={() => {
             kickLivery()
             onStart()
@@ -216,8 +229,8 @@ export function UploadPage({
           dueños.
         </p>
         <p>
-          <strong>No se almacena absolutamente nada de tus PDF ni de tus datos bancarios.</strong> Los PDF se leen en este dispositivo y
-          nunca se envían; al cerrar la página se borra todo.
+          <strong>No se almacena absolutamente nada de tus archivos ni de tus datos bancarios.</strong> Al cerrar la página se borra
+          todo.
         </p>
         <p>Las cifras se calculan a partir de tus estados de cuenta y pueden no coincidir con las del banco.</p>
         <p>

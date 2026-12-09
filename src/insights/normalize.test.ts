@@ -92,6 +92,15 @@ describe('normalizeMerchant', () => {
     expect(normalizeMerchant('Google YouTubePremium_Mou', 'ntain Vie_USA')).toBe('YOUTUBE PREMIUM')
   })
 
+  it('reads a description as a model copied it: mixed case, accents, doubled spaces, a place with a comma', () => {
+    expect(normalizeMerchant('Walmart  Escazú', 'San José, CR')).toBe('WALMART')
+    expect(normalizeMerchant('Uber *Trip', 'San Jose')).toBe('UBER')
+    expect(normalizeMerchant('Tienda Sol, S.A.', 'CR')).toBe('TIENDA SOL')
+    expect(normalizeMerchant('Servicentro La Luna   Heredia', 'CR')).toBe('SERVICENTRO LA LUNA')
+    expect(normalizeMerchant('Spotify P3ABC12345', 'Stockholm, SE')).toBe('SPOTIFY')
+    expect(guessMerchant(normalizeMerchant('Café Aurora', 'Heredia, Costa Rica'), ['Café Aurora'], 'Heredia, Costa Rica').category).toBe('cafes')
+  })
+
   it('never returns an empty key', () => {
     expect(normalizeMerchant('PAYPAL *AB12CD34EF', '4029357733')).toBe('AB12CD34EF')
   })

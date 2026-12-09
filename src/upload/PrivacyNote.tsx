@@ -1,51 +1,35 @@
-import { LockIcon, SendIcon } from '../app/icons'
+import { RouteLink } from '../app/RouteLink'
 
 interface PrivacyNoteProps {
-  /** Personalisation with AI is on. */
+  /** Personalisation with AI is on: the person's choice, or forced by a statement read with AI. */
   on: boolean
   onChange(on: boolean): void
+  /** A statement read with AI is loaded: personalisation stays on, and the way to turn it off gives way to a line saying so. */
+  locked: boolean
 }
 
 /**
- * The fine print by the start button: what never leaves the device, what the
- * two AI calls carry (merchant descriptors with their place; a digest of
- * shares, count bands and names, with no amount and no exact count; SINPE
- * memos), that none of it is kept anywhere, and the way to send nothing.
+ * The fine print above the start button: personalisation with AI, the way to
+ * turn it off, and a link to the privacy policy, which holds what is sent.
+ * Which files leave the device is said once, in the drop area.
  */
-export function PrivacyNote({ on, onChange }: PrivacyNoteProps) {
+export function PrivacyNote({ on, onChange, locked }: PrivacyNoteProps) {
   return (
-    <div className="privacy" role="group" aria-label="Privacidad" aria-live="polite">
-      {on ? (
-        <>
-          <p className="privacy-line">
-            <LockIcon />
-            <span>
-              Tus PDF, tu nombre, tus números de tarjeta y de cuenta y tus montos exactos{' '}
-              <strong>no salen de este dispositivo</strong>: se procesan aquí y no se guardan.
-            </span>
-          </p>
-          <p className="privacy-line">
-            <SendIcon />
-            <span>
-              Para personalizar tu historia se procesan con IA solo nombres de comercios y su lugar, porcentajes, rangos aproximados y
-              notas de SINPE. Absolutamente ninguno de estos datos se guarda; son borrados inmediatamente.{' '}
-              <button type="button" className="privacy-toggle" onClick={() => onChange(false)}>
-                No personalizar
-              </button>
-            </span>
-          </p>
-        </>
-      ) : (
-        <p className="privacy-line">
-          <LockIcon />
-          <span>
-            <strong>Nada sale de este dispositivo</strong> ni se guarda.{' '}
-            <button type="button" className="privacy-toggle" onClick={() => onChange(true)}>
-              Personalizar con IA
-            </button>
-          </span>
-        </p>
-      )}
+    <div className="privacy" role="group" aria-label="Personalización" aria-live="polite">
+      {/* Keyed by state, so the line that says personalisation stays on is a new element and lands. */}
+      <p key={locked ? 'locked' : 'free'} className="privacy-line" data-locked={locked ? '' : undefined}>
+        {on || locked ? 'La IA personaliza tu historia.' : 'Tu historia no se personaliza con IA.'}{' '}
+        {locked ? (
+          'Queda encendida mientras haya archivos leídos con IA.'
+        ) : (
+          <button type="button" className="privacy-toggle" onClick={() => onChange(!on)}>
+            {on ? 'No personalizar' : 'Personalizar con IA'}
+          </button>
+        )}{' '}
+        <RouteLink to="privacy" className="privacy-more" aria-label="Detalles sobre tus datos">
+          Detalles
+        </RouteLink>
+      </p>
     </div>
   )
 }

@@ -1,18 +1,30 @@
 import { Fitted } from '../app/Fitted'
 import { RouteLink } from '../app/RouteLink'
+import { BANK_NAMES } from '../domain/types'
+// The registry, not the parser's index: that one brings pdf.js with it.
+import { SUPPORTED_BANKS } from '../parser/registry'
 import { CONTACT } from '../site'
 import './privacy.css'
 
 const ONLY_PERSONALISED = 'Sí, solo con la personalización activada'
 
+/** The banks whose statements are read on the device: `BAC, BCR y Promerica`. */
+const KNOWN_BANKS = new Intl.ListFormat('es-CR', { type: 'conjunction' }).format(SUPPORTED_BANKS.map((bank) => BANK_NAMES[bank]))
+
 /** One row per kind of data: does it leave the device, and is it kept anywhere. */
 const DATA: readonly { data: string; leaves: string; kept: string; out?: boolean }[] = [
   {
-    data: 'Tus estados de cuenta en PDF, tu nombre, tus números de cuenta, de tarjeta e IBAN y las referencias de tus movimientos',
+    data: 'Los estados de cuenta en PDF de los bancos que BAC Wrapped conoce, con tu nombre, tus números de cuenta, de tarjeta e IBAN y las referencias de tus movimientos',
     leaves: 'No',
     kept: 'No',
   },
-  { data: 'Montos, saldos, salario y cada movimiento con su fecha', leaves: 'No', kept: 'No' },
+  { data: 'Los montos, los saldos, el salario y cada movimiento con su fecha de esos estados de cuenta', leaves: 'No', kept: 'No' },
+  {
+    data: 'Los archivos de otros bancos, los PDF escaneados y las fotos, con su texto sin números de cuenta ni de tarjeta o con su imagen completa',
+    leaves: 'Sí, cuando los agregás',
+    kept: 'No',
+    out: true,
+  },
   { data: 'Nombres de comercios y su lugar', leaves: ONLY_PERSONALISED, kept: 'No', out: true },
   { data: 'Porcentajes y rangos aproximados de tu gasto', leaves: ONLY_PERSONALISED, kept: 'No', out: true },
   { data: 'Notas de SINPE', leaves: ONLY_PERSONALISED, kept: 'No', out: true },
@@ -50,11 +62,16 @@ export function PrivacyPage({ arrived }: PrivacyPageProps) {
         <section aria-labelledby="policy-summary">
           <h2 id="policy-summary">Resumen</h2>
           <p>
-            BAC Wrapped lee tus estados de cuenta en tu dispositivo, y no los sube a ningún servidor ni los guarda. Si dejás activada la
-            personalización con inteligencia artificial (IA), enviamos a un modelo de IA solo nombres de comercios y su lugar,
-            porcentajes, rangos aproximados y tus notas de SINPE. No enviamos montos, saldos, números de cuenta ni números de tarjeta, y
-            no guardamos ningún dato de tus estados de cuenta. Podés apagar la personalización con el botón &quot;No personalizar&quot;
-            antes de armar tu Wrapped, y entonces no enviamos ningún dato de tus estados de cuenta a la IA.
+            BAC Wrapped lee en tu dispositivo los estados de cuenta de {KNOWN_BANKS}, y no los sube a ningún servidor ni los guarda. Si
+            dejás activada la personalización con inteligencia artificial (IA), enviamos a un modelo de IA solo nombres de comercios y
+            su lugar, porcentajes, rangos aproximados y tus notas de SINPE. Para personalizar no enviamos montos, saldos, números de
+            cuenta ni números de tarjeta. Podés apagar la personalización con el botón &quot;No personalizar&quot; antes de armar tu
+            Wrapped.
+          </p>
+          <p>
+            Los archivos de otros bancos, los PDF escaneados y las fotos se leen con IA. Cuando agregás uno, BAC Wrapped envía su
+            contenido a un modelo de IA para leerlo, con los nombres y los montos de tus movimientos, y no lo guarda. La página indica
+            junto a la lista de bancos cuáles archivos se leen así.
           </p>
 
           <div className="policy-table">
@@ -95,7 +112,8 @@ export function PrivacyPage({ arrived }: PrivacyPageProps) {
           <h2 id="policy-device">Qué datos se quedan en tu dispositivo</h2>
           <p>
             La mayor parte de tus datos nunca sale de tu dispositivo, porque tu navegador lee los estados de cuenta y hace los cálculos ahí
-            mismo. No enviamos ni guardamos los datos de la siguiente lista.
+            mismo. No enviamos ni guardamos los datos de la siguiente lista cuando el estado de cuenta es de un banco que BAC Wrapped
+            conoce.
           </p>
           <ul>
             <li>
@@ -117,8 +135,8 @@ export function PrivacyPage({ arrived }: PrivacyPageProps) {
             </li>
           </ul>
           <p>
-            Tampoco enviamos los nombres de las personas que te enviaron plata o que la recibieron de vos, salvo los nombres que estén
-            escritos en una nota de SINPE.
+            De esos estados de cuenta tampoco enviamos los nombres de las personas que te enviaron plata o que la recibieron de vos,
+            salvo los nombres que estén escritos en una nota de SINPE.
           </p>
           <p>
             Tus datos existen solo en la memoria de la pestaña del navegador, y se borran cuando cerrás o recargás la página. El sitio no
@@ -187,8 +205,40 @@ export function PrivacyPage({ arrived }: PrivacyPageProps) {
             en una nota, el nombre va en los datos que enviamos.
           </p>
           <p>
-            Las solicitudes que enviamos no llevan tu nombre, ningún número de cuenta o de tarjeta, ni un identificador tuyo. Como toda
-            solicitud en internet, llegan al servidor desde tu dirección IP, que es el número que identifica tu conexión.
+            Las solicitudes de personalización no llevan tu nombre, ningún número de cuenta o de tarjeta, ni un identificador tuyo. Como
+            toda solicitud en internet, llegan al servidor desde tu dirección IP, que es el número que identifica tu conexión.
+          </p>
+        </section>
+
+        <section aria-labelledby="policy-ai-reading">
+          <h2 id="policy-ai-reading">Qué datos enviamos cuando un archivo se lee con IA</h2>
+          <p>
+            BAC Wrapped lee con IA los archivos que no puede leer en tu dispositivo. Son los estados de cuenta de bancos o de productos
+            que todavía no conoce, los PDF escaneados y las fotos. La lectura empieza cuando agregás uno de esos archivos, y la página
+            indica junto a la lista de bancos cuáles se leen así.
+          </p>
+          <p>
+            Si el archivo es un PDF con texto, enviamos el texto del estado de cuenta. Antes de enviarlo, tu dispositivo oculta los
+            números de cuenta, de tarjeta e IBAN y deja solo sus últimos cuatro dígitos. También oculta los números de identificación,
+            los correos y los teléfonos. El texto que enviamos sí lleva los nombres, los montos, los comercios, las fechas y las notas de
+            tus movimientos.
+          </p>
+          <p>Si el archivo es una foto o un PDF escaneado, enviamos la imagen completa.</p>
+          <p>
+            Nuestro servidor pasa ese contenido a un proveedor de modelos de IA y le pide que no conserve ni recopile los datos, igual
+            que con la personalización. El servidor no guarda el contenido ni la respuesta de la IA.
+          </p>
+          <p>
+            La IA puede leer mal algunos movimientos. Tu dispositivo compara la lectura con los totales que imprime el estado de
+            cuenta, y la página te avisa cuando no coinciden.
+          </p>
+          <p>
+            Mientras tengás cargado un estado de cuenta leído con IA, la personalización queda activada. Si quitás esos archivos, podés
+            apagarla de nuevo.
+          </p>
+          <p>
+            Si preferís que un archivo no se lea con IA, no lo agregués. Si lo quitás mientras se lee, la página cancela la lectura, y
+            el servidor no guarda lo que ya recibió.
           </p>
         </section>
 
@@ -207,12 +257,15 @@ export function PrivacyPage({ arrived }: PrivacyPageProps) {
           <h2 id="policy-why">Para qué usamos tus datos</h2>
           <p>
             Usamos tus datos solo para armar el Wrapped que pedís cuando cargás tus estados de cuenta. La base para tratar tus datos en tu
-            dispositivo es que vos pedís el Wrapped. La base para enviar datos a la IA es tu elección de dejar la personalización activada.
+            dispositivo es que vos pedís el Wrapped. La base para enviar datos a la IA es tu elección de dejar la personalización
+            activada. La base para leer un archivo con IA es que vos lo agregás, y la página indica de antemano cuáles archivos se leen
+            así.
           </p>
           <p>
             La personalización viene activada, y el aviso aparece junto al botón para armar tu Wrapped. Podés apagarla ahí mismo con el
-            botón &quot;No personalizar&quot; antes de empezar. Sin personalización, BAC Wrapped reconoce menos comercios y usa etiquetas
-            genéricas. No podemos retirar los datos que ya enviamos, pero tampoco los guardamos.
+            botón &quot;No personalizar&quot; antes de empezar. Mientras tengás cargado un estado de cuenta leído con IA, queda
+            activada. Sin personalización, BAC Wrapped reconoce menos comercios y usa etiquetas genéricas. No guardamos los datos que
+            enviamos antes de que la apagués.
           </p>
           <p>
             No vendemos datos ni mostramos publicidad. Tampoco armamos perfiles de vos para otras personas o empresas. El personaje de tu
@@ -224,8 +277,9 @@ export function PrivacyPage({ arrived }: PrivacyPageProps) {
           <h2 id="policy-retention">Cuánto tiempo se guardan los datos</h2>
           <p>
             No guardamos ningún dato tuyo en el servidor. Tus estados de cuenta y los cálculos existen solo mientras la pestaña está
-            abierta. El servidor usa los datos que enviamos para personalizar solo para responder la solicitud, y los descarta cuando
-            devuelve la respuesta. El servidor guarda únicamente el tipo de cambio público del Banco Central, que no es un dato tuyo.
+            abierta. El servidor usa los datos que enviamos para personalizar, o para leer un archivo con IA, solo para responder la
+            solicitud, y los descarta cuando devuelve la respuesta. El servidor guarda únicamente el tipo de cambio público del Banco
+            Central, que no es un dato tuyo.
           </p>
           <p>
             Cloudflare, como todo servicio de alojamiento, procesa las direcciones IP y conserva registros técnicos por un tiempo limitado.
@@ -239,8 +293,9 @@ export function PrivacyPage({ arrived }: PrivacyPageProps) {
         <section aria-labelledby="policy-security">
           <h2 id="policy-security">Cómo protegemos tus datos</h2>
           <p>
-            La principal protección es que casi todos tus datos se quedan en tu dispositivo, y nadie puede sacar de un servidor datos que
-            el servidor nunca recibió. El sitio funciona solo con una conexión cifrada (HTTPS), así que los datos que enviamos viajan
+            La principal protección es que los estados de cuenta de los bancos que BAC Wrapped conoce se quedan en tu dispositivo, y
+            nadie puede sacar de un servidor datos que el servidor nunca recibió. El sitio funciona solo con una conexión cifrada
+            (HTTPS), así que los datos que enviamos viajan
             cifrados. No hay cuentas de usuario, así que no guardamos contraseñas. BAC Wrapped nunca te pide tu usuario ni tu contraseña del
             banco.
           </p>

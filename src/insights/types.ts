@@ -410,8 +410,10 @@ export interface CardStat {
    * than one bank: `BCR · Débito ···1234`.
    */
   label: string
-  /** Issuing bank of the card. */
+  /** Issuing bank of the card; `other` for a bank read with AI, named by `bankName`. */
   bank: BankId
+  /** `other` only: the bank's name as its statement prints it. */
+  bankName?: string
   /** Credit or debit: a debit card's purchases are printed on its account's statement. */
   kind: 'credit' | 'debit'
   brand?: CardBrand
@@ -459,7 +461,11 @@ export interface Narrative {
 export interface WrappedData {
   /** Calendar year that holds most of the transactions. */
   year: number
-  /** Banks of the loaded statements: BAC first when present, then the others by their first statement. */
+  /**
+   * Banks of the loaded statements: BAC first when present, then the others by
+   * their first statement. `other` appears once per bank the app does not know,
+   * told apart by the name its statements print, so the length counts banks.
+   */
   banks: BankId[]
   /** Holder's first name in title case, when a statement printed it. */
   firstName: string | null

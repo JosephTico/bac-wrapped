@@ -35,15 +35,6 @@ export function CheckIcon() {
   )
 }
 
-/** Something that leaves the device. */
-export function SendIcon() {
-  return (
-    <Icon>
-      <path d="M7 17L17 7M9 7h8v8" />
-    </Icon>
-  )
-}
-
 /** Something that stays on the device. */
 export function LockIcon() {
   return (

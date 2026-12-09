@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import type { ParsedStatement, ProductKind } from '../domain/types'
+import type { AiReadErrorCode, ParsedStatement, ProductKind } from '../domain/types'
 import {
+  eventForRefusal,
   filesReducer,
+  hasAiRead,
   isSettled,
   mayMissMovements,
   readingProgress,
@@ -133,5 +135,71 @@ describe('readingProgress', () => {
     )
     expect(readingProgress(entries)).toEqual({ done: 1, total: 3 })
     expect(isSettled(entries)).toBe(false)
+  })
+
+  it('counts a file that is with the AI, and not one that waits for another try', () => {
+    const reading = run(add('a.pdf'), eventForRefusal(0, 'unrecognized', 'text'))
+    expect(readingProgress(reading)).toEqual({ done: 0, total: 1 })
+    expect(isSettled(reading)).toBe(false)
+    const failed = filesReducer(reading, { type: 'ai-failed', id: 0, error: 'unavailable' })
+    expect(readingProgress(failed)).toEqual({ done: 0, total: 0 })
+    expect(isSettled(failed)).toBe(true)
+  })
+})
+
+describe('reading with AI', () => {
+  /** `otro.pdf` was refused by the parsers and went to the AI; `bac.pdf` is still queued. */
+  const sent = (way: 'text' | 'images' = 'text') => run(add('otro.pdf', 'bac.pdf'), eventForRefusal(0, way === 'text' ? 'unrecognized' : 'no-text', way))
+  const after = (entries: FileEntry[], ...events: FilesEvent[]) => events.reduce(filesReducer, entries)
+
+  it('sends a refused file to the AI only when it can be read that way', () => {
+    expect(sent()[0]).toMatchObject({ status: 'ai-reading', compat: { reason: 'unknown-bank', way: 'text' } })
+    expect(sent('images')[0]).toMatchObject({ status: 'ai-reading', compat: { reason: 'scan', way: 'images' } })
+    expect(eventForRefusal(0, 'image', 'images')).toMatchObject({ type: 'ai-reading', compat: { reason: 'image', way: 'images' } })
+    expect(eventForRefusal(0, 'password-protected', undefined)).toEqual({ type: 'failed', id: 0, error: 'password' })
+    expect(eventForRefusal(0, 'not-pdf', undefined)).toEqual({ type: 'failed', id: 0, error: 'unrecognized' })
+  })
+
+  it('keeps why the file went to the AI while its stages come in', () => {
+    const [entry] = after(sent(), { type: 'ai-reading', id: 0, stage: 'first-reading' })
+    expect(entry).toMatchObject({ status: 'ai-reading', stage: 'first-reading', compat: { reason: 'unknown-bank', way: 'text' } })
+  })
+
+  it('locks personalisation only while a statement read with AI is loaded', () => {
+    const reading = after(sent(), { type: 'ai-reading', id: 0, stage: 'first-reading' })
+    expect(hasAiRead(reading)).toBe(false)
+    const read = after(
+      reading,
+      { type: 'read', id: 0, statements: [statement('bank-account', '2026-03-31')] },
+      { type: 'read', id: 1, statements: [statement('credit-card', '2026-03-07')] },
+    )
+    expect(hasAiRead(read)).toBe(true)
+    expect(read[0].stage).toBeUndefined()
+    // Removing it gives the person's choice back: nothing loaded was read with AI.
+    expect(hasAiRead(after(read, { type: 'remove', id: 0 }))).toBe(false)
+  })
+
+  it('offers another try when the reading may pass, and clears the failure when it starts again', () => {
+    for (const error of ['rate-limited', 'unavailable'] as const) {
+      const [entry] = after(sent(), { type: 'ai-reading', id: 0, stage: 'preparing' }, { type: 'ai-failed', id: 0, error })
+      expect(entry).toMatchObject({ status: 'ai-retry', retry: error, compat: { reason: 'unknown-bank', way: 'text' } })
+      expect(entry.stage).toBeUndefined()
+      expect(after([entry], { type: 'ai-reading', id: 0 })[0]).toMatchObject({ status: 'ai-reading', retry: undefined })
+    }
+  })
+
+  it('ends the file when the reading cannot pass', () => {
+    const failed = (error: AiReadErrorCode) => after(sent(), { type: 'ai-failed', id: 0, error })[0]
+    expect(failed('not-a-statement')).toMatchObject({ status: 'error', error: 'not-a-statement' })
+    expect(failed('too-many-pages')).toMatchObject({ status: 'error', error: 'too-many-pages' })
+    expect(failed('unreadable-image')).toMatchObject({ status: 'error', error: 'bad-image' })
+    expect(failed('password-protected')).toMatchObject({ status: 'error', error: 'password' })
+  })
+
+  it('calls a statement the AI read a duplicate when a parser already read it', () => {
+    const march = statement('credit-card', '2026-03-07')
+    const entries = after(sent(), { type: 'read', id: 1, statements: [march] }, { type: 'read', id: 0, statements: [march] })
+    expect(entries[0]).toMatchObject({ status: 'error', error: 'duplicate' })
+    expect(hasAiRead(entries)).toBe(false)
   })
 })

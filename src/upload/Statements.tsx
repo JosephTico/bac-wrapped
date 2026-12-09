@@ -1,6 +1,8 @@
-import { useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { AlertIcon, CloseIcon } from '../app/icons'
+import type { AiReadStage } from '../domain/types'
 import { formatMonthName } from '../format'
+import { COMPAT_WHY, RETRY_MESSAGES, SLOW_READING_MS, aiReadNote, readingStatus } from './compat'
 import {
   FILE_ERROR_MESSAGES,
   MISSING_MOVEMENTS_NOTE,
@@ -22,15 +24,18 @@ const cellId = (month: string) => `month-${month}`
 interface StatementsProps {
   entries: readonly FileEntry[]
   onRemove(id: number): void
+  /** Reads again, with AI, a file whose reading failed for a passing reason. */
+  onRetry(id: number): void
 }
 
 /**
  * What has been loaded, as a calendar of the year: one cell per month, a mark
  * per kind of statement. A month opens to show its statements and remove a
- * file. Only what needs attention stays as a list: files that could not be
- * used, and statements that may be incomplete.
+ * file. Only what needs attention stays as a list: files that wait to be read
+ * with AI or are being read, files that could not be used, and statements that
+ * may be incomplete.
  */
-export function Statements({ entries, onRemove }: StatementsProps) {
+export function Statements({ entries, onRemove, onRetry }: StatementsProps) {
   const calendar = useMemo(() => buildCalendar(entries), [entries])
   const [openMonth, setOpenMonth] = useState<string | null>(null)
   const cells = calendar ? [...calendar.months, ...calendar.outside] : []
@@ -41,6 +46,8 @@ export function Statements({ entries, onRemove }: StatementsProps) {
   const total = readStatements(entries).length
   const count = reading ? `Leyendo ${progress.done} de ${progress.total}…` : `${total} ${total === 1 ? 'estado' : 'estados'} de cuenta`
 
+  const withAi = entries.filter((entry) => entry.status === 'ai-reading')
+  const retries = entries.filter((entry) => entry.status === 'ai-retry')
   const failed = entries.filter((entry) => entry.status === 'error')
   const cautions = entries.flatMap((entry) =>
     entry.status === 'read' ? entry.statements!.filter(mayMissMovements).map((statement) => ({ entry, statement })) : [],
@@ -70,19 +77,21 @@ export function Statements({ entries, onRemove }: StatementsProps) {
 
   return (
     <div className="files">
-      <div className="files-head">
-        {calendar && <h3 className="files-year">{calendar.year}</h3>}
-        <p className="files-count" role="status">
-          <span key={count}>{count}</span>
-          {calendar && !reading && <span className="visually-hidden"> {missingSentence(calendar)}</span>}
-          {lastError && (
-            <span className="visually-hidden">
-              {' '}
-              {lastError.name}: {FILE_ERROR_MESSAGES[lastError.error!]}
-            </span>
-          )}
-        </p>
-      </div>
+      {(calendar || reading) && (
+        <div className="files-head">
+          {calendar && <h3 className="files-year">{calendar.year}</h3>}
+          <p className="files-count" role="status">
+            <span key={count}>{count}</span>
+            {calendar && !reading && <span className="visually-hidden"> {missingSentence(calendar)}</span>}
+            {lastError && (
+              <span className="visually-hidden">
+                {' '}
+                {lastError.name}: {FILE_ERROR_MESSAGES[lastError.error!]}
+              </span>
+            )}
+          </p>
+        </div>
+      )}
 
       {calendar && (
         <>
@@ -114,8 +123,33 @@ export function Statements({ entries, onRemove }: StatementsProps) {
         </>
       )}
 
-      {(failed.length > 0 || cautions.length > 0) && (
+      {withAi.length + retries.length + failed.length + cautions.length > 0 && (
         <ul className="files-list" role="list">
+          {withAi.map((entry) => (
+            <li key={entry.id} className="file" data-status="ai-reading">
+              <FileName name={entry.name} />
+              <span className="file-read" aria-live="polite">
+                <span className="file-spinner" aria-hidden="true" />
+                <span>
+                  {COMPAT_WHY[entry.compat!.reason]} <ReadingStatus key={entry.stage ? 'reading' : 'waiting'} stage={entry.stage} />
+                </span>
+              </span>
+              <RemoveButton name={entry.name} label="Cancelar la lectura de" onClick={() => remove(entry.id)} />
+            </li>
+          ))}
+          {retries.map((entry) => (
+            <li key={entry.id} className="file" data-status="ai-retry">
+              <FileName name={entry.name} />
+              <span className="file-read">
+                <AlertIcon />
+                {RETRY_MESSAGES[entry.retry!]}
+              </span>
+              <button type="button" className="button button-quiet file-action" onClick={() => onRetry(entry.id)}>
+                Reintentar
+              </button>
+              <RemoveButton name={entry.name} onClick={() => remove(entry.id)} />
+            </li>
+          ))}
           {failed.map((entry) => (
             <li key={entry.id} className="file" data-status="error">
               <FileName name={entry.name} />
@@ -196,11 +230,14 @@ function MonthDetail({ cell, year, onRemove }: { cell: CalendarMonth; year: numb
               {file.statements.map((statement) => (
                 <p key={statementKey(statement)} className="month-statement">
                   {statementLine(statement)}
-                  {mayMissMovements(statement) && <span className="month-note"> {MISSING_MOVEMENTS_NOTE}</span>}
+                  {!statement.readWithAi && mayMissMovements(statement) && <span className="month-note"> {MISSING_MOVEMENTS_NOTE}</span>}
                 </p>
               ))}
               <FileName name={file.name} />
               {file.total > 1 && <p className="month-note">Este PDF trae {file.total} estados de cuenta. Se quitan juntos.</p>}
+              {file.statements.some((statement) => statement.readWithAi) && (
+                <p className="month-note">{aiReadNote(file.statements.some(mayMissMovements))}</p>
+              )}
             </div>
             <RemoveButton name={file.name} onClick={() => onRemove(file.entryId)} />
           </li>
@@ -227,10 +264,22 @@ function FileName({ name }: { name: string }) {
   )
 }
 
-function RemoveButton({ name, onClick }: { name: string; onClick(): void }) {
+function RemoveButton({ name, label = 'Quitar', onClick }: { name: string; label?: string; onClick(): void }) {
   return (
-    <button type="button" className="icon-button file-remove" aria-label={`Quitar ${name}`} onClick={onClick}>
+    <button type="button" className="icon-button file-remove" aria-label={`${label} ${name}`} onClick={onClick}>
       <CloseIcon />
     </button>
   )
+}
+
+/** What a reading with AI adds to its reason as it goes on. Keyed by whether it has started, so the wait is counted from there. */
+function ReadingStatus({ stage }: { stage: AiReadStage | undefined }) {
+  const [slow, setSlow] = useState(false)
+  const started = stage !== undefined
+  useEffect(() => {
+    if (!started) return
+    const timer = setTimeout(() => setSlow(true), SLOW_READING_MS)
+    return () => clearTimeout(timer)
+  }, [started])
+  return readingStatus(stage, slow)
 }
