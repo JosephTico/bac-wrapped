@@ -39,10 +39,17 @@
   }
 }
 
-/* A narrow phone: a narrower board. */
+/* A phone: a smaller board, as tall as the wordmark and the sentence beside it need and no more. */
+@media (width < 30rem) {
+  .intro-preview {
+    --n: 6;
+  }
+}
+
+/* A narrow phone: a narrower board still. */
 @container (inline-size < 20rem) {
   .intro-preview {
-    --n: 6.25;
+    --n: 5.75;
   }
 }
 

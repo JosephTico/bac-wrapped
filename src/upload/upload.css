@@ -205,11 +205,16 @@
   color: var(--color-surface);
 }
 
-/* A short screen: the page's own spacing gives way, so the button to choose files stays in view under the list. */
-@media (height < 700px) {
-  /* Two classes: the page's own gap is set later in the cascade. */
+/*
+ * A phone, or a short screen: the page's own spacing gives way. On a tall phone the start button
+ * then shows without scrolling (measured at 440 by 796: a large iPhone with Safari's bars out), and
+ * on a short screen the button to choose files stays in view under the list.
+ */
+@media (width < 30rem), (height < 700px) {
+  /* Two classes: the page's own gap and padding are set later in the cascade. */
   .page.upload {
     gap: var(--space-lg);
+    padding-block-start: calc(var(--space-lg) + env(safe-area-inset-top, 0px));
   }
 
   .upload-header {
@@ -218,6 +223,13 @@
 
   .drop {
     padding-block: var(--space-lg);
+  }
+}
+
+/* A phone: the placard gives its text a little more room across, so fewer of its lines wrap. */
+@media (width < 30rem) {
+  .drop {
+    padding-inline: var(--space-md);
   }
 }
 
