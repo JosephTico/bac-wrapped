@@ -1,6 +1,8 @@
 import { formatColones, formatPercent, plural } from '../../format'
+import { CATEGORY_LABELS } from '../../insights/labels'
 import type { CategoryStat, RankedMerchant, WrappedData } from '../../insights/types'
 import type { RankRow, Tone } from '../kit'
+import { devQuery } from '../kit/dev'
 
 export const HEADING = 'EN QUÉ SE TE FUE'
 
@@ -50,16 +52,29 @@ function named(data: WrappedData): CategoryStat[] {
   return (data.categories ?? []).filter((category) => category.id !== 'other').slice(0, TONES.length)
 }
 
+/**
+ * DEV only, for checking how names fit: `&labels=1` letters the boards with
+ * the app's longest category labels (`2` and `3` are the next pages of
+ * seven) and sets every board at the smallest height, each with the longest
+ * amount on the page. The sample year itself is not changed.
+ */
+const dev = devQuery
+
 /** Up to seven categories, biggest first: every board shows the same facts. */
 export function boards(data: WrappedData): Board[] {
-  return named(data).map((category, index) => {
+  const page = dev('labels')
+  const labels = page === null ? null : Object.values(CATEGORY_LABELS).sort((a, b) => b.length - a.length)
+  const list = named(data)
+  const largest = Math.max(0, ...list.map((category) => category.total.totalCrc))
+  return list.map((category, index) => {
     const [tone, sticker] = TONES[index]
+    const label = labels?.[((page ?? 1) - 1) * TONES.length + index] ?? category.label
     return {
       key: category.id,
-      label: category.label.toLocaleUpperCase('es'),
-      name: category.label,
+      label: label.toLocaleUpperCase('es'),
+      name: label,
       share: category.share,
-      totalCrc: category.total.totalCrc,
+      totalCrc: labels ? largest : category.total.totalCrc,
       count: category.count,
       topMerchant: category.topMerchant,
       merchants: category.merchants,
@@ -80,6 +95,7 @@ export function closing(data: WrappedData): string | null {
 
 /** Board heights in cqb: each its base plus its share of what is spare. */
 export function heights(list: readonly Board[]): number[] {
+  if (dev('labels') !== null) return list.map(() => COLUMN.base)
   const spare = Math.max(0, COLUMN.height - list.length * COLUMN.base)
   const shares = list.reduce((sum, board) => sum + board.share, 0)
   return list.map((board) => Math.min(COLUMN.cap, COLUMN.base + (shares > 0 ? (board.share / shares) * spare : 0)))

@@ -20,14 +20,16 @@ export function poster(poster: Poster, data: WrappedData): void {
     const rankSize = index === 0 ? 'lead' : 'body'
     const rank = poster.sticker(String(index + 1), { x: board.x + poster.cqi(4), y: middle - poster.size(rankSize) * 0.8, size: rankSize, tone: 'ink' })
     const end = board.x + board.width - poster.cqi(4)
-    const amount = posterAmount(poster, poster.money(formatColones(merchant.total.totalCrc)), { end, middle: middle + poster.size('lead') * 0.06, size: 'lead', color: ink })
+    // With amounts hidden the row is the name alone, and the name takes the room the amount had.
+    const amount = poster.money(formatColones(merchant.total.totalCrc))
+    const taken = amount === null ? 0 : posterAmount(poster, amount, { end, middle: middle + poster.size('lead') * 0.06, size: 'lead', color: ink }) + poster.cqi(3)
 
     const x = rank.x + rank.width + poster.cqi(3)
     const pad = poster.cqi(2.6)
     posterName(
       poster,
       merchant.name.toLocaleUpperCase('es'),
-      { x, y: board.y + pad, width: end - amount - poster.cqi(3) - x, height: board.height - 2 * pad },
+      { x, y: board.y + pad, width: end - taken - x, height: board.height - 2 * pad },
       index === 0 ? ['headline', 'title', 'lead'] : ['title', 'lead', 'body'],
       { color: ink, valign: 'center' },
     )

@@ -14,13 +14,65 @@ import {
   type LiveryPattern,
 } from '../stories/kit/livery-paths'
 import type { StoryDefinition } from '../stories/types'
-import { maskAmount, maskName } from './mask'
+import { maskName } from './mask'
 import { defaultPosterOptions, type PosterOptions } from './options'
 import { tabularRuns } from './tabular'
 import { fitText, type FitOptions } from './text'
 
 export const POSTER_WIDTH = 1080
 export const POSTER_HEIGHT = 1920
+
+/** A sum of money as the app prints one: `₡` anywhere, or `$` before a digit. */
+const MONEY = /₡|\$\s?\d/
+const REFUSED = 'A sum of money reached a poster drawn with amounts hidden'
+
+/** A word as the guard compares it: lower case, without the punctuation or the ellipsis a line may wrap it in. */
+const fold = (word: string) => word.toLocaleLowerCase('es').replace(/^[(¿¡«"]+|[.,;:!?…)»"]+$/gu, '')
+
+/**
+ * The words of the year's names that look like a sum. A shop called
+ * `Todo a $5` is not a sum and nobody on this side chose its name, so the
+ * amounts switch lets those words through. A name is every string the data
+ * keeps under `name` or `merchant`.
+ */
+export function signedNames(data: unknown, found = new Set<string>()): Set<string> {
+  if (Array.isArray(data)) for (const item of data) signedNames(item, found)
+  else if (data && typeof data === 'object') {
+    for (const [key, value] of Object.entries(data)) {
+      if (typeof value !== 'string') signedNames(value, found)
+      else if (key === 'name' || key === 'merchant') for (const word of value.split(/\s+/)) if (/[₡$]/.test(word)) found.add(fold(word))
+    }
+  }
+  return found
+}
+
+/** True when `text` carries a sum outside the words of a name. */
+function carriesSum(text: string, names: ReadonlySet<string>): boolean {
+  if (!MONEY.test(text)) return false
+  if (names.size === 0) return true
+  return MONEY.test(
+    text
+      .split(/\s+/)
+      .filter((word) => !names.has(fold(word)))
+      .join(' '),
+  )
+}
+
+/**
+ * The last line of the amounts switch: a canvas drawn with amounts hidden
+ * throws on any string that carries a sum, so a poster that forgot
+ * `money()` or `prose()` fails to render instead of leaking. The words of a
+ * name (`signedNames`) are the one thing it lets through.
+ */
+function refuseAmounts(ctx: CanvasRenderingContext2D, names: ReadonlySet<string>): void {
+  for (const method of ['fillText', 'strokeText'] as const) {
+    const draw = ctx[method]
+    ctx[method] = function (this: CanvasRenderingContext2D, text: string, x: number, y: number, maxWidth?: number): void {
+      if (carriesSum(text, names)) throw new Error(REFUSED)
+      draw.call(this, text, x, y, maxWidth)
+    }
+  }
+}
 
 export type PosterFont = 'display' | 'body' | 'mono'
 
@@ -150,13 +202,17 @@ export class Poster {
   readonly #blockers: Blocker[] = []
   /** The advance of a tabular figure of the sticker face, in em; read once. */
   #figure: number | undefined
+  /** Words of names that look like a sum, which the amounts switch lets through. */
+  readonly #names: ReadonlySet<string>
 
-  constructor(ctx: CanvasRenderingContext2D, probe: HTMLElement, options: PosterOptions, year: number) {
+  constructor(ctx: CanvasRenderingContext2D, probe: HTMLElement, options: PosterOptions, year: number, names: ReadonlySet<string> = new Set()) {
     this.ctx = ctx
     this.options = options
     this.year = year
     this.#probe = probe
+    this.#names = names
     this.#widthAxis = 'fontStretch' in ctx
+    if (options.hideAmounts) refuseAmounts(ctx, names)
   }
 
   /** `n`% of the poster's inline size, in px: the storyboard's x and every cqi length. */
@@ -186,9 +242,23 @@ export class Poster {
     return getComputedStyle(this.#probe).getPropertyValue(token).trim() || fallback
   }
 
-  /** A formatted amount, or its mask when amounts are hidden. Every amount goes through here. */
-  money(formatted: string): string {
-    return maskAmount(formatted, this.options.hideAmounts)
+  /**
+   * A formatted amount, or null when amounts are hidden. Hidden means absent:
+   * no sign, no dots, no hole where it stood, so the caller lays the poster
+   * out without it. Every amount goes through here, and a canvas drawn with
+   * amounts hidden refuses any that did not (`refuseAmounts`).
+   */
+  money(formatted: string): string | null {
+    return this.options.hideAmounts ? null : formatted
+  }
+
+  /**
+   * Text somebody else wrote (the engine's sentences, the AI's, a memo a
+   * person typed), which may carry a sum: null when it does and amounts are
+   * hidden, so the caller leaves it out whole.
+   */
+  prose(text: string): string | null {
+    return this.options.hideAmounts && carriesSum(text, this.#names) ? null : text
   }
 
   /** A person's name, or dots of the same shape when names are hidden. Every name of a person goes through here. */
@@ -368,6 +438,8 @@ export class Poster {
    */
   sticker(text: string, options: { x: number; y: number; size?: PosterSize; tone?: PosterTone; align?: 'start' | 'center'; height?: number; pad?: number }): Box {
     const { ctx } = this
+    // Its figures reach the canvas one by one, so the amounts switch is checked here on the whole text.
+    if (this.options.hideAmounts && carriesSum(text, this.#names)) throw new Error(REFUSED)
     const { tone = 'ink-on-board', align = 'start', pad = 0.7 } = options
     const size = this.size(options.size ?? 'body')
     const [ground, ink] = TONES[tone]
@@ -539,7 +611,7 @@ export async function renderPoster(story: StoryDefinition, data: WrappedData, op
     canvas.height = POSTER_HEIGHT
     const ctx = canvas.getContext('2d')
     if (!ctx) throw new Error('Canvas 2D unavailable')
-    const poster = new Poster(ctx, probe, posterOptions, data.year)
+    const poster = new Poster(ctx, probe, posterOptions, data.year, posterOptions.hideAmounts ? signedNames(data) : undefined)
     await loadFonts(poster)
     await story.poster(poster, data, posterOptions)
     poster.signature()

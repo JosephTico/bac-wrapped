@@ -45,7 +45,8 @@ export function poster(poster: Poster, data: WrappedData): void {
     const title = { ...inner, size: 'title', color: INK } as const
     const names = merchants(data)
     const groups = categories(data)
-    const figures = stats(data)
+    // With amounts hidden the stat that is a sum is left out, and the others close up.
+    const figures = stats(data).filter((stat) => !stat.money || poster.money(stat.figure) !== null)
     const columnGap = poster.cqi(TICKET.columnGap)
     const column = (inner.width - columnGap) / 2
     const step = poster.cqi(TICKET.entryStep)
@@ -90,8 +91,7 @@ export function poster(poster: Poster, data: WrappedData): void {
           figures.forEach((stat, index) => {
             const x = inner.x + (index % 2) * (column + columnGap)
             const top = y + Math.floor(index / 2) * statPitch
-            const figure = stat.money ? poster.money(stat.figure) : stat.figure
-            const { bottom } = poster.fitted([{ text: figure, max: 75 }], { x, y: top, width: column, size: 'title', weight: 800, color: INK })
+            const { bottom } = poster.fitted([{ text: stat.figure, max: 75 }], { x, y: top, width: column, size: 'title', weight: 800, color: INK })
             poster.text(stat.unit, { x, y: bottom + poster.cqi(TICKET.statUnitGap) + note * 0.1, size: 'note', maxWidth: column, color: INK, maxLines: 1 })
           })
         },

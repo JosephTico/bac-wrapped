@@ -27,17 +27,23 @@ export function poster(poster: Poster, data: WrappedData): void {
         poster.text(text, { x: inner.x, y, maxWidth: inner.width, font: 'mono', weight: 500, size: tagSize, lineHeight: TAGS.leading, maxLines: 1, minSize: tagSize * 0.7, color: ink })
       })
     })
+    // With the amount hidden the name takes the figure's room, in the middle of what the card has left.
     const amount = poster.money(formatColones(merchant.total.totalCrc))
-    const figureHeight = poster.fitted([amount], { x: -99999, y: 0, width: inner.width }).bottom
-    const figureY = tagY - gap - figureHeight
-    poster.fitted([amount], { x: inner.x, y: figureY, width: inner.width, color: ink })
+    let footTop = tagY
+    if (amount !== null) {
+      const figureHeight = poster.fitted([amount], { x: -99999, y: 0, width: inner.width }).bottom
+      footTop = tagY - gap - figureHeight
+      poster.fitted([amount], { x: inner.x, y: footTop, width: inner.width, color: ink })
+    }
 
     // The claim at the top end corner, under the line of the holes.
     const rank = poster.sticker(RANK, { x: -99999, y: 0, tone: 'ground' })
     poster.sticker(RANK, { x: inner.x + inner.width - rank.width, y: card.y + poster.cqi(5.5), tone: 'ground' })
     // The name hangs under it, as tall as the foot leaves free, with its sticker under it.
-    const nameBox = { x: inner.x, y: card.y + poster.cqi(5.5) + rank.height + gap, width: inner.width, height: Math.min(poster.cqb(20), card.height - poster.cqi(51)) }
-    const drawn = posterName(poster, name(merchant), nameBox, ['figure', 'headline', 'title', 'lead'], { color: ink })
+    const nameTop = card.y + poster.cqi(5.5) + rank.height + gap
+    const room = amount === null ? footTop - gap - nameTop - poster.cqi(12) : Math.min(poster.cqb(20), card.height - poster.cqi(51))
+    const nameBox = { x: inner.x, y: nameTop, width: inner.width, height: room }
+    const drawn = posterName(poster, name(merchant), nameBox, ['figure', 'headline', 'title', 'lead'], { color: ink, valign: amount === null ? 'center' : 'start' })
     const label = categoryLabel(data, merchant)
     // The card's own colours turned over: the board's colour with its ink.
     if (label) poster.sticker(label, { x: inner.x, y: drawn.bottom + gap, tone: 'ground' })

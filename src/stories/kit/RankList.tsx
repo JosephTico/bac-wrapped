@@ -1,3 +1,5 @@
+import { devLongName } from './dev'
+import { Marquee } from './Marquee'
 import './rank-list.css'
 
 /** One row of a ranked list, already formatted. */
@@ -23,9 +25,10 @@ export interface RankListProps {
 /**
  * A ranked list: lead, name, amount, in one grid for every row, so the names
  * start on one line and the amounts end on another whatever the list holds.
- * A name of any length gives way with an ellipsis and never moves the
- * amount; amounts are set in tabular figures. It is a real ordered list, and
- * the first content an expansion carries (`ExpandStory`, `ExpandNode`).
+ * A name of any length never moves the amount: it is a `Marquee`, cut with
+ * an ellipsis at rest and run by the clock of the expansion it is in.
+ * Amounts are set in tabular figures. It is a real ordered list, and the
+ * first content an expansion carries (`ExpandStory`, `ExpandNode`).
  *
  * ```tsx
  * <RankList numbered label="Los 43 comercios donde más gastaste" rows={ranking.map((m, i) => ({ key: m.key, lead: String(i + 1), name: m.name, amount: formatColones(m.totalCrc), detail: plural(m.count, 'compra', 'compras') }))} />
@@ -35,12 +38,12 @@ export function RankList({ rows, label, numbered = false }: RankListProps) {
   return (
     // `list-style: none` drops the list role in Safari: the role is said again.
     <ol className="kit-rank" role="list" aria-label={label}>
-      {rows.map((row) => (
+      {rows.map((row, index) => (
         <li key={row.key} className="kit-rank-row">
           <span className="kit-rank-lead" aria-hidden={numbered || undefined}>
             {row.lead}
           </span>
-          <span className="kit-rank-name">{row.name}</span>
+          <Marquee className="kit-rank-name">{devLongName(row.name, index)}</Marquee>
           <span className="kit-rank-amount">{row.amount}</span>
           {row.detail && <span className="kit-rank-detail">{row.detail}</span>}
         </li>

@@ -29,6 +29,37 @@ export interface MeasuredLine {
   free?: boolean
   /** Widest stretch this line may take. Default 150. */
   max?: number
+  /** Narrowest stretch this line may take: below it the line wraps, and a single word is `over`. Default the first stop. */
+  min?: number
+}
+
+/**
+ * The narrowest a name may be set on Anybody's width axis at the small
+ * sizes (`body`, `note`): 75, the kit's `--wdth-narrow`. Below it small
+ * capitals close up and a name is no longer read at a glance on a phone.
+ */
+export const NAME_FLOOR = 75
+
+/** Larger type stays legible narrower: what a hero name may be condensed to, by size. */
+const NAME_FLOORS: Record<string, number> = { mega: 62, figure: 62, headline: 62, title: 64, lead: 68 }
+
+/**
+ * The narrowest a name may be set at `size`. A name that would need less is
+ * set a size smaller, on more lines, or runs as a marquee. The floor rises
+ * as the type gets smaller: 62 at `headline` and above, 64 at `title`, 68 at
+ * `lead`, 75 below.
+ */
+export function nameFloor(size: string): number {
+  return NAME_FLOORS[size] ?? NAME_FLOOR
+}
+
+/** Width of a line at `stretch`, interpolated between the measured stops. */
+export function widthAt(widths: Widths, stops: readonly number[], stretch: number): number {
+  if (stretch <= stops[0]) return widths[0]
+  for (let i = 1; i < stops.length; i++) {
+    if (stretch <= stops[i]) return widths[i - 1] + ((stretch - stops[i - 1]) / (stops[i] - stops[i - 1])) * (widths[i] - widths[i - 1])
+  }
+  return widths[widths.length - 1]
 }
 
 export interface FittedLine {
@@ -50,11 +81,12 @@ const SLACK = 0.5
  * between the measured stops (advance widths interpolate linearly along a
  * variable font axis between masters).
  */
-export function stretchFor(widths: Widths, target: number, stops: readonly number[], max = STRETCH_MAX): Pick<FittedLine, 'stretch' | 'fit' | 'scale'> {
-  const first = widths[0]
+export function stretchFor(widths: Widths, target: number, stops: readonly number[], max = STRETCH_MAX, min = stops[0]): Pick<FittedLine, 'stretch' | 'fit' | 'scale'> {
+  const floor = Math.max(min, stops[0])
+  const first = widthAt(widths, stops, floor)
   if (target <= first) {
     const over = first > target + SLACK
-    return { stretch: stops[0], fit: over ? 'over' : 'fitted', scale: over ? target / first : 1 }
+    return { stretch: floor, fit: over ? 'over' : 'fitted', scale: over ? target / first : 1 }
   }
   for (let i = 1; i < stops.length; i++) {
     if (stops[i - 1] >= max) break
@@ -120,12 +152,14 @@ export function fitBlock(lines: readonly MeasuredLine[], target: number, stops: 
   const out: FittedLine[] = []
   lines.forEach((line, source) => {
     const words = line.words
-    const narrow = words.map((word) => word.widths[0])
+    const min = line.min ?? stops[0]
+    const narrow = words.map((word) => widthAt(word.widths, stops, min))
+    const space = widthAt(line.space, stops, min)
     const fitsIn = (count: number) => {
-      const starts = balance(narrow, line.space[0], count)
+      const starts = balance(narrow, space, count)
       return starts.every((start, i) => {
         const end = starts[i + 1] ?? words.length
-        let sum = (end - start - 1) * line.space[0]
+        let sum = (end - start - 1) * space
         for (let w = start; w < end; w++) sum += narrow[w]
         return sum <= target + SLACK
       })
@@ -133,8 +167,8 @@ export function fitBlock(lines: readonly MeasuredLine[], target: number, stops: 
     // A sentence leans wide: it takes another line once it would sit below about 80% stretch.
     let count = line.free && target > 0 ? Math.max(1, Math.ceil(line.widths[natural] / target - 0.25)) : 1
     count = Math.min(count, Math.max(1, words.length))
-    if (count === 1 && line.widths[0] <= target + SLACK) {
-      out.push({ text: line.text, source, ...stretchFor(line.widths, target, stops, line.max) })
+    if (count === 1 && widthAt(line.widths, stops, min) <= target + SLACK) {
+      out.push({ text: line.text, source, ...stretchFor(line.widths, target, stops, line.max, min) })
       return
     }
     while (count < words.length && !fitsIn(count)) count++
@@ -146,7 +180,7 @@ export function fitBlock(lines: readonly MeasuredLine[], target: number, stops: 
     starts.forEach((start, i) => {
       const group = words.slice(start, starts[i + 1] ?? words.length)
       const widths = stops.map((_, s) => group.reduce((sum, word) => sum + word.widths[s], (group.length - 1) * line.space[s]))
-      out.push({ text: group.map((word) => word.text).join(' '), source, ...stretchFor(widths, target, stops, line.max) })
+      out.push({ text: group.map((word) => word.text).join(' '), source, ...stretchFor(widths, target, stops, line.max, min) })
     })
   })
   return out

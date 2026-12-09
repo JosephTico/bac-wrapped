@@ -1,5 +1,6 @@
 import { formatColones, formatLongDate, plural } from '../../format'
 import type { TravelInsight } from '../../insights/types'
+import { devLongName } from '../kit/dev'
 
 export const TEASER = 'Tu tarjeta también salió del país.'
 const MAX_ROWS = 5
@@ -38,13 +39,13 @@ export function places(travel: TravelInsight): Place[] {
   return [...travel.places]
     .sort((a, b) => a.first.localeCompare(b.first))
     .slice(0, MAX_ROWS)
-    .map((place) => {
+    .map((place, index) => {
       const country = countryName(place.country)
       const date = formatLongDate(place.first)
       const count = plural(place.count, 'compra', 'compras')
       const amount = formatColones(place.total.totalCrc)
       return {
-        name: (place.city ?? country).toLocaleUpperCase('es'),
+        name: devLongName(place.city ?? country, index, 'place').toLocaleUpperCase('es'),
         country: place.city ? country : null,
         date,
         count,

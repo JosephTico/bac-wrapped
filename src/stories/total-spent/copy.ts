@@ -29,7 +29,7 @@ export function stickers(data: WrappedData): string[] {
   return usd > 0 ? [formatColones(crc), `$${formatCount(usd)}`] : [formatColones(crc)]
 }
 
-/** Each line as the amount and what follows it, so the poster can mask the amount. */
+/** Each line as the amount and what follows it: a poster that hides amounts leaves both lines out. */
 export function lines(data: WrappedData): [amount: string, rest: string][] {
   return [
     [formatColones(data.totals.spentPerDayCrc), ' por día.'],

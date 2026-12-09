@@ -38,6 +38,13 @@ describe('stretchFor', () => {
     expect(stretchFor([50, 100, 150], 150.3, STOPS).fit).toBe('fitted')
     expect(stretchFor([50.2, 100, 150], 50, STOPS).fit).toBe('fitted')
   })
+
+  it('stops condensing at the floor: a line that would need less is over there, not squeezed', () => {
+    // 10 characters are 60px at 60% and 75px at 75%.
+    expect(stretchFor(widths('ABCDEFGHIJ'), 60, STOPS).stretch).toBe(60)
+    expect(stretchFor(widths('ABCDEFGHIJ'), 60, STOPS, 150, 75)).toEqual({ stretch: 75, fit: 'over', scale: 0.8 })
+    expect(stretchFor(widths('ABCDEFGHIJ'), 90, STOPS, 150, 75)).toEqual({ stretch: 90, fit: 'fitted', scale: 1 })
+  })
 })
 
 describe('balance', () => {
@@ -78,6 +85,21 @@ describe('fitBlock', () => {
   it('scales down a single word that cannot be wrapped', () => {
     const [fitted] = fitBlock([line('ELECTRODOMÉSTICOS')], 68, STOPS)
     expect(fitted).toMatchObject({ text: 'ELECTRODOMÉSTICOS', stretch: 50, fit: 'over', scale: 0.8 })
+  })
+
+  it('wraps a name of several words before it would go below its floor', () => {
+    // 14 characters: 90px wide at 64%, which a floor of 75 does not allow.
+    expect(fitBlock([line('BARES Y FIESTA')], 90, STOPS).map((f) => f.text)).toEqual(['BARES Y FIESTA'])
+    const fitted = fitBlock([line('BARES Y FIESTA', { min: 75 })], 90, STOPS)
+    expect(fitted.map((f) => f.text)).toEqual(['BARES Y', 'FIESTA'])
+    expect(fitted.every((f) => f.fit === 'fitted' && f.stretch >= 75)).toBe(true)
+  })
+
+  it('reports a single word too wide at its floor, so the name can be set smaller or run', () => {
+    // 15 characters: 112.5px at 75%.
+    const [fitted] = fitBlock([line('ENTRETENIMIENTO', { min: 75 })], 100, STOPS)
+    expect(fitted).toMatchObject({ stretch: 75, fit: 'over' })
+    expect(fitBlock([line('ENTRETENIMIENTO', { min: 75 })], 113, STOPS)[0]).toMatchObject({ fit: 'fitted' })
   })
 
   it('breaks a free sentence into lines near their natural width', () => {

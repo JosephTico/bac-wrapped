@@ -37,7 +37,6 @@
 
 /* ── A scroll window: native scroll, no scrollbar, its edges fade where there is more ── */
 
-.kit-expand-scroller,
 .kit-expand-window {
   --kit-fade-size: 9cqi;
 
@@ -53,7 +52,7 @@
     linear-gradient(to bottom, transparent, black) 0 100% / 100% var(--kit-fade-end) no-repeat no-clip;
 }
 
-:is(.kit-expand-scroller, .kit-expand-window)::-webkit-scrollbar {
+.kit-expand-window::-webkit-scrollbar {
   display: none;
 }
 
@@ -61,7 +60,7 @@
   --kit-fade-start: var(--kit-fade-size);
 }
 
-:is(.kit-expand-scroller, .kit-expand-window)[data-more-below] {
+.kit-expand-window[data-more-below] {
   --kit-fade-end: var(--kit-fade-size);
 }
 
@@ -79,42 +78,30 @@
   pointer-events: none;
 }
 
-:is(.kit-expand-scroller, .kit-expand-window)[data-more-below] ~ .kit-expand-more,
-.kit-expand-scroller[data-more-below] .kit-expand-more {
+.kit-expand-window[data-more-below] ~ .kit-expand-more {
   opacity: 1;
 }
 
 /* ── An expanding story ──────────────────────────────────────────── */
 
-/* The window. The story is pinned in it and the sheet is what scrolls: it rests on the story or on the sheet, never in between. */
-.kit-expand-scroller {
+/* The story's own parts keep their places on the frame's grid: this only puts them out of reach while the sheet is over them. */
+.kit-expand-stage {
+  display: contents;
+}
+
+/* The window the sheet lives in. The sheet comes up from under its lower edge and is never drawn outside it. */
+.kit-expand-over {
   position: absolute;
+  z-index: 5;
   inset-inline: 0;
   inset-block: calc(var(--expand-top) * 1cqb) calc((100 - var(--expand-bottom)) * 1cqb);
-  scroll-snap-type: y mandatory;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
 }
 
-/* While the story moves it by itself, on its own curve. And past the sheet's top, where the rows scroll freely: a stop that pulls a long list back to its top makes it hard to scroll on a phone. */
-.kit-expand-scroller:is([data-moving], [data-inside]) {
-  scroll-snap-type: none;
-}
-
-/*
- * Pinned at the frame's top edge and as tall as nothing: the story places its parts on the frame's grid from it, as always.
- * It clips nothing: Safari clips both axes of a box this flat when one is clipped, and what stood in it was not drawn.
- * A part of the story wider than the frame (a hidden ruler, a row in mid-turn) cannot be scrolled to: the window hides
- * its sideways overflow and undoes a scroll that tries.
- */
-.kit-expand-stage {
-  position: sticky;
-  inset-block-start: calc(var(--expand-top) * -1cqb);
-  block-size: 0;
-  margin-block: calc(var(--expand-top) * -1cqb) calc(var(--expand-top) * 1cqb);
-}
-
-.kit-expand-stop {
-  block-size: 100%;
-  scroll-snap-align: start;
+.kit-expand-over[data-open] {
+  visibility: visible;
 }
 
 .kit-expand-opener-at {
@@ -184,32 +171,27 @@
   scale: var(--scale-small);
 }
 
-/* The sheet: a board that comes up over the story, as wide as the story's column, at least as tall as the window. */
+/* The sheet: a board over the story, as wide as the story's column and as tall as the window. Its head stays, and its rows scroll under it. */
 .kit-expand-sheet {
-  position: relative;
-  z-index: 1;
-  min-block-size: 100%;
-  margin-inline: 6cqi;
-  padding: 0 4cqi 5cqi;
+  position: absolute;
+  inset-block: 0;
+  inset-inline: 6cqi;
+  display: flex;
+  flex-direction: column;
   border-radius: var(--story-radius-board) var(--story-radius-board) 0 0;
   background: var(--color-surface);
   color: var(--color-on-surface);
-  scroll-snap-align: start;
+  pointer-events: auto;
 }
 
-/* Its head stays at the top of the window: the way back is always in reach, and rows pass under it, not under the top band. */
+/* The way back is always in reach. */
 .kit-expand-head {
-  position: sticky;
-  inset-block-start: 0;
-  z-index: 1;
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 3cqi;
-  margin-inline: -4cqi;
   padding: 3cqi 4cqi 2.5cqi;
-  border-radius: var(--story-radius-board) var(--story-radius-board) 0 0;
-  background: var(--color-surface);
 }
 
 .kit-expand-title {
@@ -223,12 +205,11 @@
   text-wrap: balance;
 }
 
-/* The mark over the window's lower edge, at the end of the sheet in the flow and held at the edge while rows remain. */
+/* The mark over the window's lower edge, while rows remain under it. */
 .kit-expand-sheet > .kit-expand-more {
-  position: sticky;
+  position: absolute;
   inset-block-end: 2cqi;
-  margin-block: -7.5cqi 0;
-  margin-inline: auto;
+  inset-inline-start: calc(50% - 3.75cqi);
 }
 
 /* ── An expanding node ───────────────────────────────────────────── */
@@ -298,10 +279,9 @@
   white-space: nowrap;
 }
 
+/* A `Marquee`: it cuts and runs a name longer than its room. */
 .kit-expand-face-name {
-  overflow: hidden;
   font-size: var(--story-text-lead);
-  text-overflow: ellipsis;
 }
 
 .kit-expand-face-amount {
@@ -342,7 +322,6 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .kit-expand-scroller,
   .kit-expand-window {
     transition:
       --kit-fade-start var(--duration-quick) linear,

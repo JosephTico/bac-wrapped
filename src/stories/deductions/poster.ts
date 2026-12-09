@@ -31,7 +31,8 @@ export function poster(poster: Poster, data: WrappedData, options: PosterOptions
   }
   const figure = [shares ? formatPercent(deductions.share) : formatColones(unseen(deductions))]
   const estimate = { size: 'note', font: 'mono', weight: 500, lineHeight: 1.2, maxWidth: frame } as const
-  const lineRows = setHalves(line(deductions), widthAt(body), frame)
+  // The sentence under the figure puts the share in colones (`₡16 de cada ₡100`): with amounts hidden the figure says it alone.
+  const lineRows = shares ? [] : setHalves(line(deductions), widthAt(body), frame)
   const closingRows = setHalves(shares ? closingShare(deductions) : closing(deductions), widthAt(note), frame - 2 * pad)
   const heights = {
     figure: poster.fitted(figure, { x: OFF, y: 0, size: 'figure' }).bottom,

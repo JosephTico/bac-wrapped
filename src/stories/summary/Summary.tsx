@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 import { SITE_HOST } from '../../site'
 import { At, FittedBlock, Story, useStoryTimeline } from '../kit'
+import { Marquee } from '../kit/Marquee'
 import { silent, sound } from '../../sound'
 import type { StoryProps } from '../types'
 import { BUTTONS, categories, FOOT, HEADINGS, merchants, route, stats, titleLines } from './copy'
@@ -85,7 +86,7 @@ export function Summary({ data }: StoryProps) {
                     {names.map((name, index) => (
                       <p key={index} className="summary-entry">
                         <span className="summary-rank">{index + 1}</span>
-                        <span className="summary-name">{name}</span>
+                        <Marquee className="summary-name">{name}</Marquee>
                       </p>
                     ))}
                   </div>
@@ -96,7 +97,7 @@ export function Summary({ data }: StoryProps) {
                     {groups.map((group, index) => (
                       <p key={index} className="summary-entry">
                         <span className="summary-rank">{index + 1}</span>
-                        <span className="summary-name">{group.label}</span>
+                        <Marquee className="summary-name">{group.label}</Marquee>
                         <span>{group.share}</span>
                       </p>
                     ))}

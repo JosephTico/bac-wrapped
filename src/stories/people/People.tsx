@@ -2,6 +2,7 @@ import { useLayoutEffect, useState } from 'react'
 import { formatColones } from '../../format'
 import type { PeopleInsight } from '../../insights/types'
 import { At, FittedBlock, Line, Placard, Sticker, Story, Tag, useStoryTimeline } from '../kit'
+import { Marquee } from '../kit/Marquee'
 import type { StoryProps } from '../types'
 import { blindNames, COLLECTION_BASIS, COLLECTION_WORDS, collectionTag, layout, memos, nameBlock, runners, SENDERS_LINE, sinpeCount, teaser, timing, transfers } from './copy'
 import './people.css'
@@ -143,7 +144,7 @@ function PeopleStory({ people }: { people: PeopleInsight }) {
               {runners(people, place.senders.runners).map((runner) => (
                 <p key={runner.rank} className="people-runner">
                   <span className="people-rank">{runner.rank}</span>
-                  <span className="people-runner-name">{runner.name}</span>
+                  <Marquee className="people-runner-name">{runner.name}</Marquee>
                   <span className="people-runner-amount">{runner.amount}</span>
                 </p>
               ))}

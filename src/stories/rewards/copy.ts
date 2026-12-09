@@ -16,9 +16,9 @@ export const SHORT = 0.992
 
 const list = new Intl.ListFormat('es-CR', { style: 'long', type: 'conjunction' })
 
-/** How the poster differs from the story: amounts may be masked, and a card is named by its brand, never its digits. */
+/** How the poster differs from the story: a sum is left out when amounts are hidden (`money` returns null), and a card is named by its brand, never its digits. */
 export interface Voice {
-  money(text: string): string
+  money(text: string): string | null
   card(plan: RewardsPlan): string | undefined
 }
 
@@ -73,10 +73,13 @@ export interface Claim {
  * The claim leads with what is certain. With redemptions it is the colones
  * redeemed. Without, it is what the plans earned: colones when a plan says
  * what its rewards are worth, otherwise the units, a line per kind.
+ *
+ * Without `amounts` (a poster that hides them) it is told in units alone,
+ * and has no figure when cashback is all there is: cashback is colones.
  */
-export function claim(rewards: RewardsInsight): Claim {
+export function claim(rewards: RewardsInsight, amounts = true): Claim {
   const { redeemed } = rewards
-  if (redeemed) {
+  if (redeemed && amounts) {
     return {
       lines: ['TUS TARJETAS', 'TE DEVOLVIERON'],
       figures: [{ to: redeemed.total.totalCrc, format: formatColones, money: true }],
@@ -85,11 +88,12 @@ export function claim(rewards: RewardsInsight): Claim {
     }
   }
   // Colones only when a plan with a published value earned something. Points with no such value are told in points.
-  const worth = rewards.plans.reduce((sum, plan) => sum + (plan.valueCrc ?? 0), 0)
+  const worth = amounts ? rewards.plans.reduce((sum, plan) => sum + (plan.valueCrc ?? 0), 0) : 0
+  const counted = amounts ? rewards.plans : rewards.plans.filter((plan) => plan.kind !== 'cashback')
   const figures: Figure[] =
     worth >= 1
       ? [{ to: worth, format: formatColones, money: true }]
-      : byKind(rewards.plans, (plan) => plan.earned)
+      : byKind(counted, (plan) => plan.earned)
           .slice(0, 2)
           .map(([kind, count]) => ({ to: count, format: (value) => units(kind, value).toLocaleUpperCase('es-CR'), money: false }))
   return { lines: ['TUS TARJETAS', 'TE DIERON'], figures, tag: ESTIMATE, redeemed: false }
@@ -99,15 +103,16 @@ function percent(rate: number): string {
   return `${formatDecimal(rate * 100)}%`
 }
 
-/** What a plan earned in the year: colones for cashback with a known value, otherwise its units. */
-function earned(plan: RewardsPlan, voice: Voice): string {
-  return plan.kind === 'cashback' && plan.valueCrc !== null ? voice.money(formatColones(plan.valueCrc)) : units(plan.kind, plan.earned)
+/** What a plan earned in the year: colones for cashback (a sum, with or without a published value), otherwise its units. Null when it is a sum and sums are hidden. */
+function earned(plan: RewardsPlan, voice: Voice): string | null {
+  if (plan.kind !== 'cashback') return units(plan.kind, plan.earned)
+  return voice.money(plan.valueCrc !== null ? formatColones(plan.valueCrc) : units(plan.kind, plan.earned))
 }
 
 export interface PlanRow {
   key: string
   name: string
-  amount: string
+  amount: string | null
   /** The rate and the card it was earned with, as one sentence. */
   note: string | null
 }
@@ -129,7 +134,7 @@ function waiting(rewards: RewardsInsight, voice: Voice): string[] {
     rewards.plans.filter((plan) => plan.balanceCrc === null),
     (plan) => plan.balance,
   )
-  return [...(colones >= 1 ? [voice.money(formatColones(colones))] : []), ...rest.map(([kind, count]) => units(kind, count))]
+  return [...(colones >= 1 ? [voice.money(formatColones(colones)) ?? []].flat() : []), ...rest.flatMap(([kind, count]) => (kind === 'cashback' ? (voice.money(units(kind, count)) ?? []) : units(kind, count)))]
 }
 
 /** After the plans: what is waiting to be redeemed, and what paying late took away. */

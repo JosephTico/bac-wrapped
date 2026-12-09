@@ -2,6 +2,7 @@ import gsap from 'gsap'
 import { useContext, useLayoutEffect, useState } from 'react'
 import { StorySlotContext, useStory, type StoryRuntime, type UseStoryOptions } from '../types'
 import { motion, type MotionTokens } from './motion'
+import { SETTLED } from './useMarquee'
 
 type Targets = gsap.TweenTarget
 
@@ -371,6 +372,8 @@ export function useStoryTimeline(options: StoryTimelineOptions, build: (timeline
 
       build(tl, at)
       tl.call(settled, [], settle)
+      // The entrance is over: the story's marquee lines may run.
+      tl.call(() => void root.dispatchEvent(new CustomEvent(SETTLED)), [], settle)
     },
     // Just before the reveal, so a call placed on it still fires.
     { ...options, reelStart: teaser ? Math.max(0, reveal - 0.05) : 0, dependencies: [...(options.dependencies ?? []), reveal, settle, teaser, livery, reducedMotion, inReel, layout] },

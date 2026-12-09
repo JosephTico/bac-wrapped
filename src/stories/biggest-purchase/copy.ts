@@ -1,5 +1,6 @@
 import { formatLongDate, formatMoneyValue, plural } from '../../format'
 import type { ExtremesInsight } from '../../insights/types'
+import { devLongName } from '../kit/dev'
 
 export const TEASER = 'Y esta fue tu compra más grande.'
 /** Above the placard: what the figure is. */
@@ -9,7 +10,7 @@ const ONE_LINE = 28
 
 /** The merchant in capitals. A long name is set a step smaller, so it fits the board in two lines. */
 export function merchant(extremes: ExtremesInsight): { text: string; size: 'headline' | 'title' } {
-  const text = extremes.biggest.merchant.toLocaleUpperCase('es')
+  const text = devLongName(extremes.biggest.merchant, 1).toLocaleUpperCase('es')
   return { text, size: text.length > 18 ? 'title' : 'headline' }
 }
 
@@ -24,7 +25,7 @@ export function tags(extremes: ExtremesInsight): { date: string; city: string | 
   return { date, city, stacked: city !== null && date.length + city.length > ONE_LINE }
 }
 
-/** The sentence around its amount, so the poster can mask the amount. */
+/** The sentence around its amount: a poster that hides amounts leaves the sentence out. */
 export function smallest(extremes: ExtremesInsight): [before: string, amount: string, after: string] {
   return ['Tu compra más pequeña fue de ', formatMoneyValue(extremes.smallest.money), ` en ${extremes.smallest.merchant}.`]
 }

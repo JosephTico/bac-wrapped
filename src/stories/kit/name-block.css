@@ -1,7 +1,7 @@
 /*
- * The box a name may fill: the block inside steps down in size until it fits.
- * What still does not fit is cut at the foot and the sides; the top stays
- * open for the accents of capitals, which stand above the trimmed line.
+ * The box a name may fill: the block inside steps down in size until it fits,
+ * never condensed below the floor. The top stays open for the accents of
+ * capitals, which stand above the trimmed line.
  */
 .name-block {
   display: grid;
@@ -10,6 +10,22 @@
   min-block-size: 0;
   min-inline-size: 0;
   clip-path: inset(-4cqi 0 0 0);
+}
+
+/*
+ * The last resort: one line at the smallest size and at the floor width, as
+ * wide as the box, run as a `Marquee`. It is a fitted line without its
+ * block, so it brings the block's type; its own clip leaves room for
+ * accents above the capitals and for what hangs under the baseline.
+ */
+.name-block-run {
+  inline-size: 100%;
+  margin-block: -0.35em -0.2em;
+  padding-block: 0.35em 0.2em;
+  font-family: var(--font-display);
+  font-weight: var(--weight-poster);
+  letter-spacing: var(--tracking-display);
+  font-variant-numeric: tabular-nums;
 }
 
 /*

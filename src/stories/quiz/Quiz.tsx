@@ -1,6 +1,7 @@
 import gsap from 'gsap'
 import { useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { At, kickLivery, Placard, Story, Teaser, TouchLabel, useStoryTimeline } from '../kit'
+import { Marquee } from '../kit/Marquee'
 import { NameBlock } from '../kit'
 import { useVisitState } from '../kit'
 import { oneWay } from '../kit/visit'
@@ -112,7 +113,7 @@ function QuizStory({ data, onVerdict }: StoryProps & { onVerdict(): void }) {
                       <Placard holes tone={index === correct ? 'fluor' : undefined} className={index === correct ? 'quiz-back' : 'quiz-back quiz-back-other'}>
                         <div className="quiz-back-text">
                           <span className="quiz-detail">{option.detail}</span>
-                          <span className="quiz-back-label">{option.label}</span>
+                          <Marquee className="quiz-back-label">{option.label}</Marquee>
                         </div>
                         {index === correct ? (
                           <svg className="quiz-mark" viewBox="0 0 24 24">

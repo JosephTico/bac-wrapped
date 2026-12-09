@@ -96,7 +96,7 @@ export function placePlan(sizes: { inner: number; room: number; wide: number; na
   return line <= inner ? { where: 'line' } : { where: 'none' }
 }
 
-/** The claim around its amount, so the poster can mask the amount. */
+/** The claim around its amount: a poster that hides amounts leaves the claim out. */
 export function line(stats: CardStat[]): [before: string, amount: string, after: string] {
   const favourite = stats.reduce((best, card) => (card.share > best.share ? card : best))
   return ['Gastaste ', formatColones(favourite.total.totalCrc), ' con la tarjeta que más usás.']

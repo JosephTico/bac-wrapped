@@ -77,7 +77,9 @@ export function poster(p: Poster, data: WrappedData): void {
     ctx.restore()
   }
 
+  // The line under the stack is about a sum: it goes with the amounts.
   const [before, amount, after] = line(stats)
-  p.text(before + p.money(amount) + after, { y: p.cqb(STACK_TOP + behind * STRIP + LINE_GAP) + height, size: 'body', maxWidth: p.cqi(88) })
+  const sum = p.money(amount)
+  if (sum !== null) p.text(before + sum + after, { y: p.cqb(STACK_TOP + behind * STRIP + LINE_GAP) + height, size: 'body', maxWidth: p.cqi(88) })
   p.footer()
 }

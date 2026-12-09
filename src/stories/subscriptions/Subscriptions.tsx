@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import { formatColones } from '../../format'
 import type { SubscriptionsInsight } from '../../insights/types'
-import { At, FittedBlock, Line, Story, Tag, useStoryTimeline } from '../kit'
+import { At, FittedBlock, Line, NameBlock, Story, Tag, useStoryTimeline } from '../kit'
 import type { StoryProps } from '../types'
 import { layout, line, more, PER_MONTH, rows, TEASER } from './copy'
 import './subscriptions.css'
@@ -42,7 +42,7 @@ function View({ subscriptions }: { subscriptions: SubscriptionsInsight }) {
         {list.map((row, index) => (
           <div key={index} className="subs-row" style={{ '--subs-row': `${place.row}cqb` } as CSSProperties}>
             <div className="subs-name">
-              <FittedBlock lines={[row.merchant]} size={row.size} />
+              <NameBlock text={row.merchant} sizes={row.size === 'title' ? ['title', 'lead', 'body'] : ['lead', 'body']} />
             </div>
             <div className="subs-price">
               <p>{`${row.price} ${PER_MONTH}`}</p>

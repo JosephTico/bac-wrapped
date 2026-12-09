@@ -1,6 +1,6 @@
 import { formatMoney, formatMoneyValue } from '../../format'
 import type { ExtremesInsight } from '../../insights/types'
-import { At, FittedBlock, Line, Placard, Story, Tag, useStoryTimeline } from '../kit'
+import { At, FittedBlock, Line, NameBlock, Placard, Story, Tag, useStoryTimeline } from '../kit'
 import type { StoryProps } from '../types'
 import { CLAIM, merchant, smallest, streak, tags, TEASER } from './copy'
 import './biggest-purchase.css'
@@ -70,7 +70,7 @@ function View({ extremes }: { extremes: ExtremesInsight }) {
             <FittedBlock lines={[formatMoneyValue(extremes.biggest.money)]} size="mega" />
           </div>
           <div className="biggest-merchant">
-            <FittedBlock lines={[name.text]} size={name.size} />
+            <NameBlock text={name.text} sizes={name.size === 'headline' ? ['headline', 'title', 'lead'] : ['title', 'lead']} />
           </div>
           <div className="biggest-foot" data-stacked={foot.stacked || undefined}>
             <Tag>{foot.date}</Tag>

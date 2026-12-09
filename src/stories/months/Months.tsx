@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { At, ExpandFace, ExpandMark, ExpandNode, FittedBlock, RankList, Sticker, Story, Teaser, TouchLabel, useExpandNode, useStoryTimeline } from '../kit'
+import { Marquee } from '../kit/Marquee'
 import type { StoryProps } from '../types'
 import { HEADING, purchasesLabel, rows, teaser, type MonthRow } from './copy'
 import { BAR_FLOOR, BAR_PAD, GAP, HEADING_TOP, LIST_END, LIST_HEIGHT, LIST_TOP, MAX_REST, ROW_VARS, TRACK, barLength, eraFits, place, type Placement } from './layout'
@@ -93,10 +94,10 @@ function Row({ row, placement, open, hint, onToggle }: { row: MonthRow; placemen
   const era = (
     <span className="months-era">
       {placement.lines.map((line, index) => (
-        <span key={index} className="months-line">
+        <Marquee key={index} className="months-line">
           {index > 0 && ' '}
           {line}
-        </span>
+        </Marquee>
       ))}
     </span>
   )

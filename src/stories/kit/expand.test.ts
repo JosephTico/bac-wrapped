@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EXPAND_WINDOW, expandCount, moreEdges, nodeClip, WHEEL_NUDGE, wheelIntent } from './expand-rules'
+import { EXPAND_WINDOW, expandCount, moreEdges, nodeClip } from './expand-rules'
 
 describe('the opener of an expanding story', () => {
   it('announces how many there are, and a hundred at most', () => {
@@ -12,24 +12,6 @@ describe('the opener of an expanding story', () => {
     expect(expandCount(5, 5)).toBeNull()
     expect(expandCount(3, 5)).toBeNull()
     expect(expandCount(0, 5)).toBeNull()
-  })
-})
-
-describe('the wheel on an expanding story', () => {
-  it('opens from the story and folds from the top of the sheet', () => {
-    expect(wheelIntent(WHEEL_NUDGE, 'story')).toBe('sheet')
-    expect(wheelIntent(-WHEEL_NUDGE, 'top')).toBe('story')
-  })
-
-  it('ignores a nudge, and a turn the wrong way', () => {
-    expect(wheelIntent(WHEEL_NUDGE - 1, 'story')).toBeNull()
-    expect(wheelIntent(-200, 'story')).toBeNull()
-    expect(wheelIntent(200, 'top')).toBeNull()
-  })
-
-  it('only scrolls inside the sheet', () => {
-    expect(wheelIntent(-200, 'inside')).toBeNull()
-    expect(wheelIntent(200, 'inside')).toBeNull()
   })
 })
 

@@ -16,19 +16,22 @@ export function poster(poster: Poster, data: WrappedData): void {
     const ink = poster.color('--color-fg')
     const upper = { x: poster.gutter, width: poster.cqi(LAYOUT.claim.to - 6) }
     poster.fitted(claim(data.coverage.months), { ...upper, y: poster.cqb(LAYOUT.claim.y) })
-    poster.fitted([poster.money(formatColones(night.spentCrc))], { ...upper, y: poster.cqb(LAYOUT.figure.y), size: 'figure' })
-    poster.tag(tag(night), { x: upper.x, maxWidth: upper.width, y: poster.cqb(LAYOUT.tag.y) })
-    poster.text(basis(night), { x: upper.x, maxWidth: upper.width, y: poster.cqb(LAYOUT.basis.y), size: 'body', maxLines: 2 })
+    // Hidden, the figure's line closes: everything under it moves up by its height.
+    const figure = poster.money(formatColones(night.spentCrc))
+    const lift = figure === null ? poster.cqb(LAYOUT.tag.y - LAYOUT.figure.y) : 0
+    if (figure !== null) poster.fitted([figure], { ...upper, y: poster.cqb(LAYOUT.figure.y), size: 'figure' })
+    poster.tag(tag(night), { x: upper.x, maxWidth: upper.width, y: poster.cqb(LAYOUT.tag.y) - lift })
+    poster.text(basis(night), { x: upper.x, maxWidth: upper.width, y: poster.cqb(LAYOUT.basis.y) - lift, size: 'body', maxLines: 2 })
 
     const alone = single(night)
     if (alone) {
-      const box = { x: poster.gutter, y: poster.cqb(LAYOUT.single.y), width: poster.cqi(88), height: poster.cqb(LAYOUT.single.h) }
+      const box = { x: poster.gutter, y: poster.cqb(LAYOUT.single.y) - lift, width: poster.cqi(88), height: poster.cqb(LAYOUT.single.h) }
       posterName(poster, alone, box, ['headline', 'title', 'lead'])
     } else {
       const list = rows(night)
       const tight = list.length >= 5
       const height = poster.cqb(rowHeight(list.length))
-      const top = poster.cqb(LAYOUT.stops.y)
+      const top = poster.cqb(LAYOUT.stops.y) - lift
       const x = poster.cqi(8)
       const stroke = poster.cqi(0.77)
       ctx.fillStyle = ink
@@ -43,14 +46,19 @@ export function poster(poster: Poster, data: WrappedData): void {
         ctx.fill()
 
         const size = tight ? 'note' : 'body'
+        // With amounts hidden a stop is its name, with the row to itself.
         const amount = poster.money(formatColones(row.crc))
-        const pill = poster.sticker(amount, { x: -99999, y: 0, size, tone: 'accent' })
         const end = poster.width - poster.gutter
-        poster.sticker(amount, { x: end - pill.width, y: middle - pill.height / 2, size, tone: 'accent' })
+        let taken = 0
+        if (amount !== null) {
+          const pill = poster.sticker(amount, { x: -99999, y: 0, size, tone: 'accent' })
+          poster.sticker(amount, { x: end - pill.width, y: middle - pill.height / 2, size, tone: 'accent' })
+          taken = pill.width + poster.cqi(3)
+        }
 
         // One line, narrowed until it fits, then cut.
         const start = poster.cqi(13)
-        const room = end - pill.width - poster.cqi(3) - start
+        const room = end - taken - start
         ctx.save()
         ctx.font = `800 ${poster.size(tight ? 'body' : 'lead')}px ${poster.family('display')}`
         ctx.fillStyle = ink
@@ -70,7 +78,7 @@ export function poster(poster: Poster, data: WrappedData): void {
     }
 
     const usual = versus(night)
-    const band = { y: poster.cqb(LAYOUT.versus.y), height: poster.cqb(LAYOUT.versus.h) }
+    const band = { y: poster.cqb(LAYOUT.versus.y) - lift, height: poster.cqb(LAYOUT.versus.h) }
     const lead = poster.size('lead')
     let lineX = poster.gutter
     if (usual.times) {

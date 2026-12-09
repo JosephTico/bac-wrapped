@@ -26,7 +26,9 @@ export function poster(poster: Poster, data: WrappedData): void {
     const pill = poster.sticker(share, { x: -99999, y: 0, size: 'note', tone: board.sticker })
     poster.sticker(share, { x: end - pill.width, y: middle - pill.height / 2, size: 'note', tone: board.sticker })
     end -= pill.width + poster.cqi(2.5)
-    end -= posterAmount(poster, poster.money(formatColones(board.totalCrc)), { end, middle: middle + poster.size('body') * 0.06, size: 'body', color: ink }) + poster.cqi(2.5)
+    // With amounts hidden the row is the label and its share, and the label takes the room the amount had.
+    const amount = poster.money(formatColones(board.totalCrc))
+    if (amount !== null) end -= posterAmount(poster, amount, { end, middle: middle + poster.size('body') * 0.06, size: 'body', color: ink }) + poster.cqi(2.5)
     const line = poster.cqi(big ? 9.4 : 6.2)
     posterName(poster, board.label, { x: start, y: middle - line / 2, width: end - start, height: line }, big ? ['headline', 'title', 'lead'] : ['title', 'lead', 'body'], { color: ink, valign: 'center' })
   })

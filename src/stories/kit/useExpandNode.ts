@@ -45,6 +45,8 @@ export function useExpandNode<T>(): ExpandNodeState<T> {
     if (!active || !isOpen) return
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return
+      // A dialog over the story (the share sheet) closes on this key: the node behind it stays open.
+      if (event.target instanceof Element && event.target.closest('dialog')) return
       event.preventDefault()
       setOpen(null)
     }

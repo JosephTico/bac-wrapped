@@ -42,6 +42,15 @@
   gap: 2.5cqi;
 }
 
+/* A small row gives its name the room: tighter gaps, and the amount a step down the scale. */
+.cat-board:not([data-big]) .cat-row {
+  gap: 2cqi;
+}
+
+.cat-board:not([data-big]) .cat-amount {
+  font-size: var(--story-text-note);
+}
+
 .cat-row .kit-expand-mark {
   font-size: 3.4cqi;
 }

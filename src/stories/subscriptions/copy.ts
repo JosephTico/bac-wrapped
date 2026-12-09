@@ -1,5 +1,6 @@
 import { formatColones, formatCount, formatMoneyValue, plural } from '../../format'
 import type { SubscriptionsInsight } from '../../insights/types'
+import { devLongName } from '../kit/dev'
 
 export const TEASER = 'Tus suscripciones se cobran solas.'
 const MAX_ROWS = 6
@@ -11,7 +12,7 @@ const list = new Intl.ListFormat('es', { type: 'conjunction' })
 export interface Row {
   merchant: string
   size: 'title' | 'lead'
-  /** The amount alone, so the poster can mask it; `PER_MONTH` follows it. */
+  /** The amount alone: a poster that hides amounts leaves it out; `PER_MONTH` follows it. */
   price: string
   months: string
 }
@@ -20,12 +21,15 @@ export interface Row {
 export const PER_MONTH = 'al mes'
 
 export function rows(subscriptions: SubscriptionsInsight): Row[] {
-  return subscriptions.list.slice(0, MAX_ROWS).map((entry) => ({
-    merchant: entry.merchant,
-    size: entry.merchant.length > LONG_NAME ? 'lead' : 'title',
-    price: formatMoneyValue(entry.typical),
-    months: plural(entry.months, 'mes', 'meses'),
-  }))
+  return subscriptions.list.slice(0, MAX_ROWS).map((entry, index) => {
+    const merchant = devLongName(entry.merchant, index)
+    return {
+      merchant,
+      size: merchant.length > LONG_NAME ? 'lead' : 'title',
+      price: formatMoneyValue(entry.typical),
+      months: plural(entry.months, 'mes', 'meses'),
+    }
+  })
 }
 
 export function more(subscriptions: SubscriptionsInsight): string | null {
@@ -33,7 +37,7 @@ export function more(subscriptions: SubscriptionsInsight): string | null {
   return extra > 0 ? `+${formatCount(extra)} más` : null
 }
 
-/** The total inside its sentence, so the poster can mask the amount. It is what the statements show, a year or less. */
+/** The total inside its sentence: a poster that hides amounts leaves the sentence out. It is what the statements show, a year or less. */
 export function line(subscriptions: SubscriptionsInsight): [before: string, amount: string, after: string] {
   return ['Pagaste ', formatColones(subscriptions.total.totalCrc), ' en total.']
 }

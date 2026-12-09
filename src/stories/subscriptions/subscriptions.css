@@ -11,6 +11,13 @@
   overflow: clip;
 }
 
+/* The room a name may take in its row: it steps down a size, and past the smallest it runs on one line. */
+.subs-name {
+  block-size: calc(var(--subs-row) - 2.4cqi);
+  min-inline-size: 0;
+  --name-align: center;
+}
+
 .subs-row + .subs-row {
   border-block-start: var(--stroke-hair) solid color-mix(in oklch, currentColor 22%, transparent);
 }

@@ -18,6 +18,8 @@ export function poster(poster: Poster, data: WrappedData): void {
   const height = poster.fitted(lines, { ...block, x: -99999, y: 0 }).bottom
   poster.fitted(lines, { ...block, x: board.x + pad, y: board.y + (board.height - height) / 2 })
 
-  poster.text(reason, { y: poster.cqb(54), size: 'body' })
+  // The engine's reason may name a sum (`Dejaste ₡… en bares y fiesta`): hidden, the title stands alone.
+  const line = poster.prose(reason)
+  if (line !== null) poster.text(line, { y: poster.cqb(54), size: 'body' })
   poster.footer()
 }

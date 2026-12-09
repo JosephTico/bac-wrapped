@@ -5,6 +5,7 @@ import { stretchFor } from './fit'
 import { FittedBlock, type StorySize } from './FittedBlock'
 import { Livery } from './Livery'
 import type { LiveryPattern } from './livery-paths'
+import { MARQUEE_GROUP, useMarqueeClock, useMarqueeMode, useSettled } from './useMarquee'
 
 export interface StoryRootProps {
   /** What `useStoryTimeline()` returned. */
@@ -31,6 +32,8 @@ export interface StoryRootProps {
  */
 export function Story({ story, livery, liverySets, teaser, align = 'start', className, children }: StoryRootProps) {
   const { scope } = story
+  // The story's cut names run on one clock, once its entrance is over.
+  useMarqueeClock(scope, useMarqueeMode(useSettled(scope)))
   // After every render: a story may have mounted new text.
   useLayoutEffect(() => {
     if (scope.current) clearText(scope.current)
@@ -56,7 +59,7 @@ export function Story({ story, livery, liverySets, teaser, align = 'start', clas
   }, [scope])
 
   return (
-    <div ref={story.scope} className={className ? `kit-story ${className}` : 'kit-story'} data-align={align}>
+    <div ref={story.scope} className={className ? `kit-story ${className}` : 'kit-story'} data-align={align} {...{ [MARQUEE_GROUP]: '' }}>
       {livery && <Livery pattern={livery} sets={liverySets} />}
       {teaser && <Teaser>{teaser}</Teaser>}
       {children}

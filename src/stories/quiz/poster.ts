@@ -39,11 +39,13 @@ export function poster(poster: Poster, data: WrappedData): void {
       const x = board.x + poster.cqi(7)
       const mark = poster.cqi(9)
       const maxWidth = board.width - poster.cqi(11) - mark - poster.cqi(3)
-      const detail = poster.size('title')
+      // The engine writes a sum into an option's detail (`₡2,9 M · 17%`): with amounts hidden only its other facts print, and an option left with none is its label alone.
+      const facts = option.detail.split(' · ').flatMap((fact) => poster.prose(fact) ?? []).join(' · ')
+      const detail = facts ? poster.size('title') + poster.cqi(1.4) : 0
       const label = poster.size('lead') * 1.1
-      const y = board.y + (board.height - detail - poster.cqi(1.4) - label) / 2
-      poster.text(option.detail, { x, y, maxWidth, size: 'title', font: 'display', weight: 900, lineHeight: 1, maxLines: 1, color: ink })
-      poster.text(option.label, { x, y: y + detail + poster.cqi(1.4), maxWidth, size: 'lead', weight: 700, lineHeight: 1.1, maxLines: 1, color: ink })
+      const y = board.y + (board.height - detail - label) / 2
+      if (facts) poster.text(facts, { x, y, maxWidth, size: 'title', font: 'display', weight: 900, lineHeight: 1, maxLines: 1, color: ink })
+      poster.text(option.label, { x, y: y + detail, maxWidth, size: 'lead', weight: 700, lineHeight: 1.1, maxLines: 1, color: ink })
 
       if (right) {
         // The check, on the same 24-unit grid as the story's icon.

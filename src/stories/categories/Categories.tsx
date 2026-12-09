@@ -53,7 +53,7 @@ export function Categories({ data }: StoryProps) {
                 <Placard tone={board.tone} className="cat-face">
                   <div className="cat-row">
                     <div className="cat-label">
-                      <NameBlock text={board.label} sizes={big ? ['headline', 'title', 'lead'] : ['title', 'lead', 'body']} />
+                      <NameBlock text={board.label} sizes={big ? ['headline', 'title', 'lead', 'body'] : ['title', 'lead', 'body']} />
                     </div>
                     <span className="cat-amount">{formatColones(board.totalCrc)}</span>
                     <Sticker tone={board.sticker} size="note">

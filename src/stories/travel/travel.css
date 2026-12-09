@@ -15,9 +15,8 @@
 }
 
 .travel-destination {
-  display: grid;
-  align-content: center;
   overflow: clip;
+  --name-align: center;
 }
 
 /* The list: a route line at x 9 with a stop per place, names from x 14. */
@@ -36,6 +35,19 @@
 .travel-row {
   position: relative;
   block-size: var(--travel-row);
+}
+
+/* The name's room: one line at the list's size, centred on its stop. A longer name is set smaller inside it, so what is under it never moves. */
+.travel-name {
+  block-size: var(--travel-cap);
+  --name-align: center;
+}
+
+/* Untrimmed, a line is as tall as its line box, and a name block adds the room over its capitals. */
+@supports not (text-box: trim-both cap alphabetic) {
+  .travel-name {
+    block-size: calc(var(--kit-size) * (var(--leading-tight) + 0.12));
+  }
 }
 
 /* Centred on x 9 with margins: the timeline owns these elements' transforms. */

@@ -37,7 +37,7 @@ export function memoTag(memo: Memo): string {
   return `${formatLongDate(memo.date)} · ${memo.direction === 'out' ? 'lo mandaste' : 'te cayó'}`
 }
 
-/** The most-sent amount as the text before it, the amount and the rest, so the poster can mask the amount. */
+/** The most-sent amount as the text before it, the amount and the rest: a poster that hides amounts leaves the sentence out. */
 export function favourite(sinpe: SinpeInsight): [before: string, amount: string, after: string] | null {
   const { favouriteAmount } = sinpe
   if (!favouriteAmount) return null

@@ -10,7 +10,8 @@ export function poster(poster: Poster, data: WrappedData, options: PosterOptions
   const { sinpe } = data
   if (!sinpe) return
   const end = poster.cqi(END)
-  const memos = options.hideDescriptions ? [] : sinpe.memos.slice(0, POSTER_MEMOS)
+  // A memo is what a person typed: one that names a sum goes with the amounts.
+  const memos = options.hideDescriptions ? [] : sinpe.memos.filter((memo) => poster.prose(memo.detail) !== null).slice(0, POSTER_MEMOS)
   // Without memos the counters and the lines move to the middle of the frame.
   const top = memos.length > 0 ? 14 : 32
   const linesY = memos.length > 0 ? 74.5 : 56
@@ -27,8 +28,10 @@ export function poster(poster: Poster, data: WrappedData, options: PosterOptions
     bottom = memoTop - poster.cqb(2.6)
   }
 
+  // The favourite amount is a sum inside a sentence: hidden, the sentence goes.
   const line = favourite(sinpe)
-  const lines = [line ? line[0] + poster.money(line[1]) + line[2] : null, cash(sinpe)].filter((text): text is string => text !== null)
+  const sum = line ? poster.money(line[1]) : null
+  const lines = [line && sum !== null ? line[0] + sum + line[2] : null, cash(sinpe)].filter((text): text is string => text !== null)
   let y = poster.cqb(linesY)
   for (const text of lines) y = poster.text(text, { y, size: 'body', maxWidth: end - poster.gutter }).bottom + poster.cqb(1.7)
   poster.footer()
@@ -54,7 +57,8 @@ function drawCounter(poster: Poster, counter: SinpeCounter, index: number, top: 
   poster.fitted([UNIT], { ...unit, y: unitY })
   const cells = { x: box.x + pad, y: word.bottom + poster.cqb(0.6), width: box.width - 2 * pad, height: unitY - word.bottom - poster.cqb(1.2) }
   poster.counter(counter.count, cells, ink)
-  poster.tag(poster.money(counter.amount), { x: box.x, y: box.y + box.height + poster.cqb(1.5), maxWidth: box.width })
+  const amount = poster.money(counter.amount)
+  if (amount !== null) poster.tag(amount, { x: box.x, y: box.y + box.height + poster.cqb(1.5), maxWidth: box.width })
 }
 
 /** Draws one memo board with its foot at `bottom` and returns its top, or null when it would rise above `limit`. */
@@ -76,9 +80,10 @@ function drawMemo(poster: Poster, memo: Memo, bottom: number, end: number, limit
   const width = Math.max(textWidth, tagWidth) + 2 * padX
   const height = 2 * padY + textHeight + gap + note * 1.2
   const box: Box = { x: memo.direction === 'out' ? end - width : poster.gutter, y: bottom - height, width, height }
+  // With amounts hidden a memo carries no sticker, and needs no room for one.
   const amount = poster.money(formatColones(memo.amount))
-  const sticker = poster.sticker(amount, { x: OFF, y: OFF, size: 'note', tone: 'accent' })
-  if (box.y - sticker.height * 0.6 < limit) return null
+  const sticker = amount === null ? null : poster.sticker(amount, { x: OFF, y: OFF, size: 'note', tone: 'accent' })
+  if (box.y - (sticker ? sticker.height * 0.6 : 0) < limit) return null
   ctx.fillStyle = poster.color(memo.direction === 'out' ? '--vinyl-cream' : '--vinyl-mint')
   ctx.beginPath()
   ctx.roundRect(box.x, box.y, box.width, box.height, poster.cqi(3.2))
@@ -86,6 +91,6 @@ function drawMemo(poster: Poster, memo: Memo, bottom: number, end: number, limit
   poster.text(memo.detail, { ...style, x: box.x + padX, y: box.y + padY, color: '--vinyl-ink' })
   poster.tag(tag, { x: box.x + padX, y: box.y + padY + textHeight + gap, maxWidth: style.maxWidth, color: '--vinyl-ink' })
 
-  poster.sticker(amount, { x: box.x + box.width - poster.cqi(3) - sticker.width, y: box.y - sticker.height * 0.6, size: 'note', tone: 'accent' })
+  if (amount !== null && sticker) poster.sticker(amount, { x: box.x + box.width - poster.cqi(3) - sticker.width, y: box.y - sticker.height * 0.6, size: 'note', tone: 'accent' })
   return box.y
 }

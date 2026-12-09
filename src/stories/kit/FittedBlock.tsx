@@ -10,6 +10,8 @@ export interface FittedLineSpec {
   size?: StorySize
   /** Widest `font-stretch` the line may take, 50–150. Default 150. */
   max?: number
+  /** Narrowest `font-stretch` the line may take: a name passes `NAME_FLOOR`. Default 50. */
+  min?: number
 }
 
 export interface FittedBlockProps {
@@ -86,7 +88,7 @@ export function FittedBlock({ lines, size = 'headline', free = false, align = 's
     <div ref={root} className={className ? `kit-fit ${className}` : 'kit-fit'} data-align={align} data-clear>
       <div ref={ruler} className="kit-fit-ruler" aria-hidden="true">
         {specs.map((spec, index) => (
-          <div key={index} data-size={spec.size ?? size} data-free={free || undefined} data-max={spec.max}>
+          <div key={index} data-size={spec.size ?? size} data-free={free || undefined} data-max={spec.max} data-min={spec.min}>
             <span>{spec.text}</span>
             <span> </span>
             {spec.text.split(' ').map((word, w) => (
@@ -123,6 +125,7 @@ function measure(ruler: HTMLElement): MeasuredLine[] {
       .map((word) => ({ text: word.textContent ?? '', widths: [] })),
     free: row.dataset.free !== undefined,
     max: row.dataset.max ? Number(row.dataset.max) : undefined,
+    min: row.dataset.min ? Number(row.dataset.min) : undefined,
   }))
   for (const stop of STOPS) {
     ruler.style.fontStretch = `${stop}%`

@@ -59,17 +59,22 @@ function drawSenders(poster: Poster, people: People, place: { y: number; h: numb
   const row = poster.cqb(3.5)
   const rowsTop = box.y + box.height - pad - rows.length * row
 
-  // The tag stands beside the amount when both fit, and under it when they do not: it is never cut.
+  // The tag stands beside the amount when both fit, and under it when they do not: it is never cut. With amounts hidden it stands alone on the foot.
   const amount = poster.money(formatColones(top.total.totalCrc))
   const tag = transfers(top)
-  const amountWidth = figureWidth(poster, amount, inner.width)
-  const beside = amountWidth + poster.cqi(2.4) + tagWidth(poster, tag) <= inner.width
-  const figure = [{ text: amount, max: 75 }]
-  const cap = poster.fitted(figure, { x: OFF, y: 0, width: amountWidth, size: 'title', weight: 800 }).bottom
-  const figureTop = rowsTop - gap - cap - (beside ? 0 : poster.cqb(0.6) + note * 1.2)
-  poster.fitted(figure, { ...inner, y: figureTop, width: amountWidth, size: 'title', weight: 800 })
-  if (beside) poster.tag(tag, { x: inner.x + amountWidth + poster.cqi(2.4), y: figureTop + cap - note, maxWidth: inner.width - amountWidth - poster.cqi(2.4), color: ink })
-  else poster.tag(tag, { x: inner.x, y: figureTop + cap + poster.cqb(0.6), maxWidth: inner.width, color: ink })
+  let figureTop = rowsTop - gap - note * 1.2
+  if (amount === null) {
+    poster.tag(tag, { x: inner.x, y: figureTop, maxWidth: inner.width, color: ink })
+  } else {
+    const amountWidth = figureWidth(poster, amount, inner.width)
+    const beside = amountWidth + poster.cqi(2.4) + tagWidth(poster, tag) <= inner.width
+    const figure = [{ text: amount, max: 75 }]
+    const cap = poster.fitted(figure, { x: OFF, y: 0, width: amountWidth, size: 'title', weight: 800 }).bottom
+    figureTop = rowsTop - gap - cap - (beside ? 0 : poster.cqb(0.6) + note * 1.2)
+    poster.fitted(figure, { ...inner, y: figureTop, width: amountWidth, size: 'title', weight: 800 })
+    if (beside) poster.tag(tag, { x: inner.x + amountWidth + poster.cqi(2.4), y: figureTop + cap - note, maxWidth: inner.width - amountWidth - poster.cqi(2.4), color: ink })
+    else poster.tag(tag, { x: inner.x, y: figureTop + cap + poster.cqb(0.6), maxWidth: inner.width, color: ink })
+  }
 
   // The name, centred in the room between the line and the figure.
   const slot = { y: line.bottom + gap, height: figureTop - gap - (line.bottom + gap) }
@@ -86,10 +91,14 @@ function drawSenders(poster: Poster, people: People, place: { y: number; h: numb
   rows.forEach((runner, index) => {
     const style = { y: rowsTop + index * row + (row - note) / 2, size: 'note', color: ink, maxLines: 1 } as const
     poster.text(String(runner.rank), { ...style, x: inner.x, font: 'mono', weight: 500, maxWidth: note })
+    // With amounts hidden a runner-up is a rank and a name, and the name has the row.
     const end = poster.money(runner.amount)
-    poster.text(end, { ...style, x: inner.x, font: 'mono', weight: 500, align: 'end', maxWidth: inner.width })
-    const endWidth = ctx.measureText(end).width
-    poster.text(poster.name(runner.name), { ...style, x: inner.x + note * 1.4, weight: 700, maxWidth: inner.width - note * 1.4 - endWidth - poster.cqi(2) })
+    let taken = 0
+    if (end !== null) {
+      poster.text(end, { ...style, x: inner.x, font: 'mono', weight: 500, align: 'end', maxWidth: inner.width })
+      taken = ctx.measureText(end).width + poster.cqi(2)
+    }
+    poster.text(poster.name(runner.name), { ...style, x: inner.x + note * 1.4, weight: 700, maxWidth: inner.width - note * 1.4 - taken })
   })
 }
 
@@ -146,9 +155,10 @@ function drawCollection(poster: Poster, collection: Collection, place: { y: numb
   const x = poster.gutter + padX
   const width = poster.cqi(place.to - 6) - 2 * padX
   const count = sinpeCount(collection.count)
+  // With amounts hidden the foot is the count alone.
   const total = poster.money(formatColones(collection.totalCrc))
-  const [countWidth, totalWidth] = [figureWidth(poster, count, width), figureWidth(poster, total, width)]
-  const beside = countWidth + poster.cqi(3) + totalWidth <= width
+  const [countWidth, totalWidth] = [figureWidth(poster, count, width), total === null ? 0 : figureWidth(poster, total, width)]
+  const beside = total === null || countWidth + poster.cqi(3) + totalWidth <= width
   const foot = { size: 'title', weight: 800 } as const
   const cap = poster.fitted([{ text: count, max: 75 }], { ...foot, x: OFF, y: 0, width: countWidth }).bottom
   const wordsHeight = poster.fitted([COLLECTION_WORDS], { x: OFF, y: 0, width }).bottom
@@ -156,7 +166,7 @@ function drawCollection(poster: Poster, collection: Collection, place: { y: numb
   const footHeight = beside ? cap : 2 * cap + poster.cqb(0.6)
 
   // What other people typed is theirs: left out unless names are shown. Chips that do not fit the card's room are dropped whole.
-  let typed = hideNames ? [] : memos(collection)
+  let typed = hideNames ? [] : memos(collection).filter((memo) => poster.prose(memo) !== null)
   const chipsHeight = () => (typed.length > 0 ? gap + chips(poster, typed, x, 0, width, false) : 0)
   while (typed.length > 0 && 2 * padY + head + chipsHeight() + gap + footHeight > poster.cqb(place.max)) typed = typed.slice(0, -1)
   const box = { x: poster.gutter, y: poster.cqb(place.y), width: width + 2 * padX, height: 2 * padY + head + chipsHeight() + gap + footHeight }
@@ -177,6 +187,6 @@ function drawCollection(poster: Poster, collection: Collection, place: { y: numb
   if (typed.length > 0) y = chips(poster, typed, x, y, width, true) + gap
   poster.fitted([{ text: count, max: 75 }], { ...foot, x, y, width: countWidth, color: ink })
   // The amount ends at the card's end edge, or stands under the count when the two do not fit one line.
-  poster.fitted([{ text: total, max: 75 }], { ...foot, x: beside ? x + width - totalWidth : x, y: beside ? y : y + cap + poster.cqb(0.6), width: totalWidth, color: ink })
+  if (total !== null) poster.fitted([{ text: total, max: 75 }], { ...foot, x: beside ? x + width - totalWidth : x, y: beside ? y : y + cap + poster.cqb(0.6), width: totalWidth, color: ink })
   ctx.restore()
 }

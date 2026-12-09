@@ -1,5 +1,6 @@
 import type { RewardsInsight } from '../../insights/types'
 import { At, FittedBlock, Line, Sticker, Story, Tag, useStoryTimeline } from '../kit'
+import { Marquee } from '../kit/Marquee'
 import type { StoryProps } from '../types'
 import { beats, claim, closings, END, ESTIMATE, HEADING, layout, planRows, SHORT, TEASER } from './copy'
 import './rewards.css'
@@ -65,7 +66,9 @@ function RewardsStory({ rewards }: { rewards: RewardsInsight }) {
         )}
         {plans.map((plan) => (
           <div key={plan.key} className="rewards-row">
-            <Line className="rewards-plan">{plan.name}</Line>
+            <Line className="rewards-plan">
+              <Marquee>{plan.name}</Marquee>
+            </Line>
             <Sticker className="rewards-amount">{plan.amount}</Sticker>
             {plan.note && (
               <Line size="note" className="rewards-note">

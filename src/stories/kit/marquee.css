@@ -1,0 +1,52 @@
+/*
+ * One line of text that may be longer than its box. At rest it is cut with
+ * an ellipsis, as any cut text. While its group's clock runs it (`data-run`,
+ * set by `useMarqueeClock`) the cut edge fades instead and the text travels
+ * under it; the box itself never moves or changes size.
+ */
+
+.kit-marquee {
+  display: block;
+  min-inline-size: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/*
+ * Running: no ellipsis, and a soft edge on each side where text remains. An
+ * opaque layer minus a band at each end, so only the bands fade; a band is 0
+ * wide until its side has text beyond it.
+ * The bands are switched, not eased: easing them repaints the mask of every
+ * running line on each frame, which a slow phone cannot do while a list
+ * scrolls (frames of 100–300 ms at a quarter of the CPU, none without it).
+ */
+.kit-marquee[data-run] {
+  --kit-marquee-fade: 1.4em;
+
+  text-overflow: clip;
+  mask:
+    linear-gradient(black, black) no-clip subtract,
+    linear-gradient(to right, black, transparent) 0 0 / var(--kit-marquee-start, 0px) 100% no-repeat no-clip,
+    linear-gradient(to right, transparent, black) 100% 0 / var(--kit-marquee-end, 0px) 100% no-repeat no-clip;
+}
+
+/* At its start, and on the way: text remains past the end edge. */
+.kit-marquee[data-run='start'] {
+  --kit-marquee-end: var(--kit-marquee-fade);
+}
+
+/* On the way, the start of the text has gone under the start edge too. */
+[data-marquee-phase='go'] .kit-marquee[data-run='start'] {
+  --kit-marquee-start: var(--kit-marquee-fade);
+}
+
+/* Arrived: its end is in view, and what remains is before the start edge. */
+.kit-marquee[data-run='end'] {
+  --kit-marquee-start: var(--kit-marquee-fade);
+}
+
+/* The text becomes a box only while it runs: an ellipsis cannot cut into a box, and an inline cannot be moved. */
+.kit-marquee[data-run] > .kit-marquee-text {
+  display: inline-block;
+}

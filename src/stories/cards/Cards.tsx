@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type RefObject }
 import { formatPercent } from '../../format'
 import type { CardStat } from '../../insights/types'
 import { At, FittedBlock, kickLivery, Line, Sticker, Story, Tag, Teaser, TouchLabel, useStoryTimeline, useVisitState } from '../kit'
+import { Marquee } from '../kit/Marquee'
 import { cue, silent } from '../../sound'
 import type { StoryProps } from '../types'
 import { cards, line, LINE_GAP, placePlan, STACK_TOP, STRIP, TEASER, tilt, TONES, type PlanPlace } from './copy'
@@ -186,7 +187,7 @@ function View({ stats, banks }: { stats: CardStat[]; banks: Parameters<typeof ca
                       </div>
                       <Tag>{card.count}</Tag>
                     </div>
-                    {card.merchant && <p className="cards-where">{card.merchant}</p>}
+                    {card.merchant && <Marquee className="cards-where">{card.merchant}</Marquee>}
                   </div>
                   {card.plan && (
                     <>

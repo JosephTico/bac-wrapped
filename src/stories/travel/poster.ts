@@ -41,7 +41,9 @@ export function poster(p: Poster, data: WrappedData): void {
     const dateX = stop.country ? x + Math.min(tagWidth(stop.country), countryRoom) + between : x
     if (stop.country) p.tag(stop.country, { x, y: factsY, maxWidth: countryRoom })
     const date = p.tag(stop.date, { x: dateX, y: factsY, maxWidth: x + width - dateX })
-    p.text(`${stop.count} · ${p.money(stop.amount)}`, {
+    // With amounts hidden a stop keeps its count of purchases.
+    const sum = p.money(stop.amount)
+    p.text(sum === null ? stop.count : `${stop.count} · ${sum}`, {
       x,
       maxWidth: width,
       y: stop.stacked ? date.bottom + p.cqb(0.3) : factsY,

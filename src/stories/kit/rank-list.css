@@ -35,15 +35,11 @@
   white-space: nowrap;
 }
 
-/* One line: a long name ends in an ellipsis and the amount keeps its place. */
+/* One line, a `Marquee`: a long name is cut and runs in its own track, and the amount keeps its place. */
 .kit-rank-name {
-  min-inline-size: 0;
-  overflow: hidden;
   font-size: var(--story-text-body);
   font-weight: var(--weight-strong);
   line-height: 1.2;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 .kit-rank-amount {

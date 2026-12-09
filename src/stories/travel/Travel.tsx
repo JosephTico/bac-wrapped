@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import type { TravelInsight } from '../../insights/types'
-import { At, FittedBlock, Placard, Story, Tag, useStoryTimeline } from '../kit'
+import { At, FittedBlock, NameBlock, Placard, Story, Tag, useStoryTimeline } from '../kit'
 import type { StoryProps } from '../types'
 import { header, layout, more, places, TEASER } from './copy'
 import './travel.css'
@@ -12,6 +12,8 @@ const HOLD = 0.2
 /** Seconds per leg of the route line, and between one row and the next. */
 const LEG = 0.3
 const BLIND_TOP = 30
+/** What a place's name may step down to in its row, by the list's size: a long name is set smaller on its one line, never squeezed, and never smaller than `lead`. */
+const NAME_SIZES = { headline: ['headline', 'title', 'lead'], title: ['title', 'lead'] } as const
 
 export function Travel({ data }: StoryProps) {
   return data.travel && <View travel={data.travel} />
@@ -56,7 +58,7 @@ function View({ travel }: { travel: TravelInsight }) {
           <div className="travel-strip">
             {list.map((stop, index) => (
               <div key={index} className="travel-destination">
-                <FittedBlock lines={[stop.name]} />
+                <NameBlock text={stop.name} sizes={NAME_SIZES.headline} />
               </div>
             ))}
           </div>
@@ -69,7 +71,9 @@ function View({ travel }: { travel: TravelInsight }) {
             {list.map((stop, index) => (
               <li key={index} className="travel-row">
                 <span className="travel-stop" />
-                <FittedBlock lines={[stop.name]} size={place.size} />
+                <div className="travel-name">
+                  <NameBlock text={stop.name} sizes={NAME_SIZES[place.size]} />
+                </div>
                 <div className="travel-facts" data-stacked={stop.stacked || undefined}>
                   <div className="travel-where">
                     {stop.country && <Tag>{stop.country}</Tag>}

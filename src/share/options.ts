@@ -3,9 +3,10 @@ import type { StoryDefinition } from '../stories/types'
 /** What the poster may print. Each share sheet switch is on when the image shows that thing. */
 export interface PosterOptions {
   /**
-   * Every amount prints as `₡ •••`; bars keep their proportions. The inverse
-   * of the `Montos` switch: false by default, true on a story with
-   * `privateAmounts` until the user turns `Montos` on.
+   * No sum of money is printed, in any form: no figure, no currency sign, no
+   * placeholder. The poster is laid out without them; counts, shares, dates
+   * and bars stay. The inverse of the `Montos` switch: false by default, true
+   * on a story with `privateAmounts` until the user turns `Montos` on.
    */
   hideAmounts: boolean
   /** Text the user typed (SINPE memos) is left out. The inverse of the `Descripciones` switch. */

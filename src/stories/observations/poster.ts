@@ -12,7 +12,11 @@ const BOARD_COLOURS = {
 /** The board in front when the share sheet opened, alone and level. */
 export function poster(poster: Poster, data: WrappedData): void {
   const list = boards(data)
-  const board = list[Math.min(front.index, list.length - 1)]
+  // An observation is a sentence somebody else wrote: one that names a sum is passed over for the first that does not.
+  const board = [list[Math.min(front.index, list.length - 1)], ...list].find((candidate) => candidate !== undefined && poster.prose(candidate.text) !== null)
+  poster.background()
+  poster.livery('chevron')
+  if (!board) return poster.footer()
   const { ctx } = poster
   const pad = poster.cqi(5)
   const width = poster.width - 2 * poster.gutter

@@ -1,5 +1,6 @@
 import { formatColones, formatCount, formatLongDate, plural } from '../../format'
 import type { PeopleInsight, WrappedData } from '../../insights/types'
+import { devLongName } from '../kit/dev'
 import { caps, splitLines } from '../persona/copy'
 
 export const SENDERS_LINE = 'Nadie te mandó más plata que'
@@ -31,7 +32,7 @@ export function layout(people: PeopleInsight) {
  * down when a line is long (two given names and two surnames).
  */
 export function nameBlock(name: string): { lines: string[]; size: 'headline' | 'title' } {
-  const text = caps(name)
+  const text = caps(devLongName(name, name.length, 'person'))
   const lines = splitLines(text, text.length > 12 ? 2 : 1)
   return { lines, size: Math.max(...lines.map((line) => line.length)) > 16 ? 'title' : 'headline' }
 }
