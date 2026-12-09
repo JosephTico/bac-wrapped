@@ -1,14 +1,24 @@
 import { StatementError } from '../domain/types'
-import type { Account, ParsedStatement, StatementSet, Transaction } from '../domain/types'
-import { isBankStatement, parseBankLines } from './bank'
-import { isCardStatement, parseCardLines } from './card'
+import type { Account, ControlTotal, ParsedStatement, StatementSet, Transaction } from '../domain/types'
 import { extractLines } from './extract'
 import type { TextLine } from './extract'
+import { FORMATS } from './registry'
 
 export { excludeCardholders, listCardholders } from './cardholders'
+export { SUPPORTED_BANKS } from './registry'
 
-/** Reads one BAC statement PDF. Rejects with `StatementError`. */
-export async function parseStatement(file: File): Promise<ParsedStatement> {
+/** Controls whose printed total differs from what was read: a statement with any is not reconciled and must say so. */
+export function failedControls(statement: ParsedStatement): ControlTotal[] {
+  return statement.controls.filter((control) => control.expected !== control.actual)
+}
+
+/**
+ * Reads one statement PDF of any supported bank: the first format in the
+ * registry that recognises the text parses it. A consolidated PDF (a card and
+ * accounts in one file) yields one statement per product family. Rejects with
+ * `StatementError`.
+ */
+export async function parseStatementFile(file: File): Promise<ParsedStatement[]> {
   const data = await file.arrayBuffer()
   if (!startsWithPdfMagic(data)) throw new StatementError('not-pdf', file.name)
 
@@ -21,12 +31,14 @@ export async function parseStatement(file: File): Promise<ParsedStatement> {
   }
   if (lines.length === 0) throw new StatementError('no-text', file.name)
 
-  const parse = isCardStatement(lines) ? parseCardLines : isBankStatement(lines) ? parseBankLines : undefined
-  if (!parse) throw new StatementError('unrecognized', file.name)
+  const format = FORMATS.find((candidate) => candidate.detect(lines))
+  if (!format) throw new StatementError('unrecognized', file.name)
   try {
-    const statement = parse(lines, file.name)
-    if (statement.accounts.length === 0) throw new StatementError('unrecognized', file.name)
-    return statement
+    const statements = format.parse(lines, file.name)
+    if (statements.length === 0 || statements.some((statement) => statement.accounts.length === 0)) {
+      throw new StatementError('unrecognized', file.name)
+    }
+    return statements
   } catch (error) {
     if (error instanceof StatementError) throw error
     throw new StatementError('unrecognized', file.name)

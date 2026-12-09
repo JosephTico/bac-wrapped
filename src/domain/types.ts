@@ -9,11 +9,38 @@ export type ProductKind = 'credit-card' | 'bank-account'
 
 export type CardBrand = 'VISA' | 'MASTERCARD' | 'AMEX'
 
+/** Issuing bank of a statement. */
+export type BankId = 'bac' | 'bcr' | 'promerica' | 'davibank' | 'davivienda' | 'bn'
+
+/** Name of each bank in prose (`Funciona con BAC, BCR y Banco Nacional.`). */
+export const BANK_NAMES: Record<BankId, string> = {
+  bac: 'BAC',
+  bcr: 'BCR',
+  promerica: 'Promerica',
+  davibank: 'Davibank',
+  davivienda: 'Davivienda',
+  bn: 'Banco Nacional',
+}
+
+/** Short label of each bank for the page's wordmark; equal to the name except where the name is long. */
+export const BANK_MARKS: Record<BankId, string> = {
+  bac: 'BAC',
+  bcr: 'BCR',
+  promerica: 'Promerica',
+  davibank: 'Davibank',
+  davivienda: 'Davivienda',
+  bn: 'BN',
+}
+
 export interface Account {
-  /** `cc:<last 4 digits>` for cards, `bank:<IBAN without spaces>` for accounts. */
+  /**
+   * BAC: `cc:<last 4 digits of the account number>` for cards, `bank:<IBAN without spaces>` for accounts.
+   * Other banks: `cc:<bank>:<last 4>` for cards (four digits are not unique across banks),
+   * `bank:<IBAN without spaces>` for accounts.
+   */
   id: string
   kind: ProductKind
-  /** Masked label that is safe to render, e.g. `VISA ···1901` or `CR82 ···4370`. */
+  /** Masked label that is safe to render, e.g. `VISA ···1234` or `CR05 ···6780`. */
   label: string
   /** Credit cards only. */
   brand?: CardBrand
@@ -22,9 +49,9 @@ export interface Account {
   /** Bank accounts hold one currency; cards bill in both and leave this unset. */
   currency?: Currency
   /**
-   * Bank accounts only: the 9-digit BAC account number embedded in the IBAN.
-   * `TEF A : <number>` rows name counterparties by this number, so it is what
-   * identifies a transfer between the holder's own accounts.
+   * Bank accounts only: the bank's own account number embedded in the IBAN
+   * (9 digits at BAC). Transfer rows name counterparties by this number, so it
+   * is what identifies a transfer between the holder's own accounts.
    */
   accountNumber?: string
   /** Credit cards only: last four digits of the account's principal card, the one in the statement's front table. */
@@ -32,15 +59,20 @@ export interface Account {
 }
 
 export type TransactionKind =
-  /** Card purchase (section B). */
+  /**
+   * Card purchase, or a debit-card purchase printed on a bank account statement
+   * (`description` is then the merchant descriptor without the bank's wrapper, `card` the card's last digits).
+   */
   | 'purchase'
   /** Negative purchase line or credit note that undoes a purchase. */
   | 'refund'
   /** Payment received on a card (section A), or `PAGO <card mask>` leaving a bank account. */
   | 'card-payment'
   /**
-   * `PAGO RED PUNTOS …` in card section A: loyalty points redeemed as a credit
-   * on the card. Money the person did not pay; counts toward `Total de pagos recibidos`.
+   * A reward the bank credits to a card, not money the person paid nor a
+   * merchant's refund: loyalty points redeemed (`PAGO RED PUNTOS …`, counted in
+   * `Total de pagos recibidos`) or a cash-back or promotional credit printed
+   * among the purchases (counted in the purchases total).
    */
   | 'points-redemption'
   /** Interest charged on a card or earned on an account. Card rows carry `interestConcept`. */
@@ -54,12 +86,17 @@ export type TransactionKind =
   | 'tax'
   /** SINPE Móvil in either direction. */
   | 'sinpe-movil'
-  /** TEF, DTR, SINPE-PIN, CD SINPE and other account-to-account transfers. */
+  /** Account-to-account transfers (BAC: TEF, DTR, SINPE-PIN, CD SINPE). Incoming ones carry `counterparty` when the row names the sender. */
   | 'transfer'
-  /** `I Quincena`, `II Quincena`, `Salario` credits. */
+  /** Salary credits (`Quincena`, `Salario`, `Planilla`, `Aguinaldo`…). */
   | 'payroll'
-  /** `RET. S/TARJETA` and ATM withdrawals. */
+  /** ATM and cash-desk withdrawals. */
   | 'cash-withdrawal'
+  /**
+   * Anything else, including a card's voluntary products (insurance) and
+   * charges that move money to the bank's own savings plan: neither spending
+   * nor a transfer to a person.
+   */
   | 'other'
 
 /** One movement, normalised across both statement families. */
@@ -77,18 +114,23 @@ export interface Transaction {
    * Unset when the row has no free text (`Sin_Descripcion` counts as none).
    */
   detail?: string
-  /** Credit cards only: the `Lugar` column (city, phone number or merchant site). */
+  /** The `Lugar` column of a card row, or the place a bank statement prints beside a debit-card purchase. */
   place?: string
   /** Bank transfers only: counterparty account number when the row prints one. */
   counterpartyAccount?: string
+  /**
+   * Who sent or received a transfer, when the row names them. The parser reads
+   * the bank's own format, so consumers never parse `description`.
+   */
+  counterparty?: Counterparty
   currency: Currency
   /** Always positive. `direction` says whether money left or entered the account. */
   amount: number
   direction: 'out' | 'in'
   kind: TransactionKind
-  /** `N. Referencia` / `NO. REFERENCIA` as printed. Not unique. */
+  /** Reference number as printed (`N. Referencia`, `NO. REFERENCIA`, `Documento`). Not unique. */
   reference?: string
-  /** Credit cards only: last four digits of the card the row is printed under. */
+  /** Last four digits of the card a row is printed under: credit card rows, and debit-card purchases on accounts. */
   card?: string
   /**
    * Credit cards only: the cardholder printed beside that card, as printed
@@ -103,6 +145,17 @@ export interface Transaction {
   interestConcept?: InterestConcept
   /** `fee` rows only: what the charge is for, read from its description. */
   feeConcept?: FeeConcept
+}
+
+/** A transfer's other party as the statement names it. */
+export interface Counterparty {
+  /**
+   * Upper-case ASCII, single spaces, with any word the bank's column cut short
+   * dropped (`ANA MORA SO` → `ANA MORA`). Never an account number.
+   */
+  name: string
+  /** A company, an association or an institution rather than a person. */
+  organisation: boolean
 }
 
 /**
@@ -155,11 +208,14 @@ export interface Cardholder {
 
 /**
  * A total printed on the statement next to the sum the parser read for the
- * same rows. `expected !== actual` means rows were missed or misread.
+ * same rows. `expected !== actual` means rows were missed or misread; such a
+ * statement must be reported to the person, not silently accepted.
+ * `balance`: the printed closing balance against the printed opening balance
+ * plus the credits read minus the debits read.
  */
 export interface ControlTotal {
   accountId: string
-  label: 'purchases' | 'payments' | 'debits' | 'credits'
+  label: 'purchases' | 'payments' | 'debits' | 'credits' | 'balance'
   currency: Currency
   expected: number
   actual: number
@@ -167,6 +223,7 @@ export interface ControlTotal {
 
 export interface ParsedStatement {
   fileName: string
+  bank: BankId
   kind: ProductKind
   /** Cut date for cards, last day of the period for accounts. ISO `YYYY-MM-DD`. */
   statementDate: string
@@ -190,7 +247,7 @@ export type StatementErrorCode =
   | 'not-pdf'
   /** The PDF needs a password to open. */
   | 'password-protected'
-  /** A PDF with a text layer that is not a BAC card or account statement. */
+  /** A PDF with a text layer that no supported bank's card or account format recognises. */
   | 'unrecognized'
   /** A scanned or image-only PDF. */
   | 'no-text'

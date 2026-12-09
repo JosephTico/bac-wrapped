@@ -3,14 +3,16 @@ import type {
   CardBrand,
   ControlTotal,
   Currency,
-  InterestConcept,
   LoyaltyPeriod,
   ParsedStatement,
   Transaction,
   TransactionKind,
 } from '../domain/types'
 import { feeConcept } from './fees'
+import { interestConcept } from './interest'
+import { purchaseSectionKind } from './card-rows'
 import type { TextItem, TextLine } from './extract'
+import type { StatementFormat } from './format'
 import {
   clean,
   columnEdges,
@@ -221,6 +223,7 @@ export function parseCardLines(lines: TextLine[], fileName: string): ParsedState
 
   return {
     fileName,
+    bank: 'bac',
     kind: 'credit-card',
     statementDate,
     periodStart: sections.find((candidate) => candidate.periodStart)?.periodStart,
@@ -362,28 +365,17 @@ function readMovement(line: TextLine, section: Section, letter: string, columns:
 function movementKind(letter: string, description: string, cents: number): TransactionKind {
   switch (letter) {
     case 'B':
-      return cents < 0 ? 'refund' : 'purchase'
+      return purchaseSectionKind(description, cents)
     case 'D':
       return description.startsWith('IVA -') ? 'tax' : 'fee'
     case 'F':
       return 'fee'
     case 'G':
-      return 'refund'
+      // Credit notes: a reward from the bank, or the return of a purchase.
+      return purchaseSectionKind(description, -Math.abs(cents))
     default:
       return 'other'
   }
 }
 
-/** First match wins: the period-specific lines come before the general ones. */
-const INTEREST_CONCEPTS: [RegExp, InterestConcept][] = [
-  [/^Reversión de intereses corrientes del periodo anterior/i, 'provisional-reversal'],
-  [/^Reversión de intereses/i, 'reversal'],
-  [/corrientes del periodo actual/i, 'provisional'],
-  [/moratorios/i, 'late'],
-  [/vencidos/i, 'overdue'],
-  [/^Monto por intereses (?:corrientes|no bonificables|otras líneas)/i, 'charged'],
-]
-
-function interestConcept(description: string): InterestConcept {
-  return INTEREST_CONCEPTS.find(([pattern]) => pattern.test(description))?.[1] ?? 'other'
-}
+export const bacCard: StatementFormat = { bank: 'bac', detect: isCardStatement, parse: (lines, fileName) => [parseCardLines(lines, fileName)] }

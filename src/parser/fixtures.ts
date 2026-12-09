@@ -7,7 +7,7 @@ import type { TextItem, TextLine } from './extract'
 /** Rough glyph width; only right edges of amounts matter to the parsers. */
 const CHAR = 4.4
 
-type Cell = [x: number, text: string] | { right: number; text: string }
+export type Cell = [x: number, text: string] | { right: number; text: string }
 
 function line(page: number, y: number, cells: Cell[]): TextLine {
   const items: TextItem[] = cells.map((cell) => {
@@ -18,14 +18,14 @@ function line(page: number, y: number, cells: Cell[]): TextLine {
   return { page, y, items, text: items.map((item) => item.text).join(' ') }
 }
 
-interface Sheet {
+export interface Sheet {
   add(...cells: Cell[]): void
   pageBreak(): void
   lines: TextLine[]
 }
 
 /** Builds lines top to bottom, one page at a time. */
-function sheet(): Sheet {
+export function sheet(): Sheet {
   const lines: TextLine[] = []
   let page = 1
   let y = 700

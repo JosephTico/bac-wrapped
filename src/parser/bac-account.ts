@@ -1,7 +1,9 @@
 import { writtenMemo } from '../domain/memos'
 import { feeConcept, isBankCharge } from './fees'
-import type { Account, ControlTotal, Currency, ParsedStatement, Transaction, TransactionKind } from '../domain/types'
+import { isOrganisation, plainText } from '../domain/counterparty'
+import type { Account, ControlTotal, Counterparty, Currency, ParsedStatement, Transaction, TransactionKind } from '../domain/types'
 import type { TextLine } from './extract'
+import type { StatementFormat } from './format'
 import { clean, columnEdges, fromCents, isAmount, isoDate, monthNumber, nearestColumn, toCents, valueAfter } from './text'
 
 const ROW_DATE = /^([A-Z]{3})\/(\d{2})$/
@@ -100,6 +102,7 @@ export function parseBankLines(lines: TextLine[], fileName: string): ParsedState
       date: isoDate(year, month, Number(date[2])),
       description,
       ...describe(description, direction),
+      ...withSender(description),
       currency: block.account.currency,
       amount: fromCents(cents),
       direction,
@@ -119,6 +122,7 @@ export function parseBankLines(lines: TextLine[], fileName: string): ParsedState
 
   return {
     fileName,
+    bank: 'bac',
     kind: 'bank-account',
     statementDate,
     holderName,
@@ -174,6 +178,44 @@ function describePrefixed(description: string, [pattern, kind, withText]: Rule):
   return { kind, detail: freeText(rest.replace(/[*_\s]+$/, '').replace(/-\d+$/, '')) }
 }
 
+/** Incoming transfer prefixes followed by the sender's name. */
+const SENDER_PREFIX = /^(?:TEF DE\s*:|SINPE-PIN DE\s*:|DTR SINPE\b|CD SINPE\b)\s*/i
+
+/**
+ * Characters left for the sender's name after each prefix: BAC cuts the whole
+ * concept at 30 characters (measured on real statements).
+ */
+const NAME_WIDTH: [RegExp, number][] = [
+  [/^TEF DE\s*:\s*/i, 23],
+  [/^SINPE-PIN DE\s*:\s*/i, 16],
+  [/^DTR SINPE\s*/i, 20],
+  [/^CD SINPE\s*/i, 20],
+]
+
+/** The start of a company word the column cut off: `… EUROPE PL`. */
+const CUT_ORGANISATION_STUB = /^(?:PL|LT|GM)$/
+
+/**
+ * The sender an incoming transfer names. When the printed name fills its
+ * column and ends in a one- or two-letter token (`ANA MORA SO`), that token
+ * is the start of a word the bank cut off and is dropped; a stub that starts
+ * a company word (`… EUROPE PL`) still marks an organisation. Unset when the
+ * row names an account number instead of a name.
+ */
+function withSender(description: string): Pick<Transaction, 'counterparty'> {
+  if (!SENDER_PREFIX.test(description)) return {}
+  const raw = description.replace(SENDER_PREFIX, '')
+  const name = plainText(raw).replace(/\s+\d+$/, '')
+  if (!/[A-Z]{2}/.test(name)) return {}
+  const width = NAME_WIDTH.find(([prefix]) => prefix.test(description))?.[1]
+  const stub = width !== undefined && raw.length >= width ? /\s([A-Z]{1,2})$/.exec(name)?.[1] : undefined
+  const counterparty: Counterparty = {
+    name: stub ? name.slice(0, -stub.length - 1) : name,
+    organisation: isOrganisation(name) || (!!stub && CUT_ORGANISATION_STUB.test(stub)),
+  }
+  return { counterparty }
+}
+
 type Rule = [prefix: RegExp, kind: TransactionKind, keepsFreeText: boolean]
 
 /** First match wins, so longer prefixes come first. */
@@ -191,3 +233,5 @@ const RULES: Rule[] = [
   [/^INTERESES\b/, 'interest', false],
   [/^RET\. S\/TARJETA\b/, 'cash-withdrawal', false],
 ]
+
+export const bacAccount: StatementFormat = { bank: 'bac', detect: isBankStatement, parse: (lines, fileName) => [parseBankLines(lines, fileName)] }

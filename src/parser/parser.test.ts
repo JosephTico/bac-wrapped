@@ -3,10 +3,10 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
 import type { ParsedStatement, Transaction } from '../domain/types'
-import { parseBankLines } from './bank'
-import { parseCardLines } from './card'
+import { parseBankLines } from './bac-account'
+import { parseCardLines } from './bac-card'
 import { bankCharges, bankNewGeneration, bankOldGeneration, bankOtherBanks, cardCharges, cardHolders, cardNewGeneration, cardOldGeneration } from './fixtures'
-import { excludeCardholders, listCardholders, mergeStatements, parseStatement } from './index'
+import { excludeCardholders, listCardholders, mergeStatements, parseStatementFile } from './index'
 
 const pick = (transaction: Transaction) => {
   const { id: _id, ...rest } = transaction
@@ -296,13 +296,13 @@ function pdf(content: string, font: boolean): File {
   return new File([body], 'documento.pdf')
 }
 
-describe('parseStatement rejections', () => {
+describe('parseStatementFile rejections', () => {
   test.each([
     ['not-pdf', new File(['Fecha,Monto\n2026-01-01,100'], 'movimientos.csv')],
     ['no-text', pdf('0 0 1 rg 72 72 200 200 re f', false)],
     ['unrecognized', pdf('BT /F1 12 Tf 72 720 Td (Factura de ejemplo) Tj ET', true)],
     ['password-protected', new File([readFileSync(join(import.meta.dirname, 'fixtures/locked.pdf'))], 'bloqueado.pdf')],
   ])('%s', async (code, file) => {
-    await expect(parseStatement(file)).rejects.toMatchObject({ name: 'StatementError', code, fileName: file.name })
+    await expect(parseStatementFile(file)).rejects.toMatchObject({ name: 'StatementError', code, fileName: file.name })
   })
 })
