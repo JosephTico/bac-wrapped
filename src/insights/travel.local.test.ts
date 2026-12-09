@@ -7,7 +7,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { mergeStatements, parseStatement } from '../parser'
+import { mergeStatements, parseStatementFile } from '../parser'
 import { buildWrapped } from './wrapped'
 
 const DIR = join(import.meta.dirname, '../../demo-data/cc')
@@ -15,8 +15,8 @@ const files = existsSync(DIR) ? readdirSync(DIR).filter((name) => name.toLowerCa
 
 describe.skipIf(files.length === 0)('travel on the real statements', () => {
   it('lists each place once, under a real city name', async () => {
-    const statements = await Promise.all(files.map((name) => parseStatement(new File([readFileSync(join(DIR, name))], name))))
-    const { travel } = buildWrapped(mergeStatements(statements))
+    const statements = await Promise.all(files.map((name) => parseStatementFile(new File([readFileSync(join(DIR, name))], name))))
+    const { travel } = buildWrapped(mergeStatements(statements.flat()))
     const places = travel?.places ?? []
     const out = join(import.meta.dirname, '../../artifacts/tmp/travel')
     mkdirSync(out, { recursive: true })

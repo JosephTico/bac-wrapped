@@ -27,9 +27,37 @@ describe('normalizeMerchant', () => {
     expect(normalizeMerchant('PEQUENO MUNDO HEREDIA CEHER', 'EDIA_ CRI')).toBe('PEQUENO MUNDO')
   })
 
-  it('cuts the city that a 22-character name runs into', () => {
-    expect(normalizeMerchant('FARMACIA BUENA SALUD NALA', 'JUELA_ CRI')).toBe('FARMACIA BUENA SALUD N')
-    expect(normalizeMerchant('SODA LA ESQUINA AZUL CSAN', 'JOSE_ CRI')).toBe('SODA LA ESQUINA AZUL C')
+  it('cuts the city that a 22-character name runs into, and the stub of a word it left', () => {
+    expect(normalizeMerchant('FARMACIA BUENA SALUD NALA', 'JUELA_ CRI')).toBe('FARMACIA BUENA SALUD')
+    expect(normalizeMerchant('SODA LA ESQUINA AZUL CSAN', 'JOSE_ CRI')).toBe('SODA LA ESQUINA AZUL')
+  })
+
+  it('drops a store code cut inside its bracket, so the branch is one merchant', () => {
+    const branch = normalizeMerchant('BOTICA LUNA LOS ALAMOS (1', 'SAN JOS., CRI')
+    expect(branch).toBe('BOTICA LUNA LOS ALAMOS')
+    expect(normalizeMerchant('BOTICA LUNA LOS ALAMOS [1', 'SAN JOS., CRI')).toBe(branch)
+    expect(normalizeMerchant('BOTICA LUNA LOS ALAMOS [', 'SAN JOS., CRI')).toBe(branch)
+    expect(normalizeMerchant('Botica Luna eCommerce (188', 'San Jose, CRC')).toBe('BOTICA LUNA')
+  })
+
+  it('drops the city glued after the name when the Lugar holds only the country', () => {
+    expect(normalizeMerchant('TIENDA SOL NACIENTE ALAJUELA', 'CR')).toBe('TIENDA SOL NACIENTE')
+    expect(normalizeMerchant('TIENDA SOL PLAZA DEL ESTESAN JOSE', 'CR')).toBe('TIENDA SOL PLAZA DEL ESTE')
+    expect(normalizeMerchant('DLC UBER RIDES SAN JOSE', 'CR')).toBe('UBER')
+    expect(normalizeMerchant('LIBRERIA HEREDIA', 'HEREDIA')).toBe('LIBRERIA HEREDIA')
+  })
+
+  it('drops a phone number and the stub a narrow column leaves', () => {
+    expect(normalizeMerchant('APPLE.COM BILL 866-555-0100', 'US')).toBe('APPLE')
+    expect(normalizeMerchant('GIMNASIO ORION ESCAZ U', 'SAN JOSE CRI')).toBe('GIMNASIO ORION ESCAZ')
+    expect(normalizeMerchant('MUNICIPALIDAD D')).toBe('MUNICIPALIDAD')
+  })
+
+  it('matches a name the statement cut only when the visible words point to one merchant', () => {
+    expect(normalizeMerchant('LA CONCHA DE LA ')).toBe('LA CONCHA DE LA LORA')
+    expect(normalizeMerchant('WALMART SANTA A')).toBe('WALMART')
+    // `MUNICIPALIDAD DE …` could be any town: one visible word is never enough.
+    expect(normalizeMerchant('MUNICIPALIDAD DE')).toBe('MUNICIPALIDAD DE')
   })
 
   it('cuts a city after collapsed padding only when the Lugar is domestic-format', () => {
@@ -139,6 +167,30 @@ describe('guessMerchant', () => {
 
   it('has no country for an online merchant', () => {
     expect(guessMerchant('F', ['F.COM'], 'LONDON')).toMatchObject({ online: true, country: null, city: null })
+  })
+
+  it('reads the trade from a whole word of the name', () => {
+    const category = (description: string) => guessMerchant(normalizeMerchant(description), [description], null).category
+    expect(category('SERVICENTRO LA LUNA')).toBe('fuel')
+    expect(category('ESTACION DE SERVICIO EL SOL')).toBe('fuel')
+    expect(category('CAFETERIA AURORA')).toBe('cafes')
+    expect(category('Café Brisa')).toBe('cafes')
+    expect(category('SODA DONA MARTA')).toBe('restaurants')
+    expect(category('REST EL PATIO AZUL')).toBe('restaurants')
+    expect(category('LA PIZZERIA DE TONO')).toBe('restaurants')
+    expect(category('MINI SUPER LOS PINOS')).toBe('groceries')
+    expect(category('FERRETERIA EL CLAVO')).toBe('home')
+    expect(category('CLINICA SANTA LUCIA')).toBe('health')
+  })
+
+  it('takes the first trade word and reads cut names only when the word is whole', () => {
+    const category = (description: string) => guessMerchant(normalizeMerchant(description), [description], null).category
+    expect(category('RESTAURANTE Y CAFE LUNA')).toBe('restaurants')
+    expect(category('CAFETERIA LUNAR')).toBe('cafes')
+    expect(category('ESTACION DE SER')).toBe('other')
+    expect(category('LUNA CAFE')).toBe('other')
+    expect(category('SODASTREAM')).toBe('other')
+    expect(category('BAR RESTO')).toBe('other')
   })
 })
 

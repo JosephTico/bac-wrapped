@@ -1,4 +1,4 @@
-import type { Account, StatementSet, Transaction } from '../domain/types'
+import { BANK_NAMES, type Account, type BankId, type StatementSet, type Transaction } from '../domain/types'
 import { dayNumber, inDominantYear, isoFromDay, monthRange, weekdayOf } from './dates'
 import { CATEGORY_LABELS } from './labels'
 import { groupMerchants, isSpendRow, resolveMerchant } from './merchants'
@@ -123,6 +123,7 @@ export function buildWrapped(
 
   const data: WrappedData = {
     year,
+    banks: banksOf(loaded),
     firstName: firstName(set),
     fx: converter.kind,
     crcPerUsd: converter.meanRate(coverage.to),
@@ -136,7 +137,7 @@ export function buildWrapped(
     bigNight: hasPurchases ? buildBigNight(context) : null,
     subscriptions: hasPurchases ? buildSubscriptions(context) : null,
     travel,
-    cards: hasPurchases ? buildCards(context, set.accounts) : null,
+    cards: hasPurchases ? buildCards(context, set) : null,
     quiz: null,
     sinpe,
     people: buildPeople(bankRows, set, toCrc),
@@ -176,6 +177,23 @@ function mostInADay(purchases: SpendRow[]): Totals['mostInADay'] {
 
 function kindFromId(accountId: string): Account['kind'] {
   return accountId.startsWith('cc:') ? 'credit-card' : 'bank-account'
+}
+
+/** The banks of the loaded statements: BAC first when present, then each other bank by its first statement. */
+function banksOf(loaded: StatementSet): BankId[] {
+  const first = new Map<BankId, string>()
+  for (const statement of loaded.statements) {
+    const seen = first.get(statement.bank)
+    if (!seen || statement.statementDate < seen) first.set(statement.bank, statement.statementDate)
+  }
+  return [...first].sort(([a, dateA], [b, dateB]) => (a === 'bac' ? -1 : b === 'bac' ? 1 : cmp(dateA, dateB) || cmp(a, b))).map(([bank]) => bank)
+}
+
+/** The bank each loaded account belongs to, from the statements that print it. */
+function bankOfAccounts(set: StatementSet): Map<string, BankId> {
+  const banks = new Map<string, BankId>()
+  for (const statement of set.statements) for (const account of statement.accounts) banks.set(account.id, statement.bank)
+  return banks
 }
 
 function buildCoverage(set: StatementSet): Coverage {
@@ -622,7 +640,7 @@ function travelRows(context: Context): Map<SpendRow, PlaceAbroad> {
     const where = wherePurchased(row)
     if (!where) continue
     if (where.country !== 'CR') abroad.set(row, { id: `${where.country}|${where.city ?? ''}`, city: where.city, country: where.country })
-    else if (row.tx.kind === 'purchase') atHome.add(`${row.tx.card ?? ''}|${row.tx.date}`)
+    else if (row.tx.kind === 'purchase') atHome.add(`${row.tx.accountId}|${row.tx.card ?? ''}|${row.tx.date}`)
   }
 
   const purchaseCount = new Map<string, number>()
@@ -662,7 +680,7 @@ function foreignTrips(abroad: Map<SpendRow, PlaceAbroad>, atHome: Set<string>): 
     purchases.sort((a, b) => cmp(a.tx.date, b.tx.date))
     let trip: SpendRow[] = []
     const close = () => {
-      const days = new Set(trip.map((row) => `${row.tx.card ?? ''}|${row.tx.date}`))
+      const days = new Set(trip.map((row) => `${row.tx.accountId}|${row.tx.card ?? ''}|${row.tx.date}`))
       const dates = new Set(trip.map((row) => row.tx.date))
       const away = [...days].filter((day) => !atHome.has(day)).length
       if (dates.size >= TRIP_MIN_DAYS && trip.length >= TRIP_MIN_PURCHASES && away * 2 >= days.size) trips.push(trip)
@@ -697,26 +715,40 @@ function buildTravel(context: Context): TravelInsight | null {
   return { places: list, countries: new Set(list.map((place) => place.country)).size }
 }
 
-function buildCards(context: Context, accounts: Account[]): CardStat[] | null {
+/**
+ * Spend per card: each credit card, and each account whose debit card made
+ * purchases. Null with fewer than two. Labels name the bank when the set holds
+ * more than one, since last digits repeat across banks.
+ */
+function buildCards(context: Context, set: StatementSet): CardStat[] | null {
+  const bankOf = bankOfAccounts(set)
+  const manyBanks = new Set(bankOf.values()).size > 1
   const cards: CardStat[] = []
-  for (const account of accounts) {
-    if (account.kind !== 'credit-card') continue
+  for (const account of set.accounts) {
     const rows = context.rows.filter((row) => row.tx.accountId === account.id)
-    const count = rows.filter((row) => row.tx.kind === 'purchase').length
-    if (!count) continue
+    const purchases = rows.filter((row) => row.tx.kind === 'purchase')
+    if (!purchases.length) continue
     const sum = emptySum()
     const merchants = new Map<string, number>()
     for (const row of rows) {
       addRow(sum, row)
       bump(merchants, row.merchant.name, row.crc)
     }
+    const debit = account.kind === 'bank-account'
+    const digits = new Map<string, number>()
+    for (const row of purchases) if (row.tx.card) bump(digits, row.tx.card, 1)
+    const card = argMax(digits)
+    const own = debit ? (card ? `Débito ···${card.slice(-4)}` : `Débito ${account.label}`) : account.label
+    const bank = bankOf.get(account.id) ?? 'bac'
     const total = toDual(sum)
     cards.push({
       accountId: account.id,
-      label: account.label,
+      label: manyBanks ? `${BANK_NAMES[bank]} · ${own}` : own,
+      bank,
+      kind: debit ? 'debit' : 'credit',
       ...(account.brand ? { brand: account.brand } : {}),
       ...(account.loyaltyPlan ? { loyaltyPlan: account.loyaltyPlan } : {}),
-      count,
+      count: purchases.length,
       total,
       share: share(total.totalCrc, context.spentCrc),
       topMerchant: argMax(merchants),

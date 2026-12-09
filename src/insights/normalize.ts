@@ -6,6 +6,16 @@
  * across both columns, so the Concepto ends with the first letters of the city
  * (`FARMACIA BUENA SALUD NALA` / `JUELA_ CRI`), or `<name>_ <city>` when the
  * acquirer uses underscores (`DLC*UBER RIDES_ SAN` / `JOSE_ CRI`).
+ *
+ * Other banks wrap the same network descriptor differently; the shapes the
+ * cleaning removes wherever they come from:
+ * - a store code cut inside its bracket: `FARMACIA SOL CENTRO (188`, `… [1`;
+ * - a channel word after the brand: `FARMACIA SOL ECOMMERCE`;
+ * - the city glued after the name when the `Lugar` holds only the country:
+ *   `TIENDA LUNA HEREDIA` / `CR`, `TIENDA LUNA PLAZA CENTRALSAN JOSE` / `CR`;
+ * - a phone number: `SERVICIO DIGITAL 866-555-0100`;
+ * - a one-letter stub of a word the column cut: `GIMNASIO NORTE ESCAZ U`;
+ * - a processor code without its star: `DLC TIENDA LUNA`.
  */
 
 import { MERCHANT_RULES } from './merchantRules'
@@ -17,7 +27,23 @@ const PROCESSOR_PREFIX =
   /^(?:DLC|DLO|DL|D LOCAL|PF|SQ|PP|PAYPAL|CKO|STCR|NETPAY|EFEVOOPAY|MERCADOPAGO|MP|BILLPOCKET|BPK|TST|PWS|EBW|OEL|PYN|BKG|GLOBALE|SUMUP|LINK\.COM|PADDLE\.NET|IZ|SP|FS|WPY|2CO|DRI)\s*\*+\s*/
 
 /** Shopify (`SP YOUNGLA`) and similar processors that use a space instead of a star. */
-const SPACED_PROCESSOR_PREFIX = /^(?:SP|SQ|TST)\s+(?=\S{3})/
+const SPACED_PROCESSOR_PREFIX = /^(?:SP|SQ|TST|DLC|DLO)\s+(?=\S{3})/
+
+/** A `Lugar` that names only the country (`CR`, `CRI`, `USA`): the city, if any, went into the description. */
+const COUNTRY_ONLY_PLACE = /^[A-Z]{2,3}$/i
+
+/** Costa Rican provinces and the cantons a card descriptor glues after a merchant's name. */
+const GLUED_CITY =
+  /\s*(?:SAN JOSE|ALAJUELA|HEREDIA|CARTAGO|PUNTARENAS|LIMON|GUANACASTE|LIBERIA|ESCAZU|SANTA ANA|CURRIDABAT|MONTES DE OCA|SAN PEDRO|DESAMPARADOS|GOICOECHEA|TIBAS|MORAVIA|SANTO DOMINGO|BELEN|SAN RAMON|GRECIA|PALMARES|NARANJO|SARCHI|ATENAS|TURRIALBA|PEREZ ZELEDON|SAN CARLOS|NICOYA|SANTA CRUZ|QUEPOS|JACO|TRES RIOS|LA UNION|SAN ISIDRO)$/
+
+/** Store codes cut inside an unclosed bracket, at the end: `(188`, `[1`, `(`. */
+const CUT_BRACKET = /\s*[([][^)\]]*$/
+
+/** Words for the sales channel, not the merchant: `ECOMMERCE`, `E-COMMERCE`, `TIENDA EN LINEA`. */
+const CHANNEL_WORD = /\s+(?:E-?COMMERCE|ECOMM|TIENDA EN LINEA|EN LINEA|ONLINE|WEB)$/
+
+/** A phone number in a descriptor: `866-555-0100`, `800 555 0100`, `2222-3333`. */
+const PHONE = /\s+\d{3}[-\s]\d{3}[-\s]\d{4}\b|\s+\d{4}-\d{4}\b/g
 
 /** Rules longest pattern first, so `uber eats` is tried before `uber`. */
 const RULES_BY_LENGTH: readonly MerchantRule[] = [...MERCHANT_RULES].sort((a, b) => b.pattern.length - a.pattern.length)
@@ -59,6 +85,7 @@ function isDebris(token: string): boolean {
 export function normalizeMerchant(description: string, place?: string): string {
   let text = stripAccents(description).toUpperCase().replace(/\s+/g, ' ').trim()
   text = text.replace(/^IVA\s*-\s*/, '').replace(/^REFUND\s+/, '')
+  if (place && COUNTRY_ONLY_PLACE.test(place.trim())) text = text.replace(PHONE, '').replace(GLUED_CITY, '')
 
   if (text.includes('_')) {
     text = text.slice(0, text.indexOf('_'))
@@ -68,6 +95,7 @@ export function normalizeMerchant(description: string, place?: string): string {
     if (text.length >= 25) text = text.slice(0, 22)
     else if (text.includes(' ')) text = text.slice(0, text.lastIndexOf(' '))
   }
+  text = text.replace(PHONE, '')
 
   for (let previous = ''; previous !== text; ) {
     previous = text
@@ -84,6 +112,7 @@ export function normalizeMerchant(description: string, place?: string): string {
   else if (star >= 0) text = text.replace(/\*/g, ' ')
 
   text = text
+    .replace(CUT_BRACKET, '')
     .replace(/(\D)\d{4,}$/, '$1')
     .split(' ')
     .filter((token) => token && !isDebris(token))
@@ -94,12 +123,30 @@ export function normalizeMerchant(description: string, place?: string): string {
     .replace(/^COOPE\s+/, 'COOPE')
   for (let previous = ''; previous !== text; ) {
     previous = text
-    text = text.replace(/[\s.,'&/(-]+$/, '').replace(LEGAL_SUFFIX, '').trim()
+    text = text.replace(/[\s.,'&/(-]+$/, '').replace(LEGAL_SUFFIX, '').replace(CHANNEL_WORD, '').trim()
   }
+  // A last word of one letter is what a column cut left of a word, never part
+  // of the name; rules written for the cut form are tried before it goes.
+  const cut = findMerchantRule(text)
+  if (cut) return cut.key
+  text = text.replace(/^(.*\S{2}) [A-Z]$/, '$1')
 
-  const late = findMerchantRule(text)
+  const late = findMerchantRule(text) ?? findCutRule(text)
   if (late) return late.key
   return text || fallback || stripAccents(description).toUpperCase().trim()
+}
+
+/**
+ * The rule a name cut by the statement column belongs to (`LA CONCHA DE LA`
+ * for `LA CONCHA DE LA LORA`): only when three words are visible, at most the
+ * last word of the rule is missing, and every rule they could be the start of
+ * is one merchant. `MUNICIPALIDAD DE` never becomes one town's municipality.
+ */
+function findCutRule(text: string): MerchantRule | undefined {
+  if (text.split(' ').length < 3) return undefined
+  const name = text.toLowerCase()
+  const candidates = MERCHANT_RULES.filter(({ pattern }) => pattern.startsWith(name) && pattern.length > name.length && !pattern.slice(name.length).trim().includes(' '))
+  return candidates.length > 0 && candidates.every((rule) => rule.key === candidates[0].key) ? candidates[0] : undefined
 }
 
 const SMALL_WORDS: Record<string, true> = Object.fromEntries(['DE', 'DEL', 'LA', 'LAS', 'LOS', 'EL', 'Y', 'E', 'A', 'EN', 'AL', 'CON', 'POR', 'THE', 'OF', 'AND'].map((word) => [word, true]))
@@ -282,12 +329,58 @@ export function knownCity(city: string | null, country: string): string | null {
 }
 
 /**
+ * Trade words that name what a business is, never who: a word here must not
+ * also be a common brand or surname. Matched as whole words, earliest first.
+ */
+const TRADE_WORDS: Record<string, CategoryId> = {
+  SERVICENTRO: 'fuel',
+  GASOLINERA: 'fuel',
+  'ESTACION DE SERVICIO': 'fuel',
+  CAFETERIA: 'cafes',
+  PANADERIA: 'cafes',
+  RESTAURANTE: 'restaurants',
+  TAQUERIA: 'restaurants',
+  PIZZERIA: 'restaurants',
+  MARISQUERIA: 'restaurants',
+  FARMACIA: 'health',
+  SUPERMERCADO: 'groceries',
+  MINISUPER: 'groceries',
+  'MINI SUPER': 'groceries',
+  ABASTECEDOR: 'groceries',
+  FERRETERIA: 'home',
+}
+
+/** Words that name the trade only as the first word: `CAFE LUNA`, `SODA TINA`, `REST EL PATIO`, `CLINICA SANTA ANA`. */
+const LEADING_TRADE_WORDS: Record<string, CategoryId> = {
+  CAFE: 'cafes',
+  SODA: 'restaurants',
+  REST: 'restaurants',
+  CLINICA: 'health',
+}
+
+/**
+ * The category a merchant's own name gives away, or `other`. A name the
+ * statement cut counts only when the trade word is whole (`ESTACION DE SER`
+ * says nothing).
+ */
+function categoryFromName(key: string): CategoryId {
+  const words = key.split(/[^A-Z0-9]+/).filter(Boolean)
+  const leading = LEADING_TRADE_WORDS[words[0]]
+  if (leading) return leading
+  for (let i = 0; i < words.length; i++) {
+    const category = TRADE_WORDS[words.slice(i, i + 3).join(' ')] ?? TRADE_WORDS[words.slice(i, i + 2).join(' ')] ?? TRADE_WORDS[words[i]]
+    if (category) return category
+  }
+  return 'other'
+}
+
+/**
  * The fallback for a merchant with no rule and no AI answer: the cleaned name
- * in title case, category `other`, and what the `Lugar` says about where.
+ * in title case, the category its trade word gives away, and what the `Lugar`
+ * says about where.
  */
 export function guessMerchant(key: string, descriptors: readonly string[], place: string | null): MerchantInfo {
   const online = looksOnline(descriptors, place)
   const where = online ? { country: null, city: null } : guessPlace(place)
-  const category: CategoryId = 'other'
-  return { key, name: titleCase(key), category, online, country: where.country, city: where.city }
+  return { key, name: titleCase(key), category: categoryFromName(key), online, country: where.country, city: where.city }
 }

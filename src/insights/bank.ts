@@ -4,6 +4,7 @@ import type { Currency, StatementSet, Transaction } from '../domain/types'
 import { estimateFromNet } from '../payroll'
 import { dayNumber } from './dates'
 import { addTo, emptySum, mergeInto, round2, toDual, type MoneySum } from './money'
+import { isOrganisation, plainText } from '../domain/counterparty'
 import { writtenMemo } from '../domain/memos'
 import { titleCase } from './normalize'
 import type { DeductionsInsight, Money, PeopleInsight, SalaryInsight } from './types'
@@ -19,66 +20,12 @@ const RAISE_MIN_PERIODS_AFTER = 2
 /** A median gap between paydays up to this many days means two paydays a month. */
 const BIWEEKLY_MAX_GAP_DAYS = 20
 
-/** Uppercase ASCII letters, digits and single spaces: `TEF DE:Ana_Mora` → `TEF DE ANA MORA`. */
-export function plainText(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toUpperCase()
-    .replace(/[^A-Z0-9]+/g, ' ')
-    .trim()
-}
-
 function accountDigits(value: string): string {
   return value.replace(/\D/g, '').replace(/^0+/, '')
 }
 
 function loadedAccounts(set: StatementSet): Set<string> {
   return new Set(set.accounts.flatMap((a) => (a.accountNumber ? [accountDigits(a.accountNumber)] : [])))
-}
-
-/** Incoming transfer prefixes that are followed by the sender's name. */
-const SENDER_PREFIX = /^(?:TEF DE\s*:|SINPE-PIN DE\s*:|DTR SINPE\b|CD SINPE\b)\s*/i
-
-/**
- * The width at which each statement column cuts a sender's name, measured on
- * real statements: the whole concept is cut at 30 characters, which leaves
- * this much after each prefix.
- */
-const NAME_WIDTH: [RegExp, number][] = [
-  [/^TEF DE\s*:\s*/i, 23],
-  [/^SINPE-PIN DE\s*:\s*/i, 16],
-  [/^DTR SINPE\s*/i, 20],
-  [/^CD SINPE\s*/i, 20],
-]
-
-/** Words that mark a company, an association or an institution rather than a person. */
-const ORGANISATION_WORD =
-  /\b(?:PLC|LTD|LTDA|LLC|INC|CORP|CORPORACION|SRL|LIMITADA|GMBH|BV|AG|NV|ASOCIACION|ASOC|COOPERATIVA|COOPE\w*|FUNDACION|BANCO|BANK|MUTUAL|SOCIEDAD|EMPRESA|COMPANIA|CIA|GRUPO|SOLIDARISTA|MUNICIPALIDAD|UNIVERSIDAD|INSTITUTO|MINISTERIO|HOLDINGS?|SERVICES|PAYMENTS?)\b|\bS A\b|\bS R L\b|\bR L\b/
-/** The start of a company word the column cut off: `… EUROPE PL`. */
-const CUT_ORGANISATION_STUB = /^(?:PL|LT|GM)$/
-
-/** True for a counterparty or memo naming a company or an institution. */
-export function isOrganisation(text: string): boolean {
-  return ORGANISATION_WORD.test(plainText(text))
-}
-
-/**
- * The sender an incoming transfer names. When the printed name fills its
- * column and ends in a one- or two-letter token (`ANA MORA SO`), that token
- * is the start of a word the bank cut off, never a whole word, and is
- * dropped; a stub that starts a company word (`… EUROPE PL`) still marks an
- * organisation.
- */
-export function readSender(description: string): { name: string; organisation: boolean } {
-  const raw = description.replace(SENDER_PREFIX, '')
-  const name = plainText(raw).replace(/\s+\d+$/, '')
-  const width = NAME_WIDTH.find(([prefix]) => prefix.test(description))?.[1]
-  const stub = width !== undefined && raw.length >= width ? /\s([A-Z]{1,2})$/.exec(name)?.[1] : undefined
-  return {
-    name: stub ? name.slice(0, -stub.length - 1) : name,
-    organisation: isOrganisation(name) || (!!stub && CUT_ORGANISATION_STUB.test(stub)),
-  }
 }
 
 /**
@@ -124,11 +71,10 @@ export function buildPeople(bankRows: Transaction[], set: StatementSet, toCrc: T
 
   const senders = new Map<string, Tally>()
   for (const tx of bankRows) {
-    if (tx.direction !== 'in' || tx.kind !== 'transfer' || !SENDER_PREFIX.test(tx.description)) continue
-    const { name, organisation } = readSender(tx.description)
-    if (organisation) continue
-    // `TEF DE: 912345678` names an account, not a person.
-    if (!/[A-Z]{2}/.test(name) || /^\d+$/.test(name.replace(/ /g, '')) || isHolder(name)) continue
+    // The parser names the counterparty of a transfer whatever the bank prints; an account number alone names nobody.
+    if (tx.direction !== 'in' || tx.kind !== 'transfer' || !tx.counterparty || tx.counterparty.organisation) continue
+    const name = plainText(tx.counterparty.name)
+    if (!name || isHolder(name)) continue
     if (tx.counterpartyAccount && own.has(accountDigits(tx.counterpartyAccount))) continue
     tally(senders, name, tx, toCrc)
   }

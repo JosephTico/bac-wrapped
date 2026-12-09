@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { buildDigest } from './digest'
-import { holderMatcher, payPeriod, readSender, salaryMonths } from './bank'
+import { holderMatcher, payPeriod, salaryMonths } from './bank'
 import { BANK_CRC, BANK_USD, bankRow, sinpe, statementSet, tx } from './testing'
 import { buildWrapped } from './wrapped'
 
@@ -14,23 +14,33 @@ vi.mock('../payroll', () => ({
 }))
 
 const accounts = [BANK_CRC, BANK_USD]
-const incoming = (date: string, amount: number, description: string, extra: Parameters<typeof bankRow>[2] = {}) =>
-  bankRow(date, amount, { kind: 'transfer', direction: 'in', description, ...extra })
+/**
+ * An incoming transfer as the parser delivers it: the counterparty already
+ * read from whatever the bank printed, so the description says nothing here.
+ */
+const incoming = (date: string, amount: number, name: string | null, organisation = false, extra: Parameters<typeof bankRow>[2] = {}) =>
+  bankRow(date, amount, {
+    kind: 'transfer',
+    direction: 'in',
+    description: 'TRANSFERENCIA RECIBIDA',
+    ...(name ? { counterparty: { name, organisation } } : {}),
+    ...extra,
+  })
 const outgoing = (date: string, amount: number, account: string) =>
   bankRow(date, amount, { kind: 'transfer', description: `TEF A : ${account}`, counterpartyAccount: account })
 
 describe('people', () => {
   const rows = [
-    incoming('2026-02-01', 50000, 'TEF DE:CARLOS_RAMIREZ_VEGA'),
-    incoming('2026-02-15', 30000, 'TEF DE:CARLOS RAMIREZ VE'),
-    incoming('2026-03-01', 120000, 'SINPE-PIN DE: EMPRESA_EJEMPLO_SOCIEDAD'),
-    incoming('2026-03-02', 10000, 'DTR SINPE LUCIA_FONSECA'),
-    incoming('2026-03-03', 5000, 'CD SINPE COOPERATIVA DEMO R L'),
+    incoming('2026-02-01', 50000, 'CARLOS RAMIREZ VEGA'),
+    incoming('2026-02-15', 30000, 'CARLOS RAMIREZ VE'),
+    incoming('2026-03-01', 120000, 'EMPRESA EJEMPLO SOCIEDAD', true),
+    incoming('2026-03-02', 10000, 'LUCIA FONSECA'),
+    incoming('2026-03-03', 5000, 'COOPERATIVA DEMO R L', true),
     // The holder's own money from other banks, in either order and cut short.
-    incoming('2026-03-04', 400000, 'SINPE-PIN DE: ANA_MORA_SO'),
-    incoming('2026-03-05', 300000, 'TEF DE:MORA SOLIS ANA'),
+    incoming('2026-03-04', 400000, 'ANA MORA SO'),
+    incoming('2026-03-05', 300000, 'MORA SOLIS ANA'),
     // An account number, not a name.
-    incoming('2026-03-06', 90000, 'TEF DE: 912345678', { counterpartyAccount: '912345678' }),
+    incoming('2026-03-06', 90000, null, false, { counterpartyAccount: '912345678' }),
     outgoing('2026-04-01', 70000, '555018191'),
     outgoing('2026-04-15', 70000, '555018191'),
     outgoing('2026-04-20', 20000, '444007700'),
@@ -75,34 +85,13 @@ describe('people', () => {
   })
 })
 
-describe('sender names', () => {
-  it('drops the stub of a word the column cut, only when the name fills its column', () => {
-    // 23 characters after `TEF DE:`, 16 after `SINPE-PIN DE: `, 20 after `DTR SINPE ` and `CD SINPE `.
-    expect(readSender('TEF DE:MARCOS ANTONIO ROJAS SO')).toEqual({ name: 'MARCOS ANTONIO ROJAS', organisation: false })
-    expect(readSender('SINPE-PIN DE: LAURA_VEGA_RUA_M')).toEqual({ name: 'LAURA VEGA RUA', organisation: false })
-    expect(readSender('DTR SINPE PABLO_CHAVES_ROJAS_D')).toEqual({ name: 'PABLO CHAVES ROJAS', organisation: false })
-    // Shorter than the column: the short token is a whole word.
-    expect(readSender('TEF DE:ANA DE LA O')).toEqual({ name: 'ANA DE LA O', organisation: false })
-    expect(readSender('SINPE-PIN DE: LUIS_DA_SILVA')).toEqual({ name: 'LUIS DA SILVA', organisation: false })
-    // Filling the column but ending in a longer cut keeps it: it may be a whole surname.
-    expect(readSender('TEF DE:MARCOS ANTONIO ROJA SOL').name).toBe('MARCOS ANTONIO ROJA SOL')
-  })
-
-  it('marks organisations, including a company word the column cut', () => {
-    expect(readSender('TEF DE:REMESAS MUNDO EUROPE PL').organisation).toBe(true)
-    expect(readSender('TEF DE:REMESAS MUNDO EUROPE PLC').organisation).toBe(true)
-    expect(readSender('CD SINPE BANCO EJEMPLO S.A.').organisation).toBe(true)
-    expect(readSender('TEF DE:ALFA BETA SRL').organisation).toBe(true)
-    expect(readSender('SINPE-PIN DE: ASOCIACION_DEMO').organisation).toBe(true)
-    expect(readSender('TEF DE:MARIA PLATA SOLANO').organisation).toBe(false)
-  })
-
+describe('organisations', () => {
   it('leaves organisations out of the senders and out of the collection day', () => {
     const data = buildWrapped(
       statementSet(accounts, [
-        incoming('2026-02-01', 900000, 'TEF DE:REMESAS MUNDO EUROPE PL'),
-        incoming('2026-02-02', 50000, 'TEF DE:MARCOS ANTONIO ROJAS SO'),
-        incoming('2026-02-03', 30000, 'TEF DE:MARCOS ANTONIO ROJAS'),
+        incoming('2026-02-01', 900000, 'REMESAS MUNDO EUROPE', true),
+        incoming('2026-02-02', 50000, 'MARCOS ANTONIO ROJAS'),
+        incoming('2026-02-03', 30000, 'MARCOS ANTONIO ROJAS'),
         sinpe('2026-03-01', 5000, 'in', 'Pago planilla Empresa Demo S.A.'),
         sinpe('2026-03-01', 5000, 'in', 'Pago planilla Empresa Demo S.A.'),
         sinpe('2026-03-01', 3000, 'in', 'Pizza'),
@@ -112,6 +101,12 @@ describe('sender names', () => {
     expect(data.people!.senders).toEqual([{ name: 'Marcos Antonio Rojas', count: 2, total: { crc: 80000, usd: 0, totalCrc: 80000 } }])
     // Two friends' SINPE on that day are below the three a collection needs once the company is out.
     expect(data.people!.collection).toBeNull()
+  })
+
+  it('reads the parser’s counterparty, never the description', () => {
+    const named = bankRow('2026-02-02', 50000, { kind: 'transfer', direction: 'in', description: 'TEF DE:ALGUIEN QUE NO ES', counterparty: { name: 'LAURA VEGA RUA', organisation: false } })
+    const unnamed = bankRow('2026-02-03', 50000, { kind: 'transfer', direction: 'in', description: 'TEF DE:NOMBRE SOLO EN TEXTO' })
+    expect(buildWrapped(statementSet(accounts, [named, unnamed])).people!.senders.map((s) => s.name)).toEqual(['Laura Vega Rua'])
   })
 })
 

@@ -11,7 +11,7 @@
  * to decide whether they appear at all.
  */
 
-import type { CardBrand, Currency } from '../domain/types'
+import type { BankId, CardBrand, Currency } from '../domain/types'
 
 export interface Money {
   amount: number
@@ -404,8 +404,16 @@ export interface RewardsInsight {
 
 export interface CardStat {
   accountId: string
-  /** Masked label, e.g. `MASTERCARD ···8054`. */
+  /**
+   * Masked label, e.g. `MASTERCARD ···8054`, or `Débito ···1234` for a debit
+   * card on an account. Starts with the bank's name when the set holds more
+   * than one bank: `BCR · Débito ···1234`.
+   */
   label: string
+  /** Issuing bank of the card. */
+  bank: BankId
+  /** Credit or debit: a debit card's purchases are printed on its account's statement. */
+  kind: 'credit' | 'debit'
   brand?: CardBrand
   loyaltyPlan?: string
   count: number
@@ -451,6 +459,8 @@ export interface Narrative {
 export interface WrappedData {
   /** Calendar year that holds most of the transactions. */
   year: number
+  /** Banks of the loaded statements: BAC first when present, then the others by their first statement. */
+  banks: BankId[]
   /** Holder's first name in title case, when a statement printed it. */
   firstName: string | null
   /**

@@ -7,7 +7,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { mergeStatements, parseStatement } from '../parser'
+import { mergeStatements, parseStatementFile } from '../parser'
 import { groupMerchants, lookupMerchantRule } from './merchants'
 import { DEFAULT_CRC_PER_USD } from './money'
 
@@ -16,7 +16,7 @@ const files = existsSync(DIR) ? readdirSync(DIR).filter((name) => name.toLowerCa
 
 describe.skipIf(files.length === 0)('merchant rules on the real card statements', () => {
   it('classify at least 85 % of the purchases', async () => {
-    const statements = await Promise.all(files.map((name) => parseStatement(new File([readFileSync(join(DIR, name))], name))))
+    const statements = (await Promise.all(files.map((name) => parseStatementFile(new File([readFileSync(join(DIR, name))], name))))).flat()
     const merchants = [...groupMerchants(mergeStatements(statements), DEFAULT_CRC_PER_USD).values()].filter((group) => group.purchases > 0)
     const covered = merchants.filter((group) => lookupMerchantRule(group.key))
     const purchases = merchants.reduce((sum, group) => sum + group.purchases, 0)

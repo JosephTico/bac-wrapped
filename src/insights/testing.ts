@@ -1,6 +1,6 @@
 /** Synthetic statement builders for tests. Every name and number here is made up. */
 
-import type { Account, ParsedStatement, StatementSet, Transaction } from '../domain/types'
+import type { Account, BankId, ParsedStatement, StatementSet, Transaction } from '../domain/types'
 
 export const CARD_A: Account = { id: 'cc:1111', kind: 'credit-card', label: 'VISA ···1111', brand: 'VISA', loyaltyPlan: 'CASH BACK' }
 export const CARD_B: Account = { id: 'cc:2222', kind: 'credit-card', label: 'MASTERCARD ···2222', brand: 'MASTERCARD' }
@@ -68,17 +68,19 @@ export function bankRow(date: string, amount: number, fields: Partial<Transactio
   return tx({ date, amount, accountId: BANK_CRC.id, ...fields })
 }
 
-/** One statement per account, holding that account's rows. */
+/** One statement per account, holding that account's rows; `banks` gives an account's bank (BAC otherwise). */
 export function statementSet(
   accounts: Account[],
   transactions: Transaction[],
   holderName: string | null = 'ANA MORA SOLIS',
+  banks: Record<string, BankId> = {},
 ): StatementSet {
   const statements: ParsedStatement[] = accounts.map((account) => {
     const rows = transactions.filter((t) => t.accountId === account.id)
     const last = rows.map((t) => t.date).sort().at(-1) ?? '2026-12-31'
     return {
       fileName: `${account.id}.pdf`,
+      bank: banks[account.id] ?? 'bac',
       kind: account.kind,
       statementDate: last,
       ...(holderName ? { holderName } : {}),

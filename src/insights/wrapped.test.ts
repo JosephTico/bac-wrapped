@@ -98,7 +98,7 @@ describe('buildWrapped on a full data set', () => {
       ['restaurants', 1, 30000, 'La Parrilla Feliz'],
       ['streaming', 6, 24900, 'Netflix'],
       ['bars', 1, 20000, 'Bar Luna'],
-      ['other', 1, 4000, 'Cafe del Parque'],
+      ['cafes', 1, 4000, 'Cafe del Parque'],
       ['transport', 1, 3000, 'Uber'],
     ])
     expect(data.categories![0].label).toBe('Súper')
@@ -180,6 +180,8 @@ describe('buildWrapped on a full data set', () => {
       {
         accountId: CARD_A.id,
         label: CARD_A.label,
+        bank: 'bac',
+        kind: 'credit',
         brand: 'VISA',
         loyaltyPlan: 'CASH BACK',
         count: 10,
@@ -190,6 +192,8 @@ describe('buildWrapped on a full data set', () => {
       {
         accountId: CARD_B.id,
         label: CARD_B.label,
+        bank: 'bac',
+        kind: 'credit',
         brand: 'MASTERCARD',
         count: 2,
         total: { crc: 50000, usd: 0, totalCrc: 50000 },

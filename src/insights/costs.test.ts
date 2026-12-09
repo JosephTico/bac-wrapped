@@ -10,6 +10,7 @@ const interest = (date: string, amount: number, concept: InterestConcept, direct
 function cardYear(statements: { date: string; rows: Transaction[]; loyalty?: ParsedStatement['loyalty'] }[], accounts = [CARD_A]): StatementSet {
   const parsed: ParsedStatement[] = statements.map(({ date, rows, loyalty }) => ({
     fileName: `${date}.pdf`,
+    bank: 'bac',
     kind: 'credit-card',
     statementDate: date,
     accounts,

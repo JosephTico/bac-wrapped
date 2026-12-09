@@ -16,6 +16,7 @@ const SPENT = dual(6_480_000, 1_850)
 
 export const sampleWrapped: WrappedData = {
   year: 2026,
+  banks: ['bac'],
   firstName: 'Valeria',
   fx: 'fixed',
   crcPerUsd: CRC_PER_USD,
@@ -271,6 +272,8 @@ export const sampleWrapped: WrappedData = {
     {
       accountId: 'cc:0000',
       label: 'VISA ···0000',
+      bank: 'bac',
+      kind: 'credit',
       brand: 'VISA',
       loyaltyPlan: 'CASH BACK',
       count: 611,
@@ -281,6 +284,8 @@ export const sampleWrapped: WrappedData = {
     {
       accountId: 'cc:1111',
       label: 'MASTERCARD ···1111',
+      bank: 'bac',
+      kind: 'credit',
       brand: 'MASTERCARD',
       count: 253,
       total: dual(1_500_000, 730),
