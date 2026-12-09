@@ -3,7 +3,7 @@ import { AlertIcon, CloseIcon } from '../app/icons'
 import type { AiReadStage } from '../domain/types'
 import { sound } from '../sound'
 import { formatMonthName } from '../format'
-import { COMPAT_WHY, RETRY_MESSAGES, SLOW_READING_MS, aiReadNote, readingStatus } from './compat'
+import { RETRY_MESSAGES, SLOW_READING_MS, aiReadNote, readingStatus } from './compat'
 import {
   FILE_ERROR_MESSAGES,
   MISSING_MOVEMENTS_NOTE,
@@ -11,6 +11,7 @@ import {
   readingProgress,
   readStatements,
   statementKey,
+  type CompatReason,
   type FileEntry,
 } from './files'
 import {
@@ -139,7 +140,7 @@ export function Statements({ entries, onRemove, onRetry }: StatementsProps) {
               <span className="file-read" aria-live="polite">
                 <span className="file-spinner" aria-hidden="true" />
                 <span>
-                  {COMPAT_WHY[entry.compat!.reason]} <ReadingStatus key={entry.stage ? 'reading' : 'waiting'} stage={entry.stage} />
+                  <ReadingStatus key={entry.stage ? 'reading' : 'waiting'} reason={entry.compat!.reason} stage={entry.stage} />
                 </span>
               </span>
               <RemoveButton name={entry.name} label="Cancelar la lectura de" onClick={() => remove(entry.id)} />
@@ -285,8 +286,8 @@ function RemoveButton({ name, label = 'Quitar', onClick }: { name: string; label
   )
 }
 
-/** What a reading with AI adds to its reason as it goes on. Keyed by whether it has started, so the wait is counted from there. */
-function ReadingStatus({ stage }: { stage: AiReadStage | undefined }) {
+/** What a row says while its file is read. Keyed by whether the reading has started, so the wait is counted from there. */
+function ReadingStatus({ reason, stage }: { reason: CompatReason; stage: AiReadStage | undefined }) {
   const [slow, setSlow] = useState(false)
   const started = stage !== undefined
   useEffect(() => {
@@ -294,5 +295,5 @@ function ReadingStatus({ stage }: { stage: AiReadStage | undefined }) {
     const timer = setTimeout(() => setSlow(true), SLOW_READING_MS)
     return () => clearTimeout(timer)
   }, [started])
-  return readingStatus(stage, slow)
+  return readingStatus(reason, stage, slow)
 }
