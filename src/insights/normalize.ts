@@ -349,12 +349,13 @@ const TRADE_WORDS: Record<string, CategoryId> = {
   FERRETERIA: 'home',
 }
 
-/** Words that name the trade only as the first word: `CAFE LUNA`, `SODA TINA`, `REST EL PATIO`, `CLINICA SANTA ANA`. */
+/** Words that name the trade only as the first word: `CAFE LUNA`, `SODA TINA`, `REST EL PATIO`, `CLINICA SANTA ANA`, any town's `MUNICIPALIDAD DE …`. */
 const LEADING_TRADE_WORDS: Record<string, CategoryId> = {
   CAFE: 'cafes',
   SODA: 'restaurants',
   REST: 'restaurants',
   CLINICA: 'health',
+  MUNICIPALIDAD: 'utilities',
 }
 
 /**

@@ -21,6 +21,11 @@
  * list ships with the app, and a restaurant abroad in it says where whoever
  * wrote the list has been. Purchases abroad are classified by name and, when
  * personalisation is on, by the AI, as any unknown merchant is.
+ *
+ * A chain is matched by its name, never by one of its branches: no pattern
+ * ends in a branch's place (a mall, a neighbourhood, a town cut short) and a
+ * chain's `city` is null. A town's own offices (its municipality) get no
+ * rule: the trade word classifies them, whichever town it is.
  */
 
 import type { MerchantInfo } from './types'
@@ -148,6 +153,7 @@ export const MERCHANT_RULES: MerchantRule[] = [
   { pattern: 'farmacia nuestra senor', match: 'exact', key: 'FARMACIA NUESTRA SENOR', name: 'Farmacia Nuestra Señora', category: 'health', online: false, country: 'CR', city: 'San Ramón' },
   { pattern: 'farmacia puntarenas pa', match: 'exact', key: 'FARMACIA PUNTARENAS PA', name: 'Farmacia Puntarenas', category: 'health', online: false, country: 'CR', city: 'Alajuela' },
   { pattern: 'farmacia sagot', match: 'exact', key: 'FARMACIA SAGOT', name: 'Farmacia Sagot', category: 'health', online: false, country: 'CR', city: 'Alajuela' },
+  { pattern: 'farmacia sucre', match: 'prefix', key: 'FARMACIA SUCRE', name: 'Farmacia Sucre', category: 'health', online: false, country: 'CR', city: null },
   { pattern: 'farmacias hidalgo', match: 'exact', key: 'FARMACIAS HIDALGO', name: 'Farmacias Hidalgo', category: 'health', online: false, country: 'CR', city: 'Palmares' },
   { pattern: 'farmavalue', match: 'prefix', key: 'FARMAVALUE', name: 'Farmavalue', category: 'health', online: false, country: 'CR', city: null },
   { pattern: 'ferreteria epa', match: 'prefix', key: 'EPA', name: 'EPA', category: 'home', online: false, country: null, city: null },
@@ -218,6 +224,7 @@ export const MERCHANT_RULES: MerchantRule[] = [
   { pattern: 'masxmenos', match: 'prefix', key: 'MAS X MENOS', name: 'Más x Menos', category: 'groceries', online: false, country: 'CR', city: null },
   { pattern: 'max.com', match: 'prefix', key: 'MAX', name: 'Max', category: 'streaming', online: true, country: null, city: null },
   { pattern: 'maxi pali', match: 'prefix', key: 'MAXI PALI', name: 'Maxi Palí', category: 'groceries', online: false, country: 'CR', city: null },
+  { pattern: 'mayca autoservicio', match: 'prefix', key: 'MAYCA AUTOSERVICIO', name: 'Mayca Autoservicio', category: 'groceries', online: false, country: 'CR', city: null },
   { pattern: 'mc donald', match: 'prefix', key: 'MCDONALDS', name: 'McDonald\'s', category: 'restaurants', online: false, country: null, city: null },
   { pattern: 'mcdonald', match: 'prefix', key: 'MCDONALDS', name: 'McDonald\'s', category: 'restaurants', online: false, country: null, city: null },
   { pattern: 'mcdonald\'s', match: 'prefix', key: 'MCDONALDS', name: 'McDonald\'s', category: 'restaurants', online: false, country: null, city: null },
@@ -241,6 +248,7 @@ export const MERCHANT_RULES: MerchantRule[] = [
   { pattern: 'mxm', match: 'prefix', key: 'MAS X MENOS', name: 'Más x Menos', category: 'groceries', online: false, country: 'CR', city: null },
   { pattern: 'mymind.com', match: 'exact', key: 'MYMIND.COM', name: 'mymind', category: 'software', online: true, country: null, city: null },
   { pattern: 'nabu casa', match: 'prefix', key: 'NABU CASA', name: 'Nabu Casa', category: 'software', online: true, country: null, city: null },
+  { pattern: 'nacion sushi', match: 'prefix', key: 'NACION SUSHI', name: 'Nación Sushi', category: 'restaurants', online: false, country: 'CR', city: null },
   { pattern: 'napo pizzeria', match: 'exact', key: 'NAPO PIZZERIA', name: 'Napo Pizzería', category: 'restaurants', online: false, country: 'CR', city: 'San José' },
   { pattern: 'netflix', match: 'prefix', key: 'NETFLIX', name: 'Netflix', category: 'streaming', online: true, country: null, city: null },
   { pattern: 'nextdns', match: 'prefix', key: 'NEXTDNS', name: 'NextDNS', category: 'software', online: true, country: null, city: null },
@@ -288,7 +296,6 @@ export const MERCHANT_RULES: MerchantRule[] = [
   { pattern: 'quesiticos', match: 'prefix', key: 'QUESITICOS', name: 'Quesiticos', category: 'groceries', online: false, country: 'CR', city: null },
   { pattern: 'ramen house', match: 'exact', key: 'RAMEN HOUSE', name: 'Ramen House', category: 'restaurants', online: false, country: 'CR', city: 'Curridabat' },
   { pattern: 'rappi', match: 'prefix', key: 'RAPPI', name: 'Rappi', category: 'delivery', online: false, country: null, city: null },
-  { pattern: 'renfe', match: 'prefix', key: 'RENFE', name: 'Renfe', category: 'transport', online: true, country: null, city: null },
   { pattern: 'repuestos la bomba', match: 'exact', key: 'REPUESTOS LA BOMBA', name: 'Repuestos La Bomba', category: 'shopping', online: false, country: 'CR', city: 'Palmares' },
   { pattern: 'resident advisor', match: 'prefix', key: 'RESIDENT ADVISOR', name: 'Resident Advisor', category: 'entertainment', online: true, country: null, city: null },
   { pattern: 'rest savanna buffet', match: 'exact', key: 'REST SAVANNA BUFFET', name: 'Rest Savanna Buffet', category: 'restaurants', online: false, country: 'CR', city: 'Montes de Oro' },
