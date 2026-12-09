@@ -140,7 +140,8 @@ function QuizStory({ data, onVerdict }: StoryProps & { onVerdict(): void }) {
                 onFocus={() => setCursor(index)}
                 onKeyDown={onKeyDown}
               >
-                {index === 0 && <TouchLabel story="quiz" gesture="choose" corner="top-end" />}
+                {/* One touch label for the three: it hangs under the last option. */}
+                {index === quiz.options.length - 1 && <TouchLabel story="quiz" gesture="choose" />}
               </button>
             </div>
           ))}

@@ -3,10 +3,10 @@
  * poster so both place every bar, era and sticker the same way.
  */
 
-/** The heading sits at y 13; the list runs y 20–84. */
+/** The heading sits at y 13; the list runs y 20–82, which leaves a line for the touch label above the share bar's y 86. */
 export const HEADING_TOP = 13
 export const LIST_TOP = 20
-export const LIST_HEIGHT = 64
+export const LIST_HEIGHT = 62
 /** A row never grows past this at rest, so a short year does not become three huge bars. */
 export const MAX_REST = 8
 /** An open row. */
@@ -18,8 +18,45 @@ export const BAR_FLOOR = 8
 /** Padding inside a bar, and the gap between a bar, its era and its sticker. */
 export const BAR_PAD = 2
 export const GAP = 2
-/** A row that holds a two-line era over its sticker: 12.6cqi of text, 1.2cqb of padding and gap. */
+export const BAR_RADIUS = 1.4
+/** Above and below a bar inside its row, in cqb. */
+export const ROW_PAD = 0.35
+/** The era and the sticker are set at note size: `--story-text-note` in cqi, on `--leading-snug`. */
+export const NOTE = 3.4
+export const LEADING = 1.12
+/**
+ * A row's sticker is a pill 1em tall, not the kit's 1.6em: an era over a kit
+ * sticker is taller than a bar of a twelve-month list.
+ */
+export const PIN_HEIGHT = 1
+/** Between an era and the sticker under it, in cqb. */
+export const STACK_GAP = 0.3
+/** A row that holds a two-line era over its sticker: taller than that block (`blockHeight(2, true, …)`) and the row's padding. */
 export const TALL = { cqi: 12.6, cqb: 1.2 }
+
+/**
+ * What the stylesheet takes from here, set on the list, so the story and the
+ * poster place a row from the same numbers.
+ */
+export const ROW_VARS = {
+  '--months-pad': `${ROW_PAD}cqb`,
+  '--months-gap': `${GAP}cqi`,
+  '--months-bar-pad': `${BAR_PAD}cqi`,
+  '--months-floor': `${BAR_FLOOR}cqi`,
+  '--months-radius': `${BAR_RADIUS}cqi`,
+  '--months-stack': `${STACK_GAP}cqb`,
+  '--months-pin': PIN_HEIGHT,
+  '--months-tall': `calc(${TALL.cqi}cqi + ${TALL.cqb}cqb)`,
+} as const
+
+/**
+ * Height of what a row sets inside or beside its bar: the era's lines, and
+ * the sticker when it sits under them. `note` is the type size and `cqb` the
+ * frame unit, both in px.
+ */
+export function blockHeight(lines: number, stack: boolean, note: number, cqb: number): number {
+  return lines * LEADING * note + (stack ? STACK_GAP * cqb + PIN_HEIGHT * note : 0)
+}
 
 /**
  * Row block sizes at rest, in px, for a frame whose units measure `cqi` and

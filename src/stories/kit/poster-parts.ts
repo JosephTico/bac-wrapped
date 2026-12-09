@@ -1,4 +1,4 @@
-import type { Box, Poster, PosterSize } from '../../share/poster'
+import type { Box, Poster, PosterFont, PosterSize } from '../../share/poster'
 
 /**
  * The poster's `NameBlock`: draws `text` as a fitted block at the first of
@@ -69,4 +69,37 @@ export function posterAmount(poster: Poster, text: string, options: { end: numbe
   ctx.fillText(text, options.end, options.middle)
   ctx.restore()
   return width
+}
+
+/**
+ * Runs `draw` with the tracking of the kit's labels (`--tracking-label`, on
+ * `.kit-tag` and on mono captions), which `poster.text` does not set, and
+ * returns what it returns.
+ */
+export function posterTracked<T>(poster: Poster, size: number, draw: () => T): T {
+  const { ctx } = poster
+  ctx.save()
+  if ('letterSpacing' in ctx) ctx.letterSpacing = `${size * 0.04}px`
+  const drawn = draw()
+  ctx.restore()
+  return drawn
+}
+
+/**
+ * Px to add to the `y` given to `poster.text` so a line sits where CSS sets
+ * it in a line box of `lineHeight`. Canvas hangs the text from the top of its
+ * em box; CSS centres the font's ascent and descent in the line box.
+ */
+export function posterLineShift(poster: Poster, font: PosterFont, weight: number, size: number, lineHeight = 1.12): number {
+  const { ctx } = poster
+  ctx.save()
+  ctx.font = `${weight} ${size}px ${poster.family(font)}`
+  ctx.textBaseline = 'alphabetic'
+  const metrics = ctx.measureText('H')
+  const css = (size * lineHeight - (metrics.fontBoundingBoxAscent + metrics.fontBoundingBoxDescent)) / 2 + metrics.fontBoundingBoxAscent
+  // An H stands on the baseline: under a `top` baseline its descent is the distance down to it.
+  ctx.textBaseline = 'top'
+  const canvas = ctx.measureText('H').actualBoundingBoxDescent
+  ctx.restore()
+  return css - canvas
 }

@@ -1,5 +1,6 @@
 import type { WrappedData } from '../../insights/types'
 import type { Poster } from '../../share/poster'
+import { posterLineShift } from '../kit/poster-parts'
 import { cards, line, LINE_GAP, placePlan, STACK_TOP, STRIP, tilt, TONES } from './copy'
 
 /**
@@ -71,7 +72,8 @@ export function poster(p: Poster, data: WrappedData): void {
     if (card.merchant) p.text(card.merchant, { ...inner, y: foot - note * 1.2, size: 'note', weight: 500, lineHeight: 1.2, color: ink, maxLines: 1 })
     const figure = p.cqi(10)
     p.fitted([card.figure], { x: inner.x, y: baseline - figure * 0.7, width: width / 2, size: figure, color: ink })
-    p.tag(card.count, { ...inner, y: baseline - note * 0.95, align: 'end', color: ink })
+    // The count stands on the figure's baseline: its line box starts that far above it.
+    p.tag(card.count, { ...inner, y: baseline - note * 0.95 - posterLineShift(p, 'mono', 500, note, 1.2), align: 'end', color: ink })
     ctx.restore()
   }
 

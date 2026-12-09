@@ -24,8 +24,12 @@
 }
 
 .regular-more {
+  display: flex;
   justify-self: end;
-  padding-inline: 0.35em;
+}
+
+.regular-more .kit-sticker {
+  padding-inline: var(--regular-more-pad);
 }
 
 /* ── Figure and word on one baseline ─────────────────────────────── */

@@ -28,7 +28,7 @@
   grid-template-columns: 10cqi minmax(0, 1fr);
   column-gap: 2cqi;
   block-size: var(--months-rest);
-  padding-block: 0.35cqb;
+  padding-block: var(--months-pad);
 }
 
 .months-row[data-tall] {
@@ -50,7 +50,7 @@
   z-index: 1;
   padding: 0;
   border: 0;
-  border-radius: 1.4cqi;
+  border-radius: var(--months-radius);
   background: none;
   cursor: pointer;
 }
@@ -64,7 +64,7 @@
 .months-mon {
   display: grid;
   align-content: center;
-  max-block-size: calc(var(--months-rest) - 0.7cqb);
+  max-block-size: calc(var(--months-rest) - 2 * var(--months-pad));
   font-family: var(--font-mono);
   font-size: var(--story-text-note);
   font-weight: var(--weight-strong);
@@ -80,7 +80,7 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 2cqi;
+  gap: var(--months-gap);
   min-inline-size: 0;
   transform-origin: left center;
 }
@@ -89,10 +89,10 @@
   flex: none;
   display: grid;
   align-content: center;
-  inline-size: max(8cqi, calc(var(--share) * 100%));
+  inline-size: max(var(--months-floor), calc(var(--share) * 100%));
   block-size: 100%;
-  padding-inline: 2cqi;
-  border-radius: 1.4cqi;
+  padding-inline: var(--months-bar-pad);
+  border-radius: var(--months-radius);
   background: var(--color-surface);
   color: var(--color-on-surface);
   overflow: clip;
@@ -115,7 +115,7 @@
 .months-aside {
   display: flex;
   align-items: center;
-  gap: 2cqi;
+  gap: var(--months-gap);
   min-inline-size: 0;
 }
 
@@ -157,15 +157,29 @@
   margin-inline-start: 0;
 }
 
+/*
+ * In a row the sticker is a pill `--months-pin` em tall, not the kit's 1.6:
+ * an era over a kit sticker is taller than a bar. The poster draws the same
+ * pill. Without `text-box` the line box makes the height, set 0.06em low as
+ * the kit sets its own.
+ */
 .months-pin .kit-sticker {
-  padding-block: 0.2em 0.14em;
+  padding-block: 0.12em 0;
+  line-height: calc(var(--months-pin) - 0.12);
+}
+
+@supports (text-box: trim-both cap alphabetic) {
+  .months-pin .kit-sticker {
+    padding-block: calc((var(--months-pin) * 1em - 1cap) / 2);
+    line-height: 1.1;
+  }
 }
 
 /* No room side by side: the sticker goes under the era. */
 .months-list:not([data-open]) .months-row[data-stack] :is(.months-head, .months-aside) {
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.3cqb;
+  gap: var(--months-stack);
 }
 
 .months-list:not([data-open]) .months-row[data-stack] .months-pin {

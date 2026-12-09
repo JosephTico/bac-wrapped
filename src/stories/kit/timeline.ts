@@ -258,7 +258,7 @@ export function useStoryTimeline(options: StoryTimelineOptions, build: (timeline
           tl.fromTo(state, { armed: 0 }, { armed: 1, duration: 0.001, ease: 'none', onUpdate: apply }, time)
         },
         touch(time) {
-          // Opacity alone: the label's place and its breathing are CSS `translate` and `scale`.
+          // The label's own opacity; its breathing is on the words inside it, so the two never fight.
           const found = select('[data-touch]')
           if (found.length > 0) tl.fromTo(found, { autoAlpha: 0 }, { autoAlpha: 1, duration: duration.fast * 2, ease: 'none' }, time)
         },

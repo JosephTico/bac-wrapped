@@ -2,7 +2,7 @@ import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type RefO
 import { At, FittedBlock, Line, Sticker, Story, Tag, Teaser, TouchLabel, useStoryTimeline } from '../kit'
 import type { StoryProps } from '../types'
 import { HEADING, rows, teaser, type MonthRow } from './copy'
-import { BAR_FLOOR, BAR_PAD, GAP, HEADING_TOP, LIST_END, LIST_HEIGHT, LIST_TOP, MAX_REST, OPEN, TALL, TRACK, barLength, eraFits, place, type Placement } from './layout'
+import { BAR_FLOOR, BAR_PAD, GAP, HEADING_TOP, LIST_END, LIST_HEIGHT, LIST_TOP, MAX_REST, OPEN, ROW_VARS, TRACK, barLength, eraFits, place, type Placement } from './layout'
 import './months.css'
 
 /** The rows follow the heading; the peak takes its colour and the impact once they are in. */
@@ -13,6 +13,8 @@ export function Months({ data }: StoryProps) {
   const list = rows(data)
   const [open, setOpen] = useState<string | null>(null)
   const [root, placements] = usePlacements(list)
+  // One touch label for the list: it hangs under the last month that opens, on the ground the list leaves above y 86.
+  const hintRow = list.findLastIndex((row) => row.hasPurchases)
   const story = useStoryTimeline({ settle: 5.3, waiting: open !== null }, (tl, at) => {
     const { duration, ease, stagger } = at.motion
     at.land('.months-heading [data-fit-line]', at.reveal)
@@ -52,12 +54,12 @@ export function Months({ data }: StoryProps) {
           data-open={open !== null || undefined}
           style={
             {
+              ...ROW_VARS,
               '--months-count': list.length,
               '--months-talls': placements.filter((placement) => placement.tall).length,
               '--months-height': `${LIST_HEIGHT}cqb`,
               '--months-max': `${MAX_REST}cqb`,
               '--months-open': `${OPEN}cqb`,
-              '--months-tall': `calc(${TALL.cqi}cqi + ${TALL.cqb}cqb)`,
             } as CSSProperties
           }
         >
@@ -69,8 +71,7 @@ export function Months({ data }: StoryProps) {
               placement={placements[index] ?? { era: 'out', lines: [row.era], pin: row.sticker ? 'out' : null, stack: false, tall: false, cut: false }}
               open={open === row.month}
               onToggle={() => setOpen((old) => (old === row.month ? null : row.month))}
-              // One label for the list, on the first month that opens.
-              hint={index === list.findIndex((item) => item.hasPurchases)}
+              hint={index === hintRow}
             />
           ))}
         </ol>
@@ -107,7 +108,7 @@ function Row({ row, placement, open, hint, onToggle }: { row: MonthRow; placemen
     >
       {row.hasPurchases && (
         <button type="button" className="months-toggle" aria-expanded={open} aria-controls={detail} aria-label={`${row.name}: ${row.era}`} onClick={onToggle}>
-          {hint && <TouchLabel story="months" gesture="open" corner="top-end" />}
+          {hint && <TouchLabel story="months" gesture="open" />}
         </button>
       )}
       <span className="months-mon" aria-hidden="true">

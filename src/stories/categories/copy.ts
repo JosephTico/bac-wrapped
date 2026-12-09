@@ -9,11 +9,13 @@ export const TEASER = 'Así se repartió tu plata.'
 /**
  * The column, in % of the frame: boards stack from `top` and take at most
  * `height` between them, which leaves room for the closing line above y 84.
- * A board is `base` tall plus its share of what is spare, up to `cap`, so
- * none is mostly empty; an open one is `open` tall. From `big` a board
- * letters its label at headline size.
+ * `top` leaves a line of bare ground under the heading (which ends at y
+ * 18.5) for the touch label, clear of both at any frame shape. A board is
+ * `base` tall plus its share of what is spare, up to `cap`, so none is
+ * mostly empty; an open one is `open` tall. From `big` a board letters its
+ * label at headline size.
  */
-export const COLUMN = { top: 21, height: 59, to: 84, base: 5.6, cap: 11, open: 24, big: 8.5 } as const
+export const COLUMN = { top: 22.5, height: 57.5, to: 84, base: 5.6, cap: 11, open: 24, big: 8.5 } as const
 
 /** Board colours from the top down, each with the tone of its percentage sticker. */
 const TONES: readonly [board: Tone, sticker: Tone][] = [

@@ -1,3 +1,4 @@
+import { posterLineShift, posterTracked } from '../stories/kit/poster-parts'
 import type { WrappedData } from '../insights/types'
 import { SITE_HOST } from '../site'
 import { fitBlock, type MeasuredLine } from '../stories/kit/fit'
@@ -15,6 +16,7 @@ import {
 import type { StoryDefinition } from '../stories/types'
 import { maskAmount, maskName } from './mask'
 import { defaultPosterOptions, type PosterOptions } from './options'
+import { tabularRuns } from './tabular'
 import { fitText, type FitOptions } from './text'
 
 export const POSTER_WIDTH = 1080
@@ -32,6 +34,8 @@ const FONT_TOKENS: Record<PosterFont, [token: string, fallback: string]> = {
 
 /** The story type scale in cqi, as in `--story-text-*`. */
 const SIZES = { note: 3.4, body: 4.4, lead: 5.6, title: 8, headline: 12, figure: 20, mega: 30 } as const
+/** `.kit-tag`'s line height. */
+const TAG_LEADING = 1.2
 export type PosterSize = keyof typeof SIZES | number
 
 /** Board tones and their paired inks, as in the kit's `[data-tone]`. */
@@ -139,6 +143,8 @@ export class Poster {
   readonly #widthAxis: boolean
   /** The keep-out zone of every livery drawn so far. */
   readonly #blockers: Blocker[] = []
+  /** The advance of a tabular figure of the sticker face, in em; read once. */
+  #figure: number | undefined
 
   constructor(ctx: CanvasRenderingContext2D, probe: HTMLElement, options: PosterOptions, year: number) {
     this.ctx = ctx
@@ -325,9 +331,16 @@ export class Poster {
     return free < width * MIN_CLEAR_SHARE ? { x, width } : { x: clear.left, width: free }
   }
 
-  /** The tag under a figure: one Overpass Mono line at note size. */
-  tag(text: string, options: Omit<TextOptions, 'font' | 'size' | 'weight'>): DrawnText {
-    return this.text(text, { ...options, font: 'mono', weight: 500, size: 'note', maxLines: 1, minSize: this.size('note') * 0.7 })
+  /**
+   * The tag under a figure, as `.kit-tag` sets it: one Overpass Mono line at
+   * note size, on a 1.2 line box, with the label tracking. `y` is the top of
+   * that line box.
+   */
+  tag(text: string, options: Omit<TextOptions, 'font' | 'size' | 'weight' | 'lineHeight'>): DrawnText {
+    const size = this.size('note')
+    const y = options.y + posterLineShift(this, 'mono', 500, size, TAG_LEADING)
+    const drawn = posterTracked(this, size, () => this.text(text, { ...options, y, font: 'mono', weight: 500, size: 'note', lineHeight: TAG_LEADING, maxLines: 1, minSize: size * 0.7 }))
+    return { ...drawn, bottom: options.y + size * TAG_LEADING }
   }
 
   /** A board: flat tone, the kit's corner radius. Returns the ink that pairs with it. */
@@ -342,17 +355,21 @@ export class Poster {
   }
 
   /**
-   * A fare sticker: a pill with one amount, rank or unit in Anybody 800.
-   * `x` is its start edge, or its centre with `align: 'center'`. Returns its box.
+   * A fare sticker: a pill with one amount, rank or unit in Anybody 800, its
+   * digits on tabular figures as `.kit-sticker` sets them. `x` is its start
+   * edge, or its centre with `align: 'center'`. `height` and `pad` are the
+   * pill's height and side padding in em, for a story that tightens the
+   * kit's 1.6 and 0.7 to fit a row or a cell. Returns its box.
    */
-  sticker(text: string, options: { x: number; y: number; size?: PosterSize; tone?: PosterTone; align?: 'start' | 'center' }): Box {
+  sticker(text: string, options: { x: number; y: number; size?: PosterSize; tone?: PosterTone; align?: 'start' | 'center'; height?: number; pad?: number }): Box {
     const { ctx } = this
-    const { tone = 'ink-on-board', align = 'start' } = options
+    const { tone = 'ink-on-board', align = 'start', pad = 0.7 } = options
     const size = this.size(options.size ?? 'body')
     const [ground, ink] = TONES[tone]
     this.#font(800, size, this.family('display'), 75, false)
-    const width = ctx.measureText(text).width + size * 1.4
-    const height = size * 1.6
+    const line = tabularRuns(text, (run) => ctx.measureText(run).width, this.#figureAdvance() * size)
+    const width = line.width + size * 2 * pad
+    const height = size * (options.height ?? 1.6)
     const x = align === 'center' ? options.x - width / 2 : options.x
     ctx.fillStyle = this.color(ground)
     ctx.beginPath()
@@ -362,9 +379,24 @@ export class Poster {
     ctx.textAlign = 'center'
     // On the capitals, not on the em box: Anybody's capitals sit above its middle.
     ctx.textBaseline = 'alphabetic'
-    ctx.fillText(text, x + width / 2, options.y + (height + ctx.measureText('H').actualBoundingBoxAscent) / 2)
+    const baseline = options.y + (height + ctx.measureText('H').actualBoundingBoxAscent) / 2
+    for (const run of line.runs) ctx.fillText(run.text, x + size * pad + run.x + run.width / 2, baseline)
     this.#resetFont()
     return { x, y: options.y, width, height }
+  }
+
+  /** A canvas has no `font-variant-numeric`: the tabular advance is read from the page, in the sticker's face and width. */
+  #figureAdvance(): number {
+    if (this.#figure === undefined) {
+      const ruler = document.createElement('span')
+      ruler.textContent = '0000000000'
+      ruler.style.cssText = `position:absolute;visibility:hidden;white-space:nowrap;font:800 100px ${this.family('display')};font-variant-numeric:tabular-nums`
+      ruler.style.fontStretch = this.#widthAxis ? '75%' : '100%'
+      document.body.append(ruler)
+      this.#figure = ruler.getBoundingClientRect().width / 1000
+      ruler.remove()
+    }
+    return this.#figure
   }
 
   /** A count as counter cells: one cell per digit, hairlines between, digits fitted to the cells. */

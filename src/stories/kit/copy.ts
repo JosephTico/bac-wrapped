@@ -5,14 +5,16 @@ export function dateRange(from: string, to: string): string {
   return `${formatLongDate(from)} – ${formatLongDate(to)}`
 }
 
-/** What a touch label says, one wording per gesture, the same in every story. */
+/** What a touch label says: every one starts with the verb, and each gesture has one wording in every story. */
 export const TOUCH = {
-  /** The element turns over. */
-  turn: 'Dale vuelta',
+  /** One element that turns over. */
+  turn: 'Tocá para darle vuelta',
+  /** A group where any one turns over. */
+  turnOne: 'Tocá uno para darle vuelta',
   /** The element opens, or comes to the front. */
   open: 'Tocá para ver',
   /** One of several is the answer. */
-  choose: 'Elegí una',
+  choose: 'Tocá tu respuesta',
   /** The whole screen: the only label that does not point at an element. */
   start: 'Tocá para empezar',
 } as const

@@ -1,8 +1,8 @@
 import { formatColones } from '../../format'
 import type { WrappedData } from '../../insights/types'
 import type { Poster } from '../../share/poster'
-import { CARD, categoryLabel, lines, name, RANK, tag, topMerchant } from './copy'
-import { posterHoles, posterName } from '../kit'
+import { CARD, categoryLabel, lines, name, RANK, tag, TAGS, topMerchant } from './copy'
+import { posterHoles, posterLineShift, posterName, posterTracked } from '../kit'
 
 export function poster(poster: Poster, data: WrappedData): void {
   const merchant = topMerchant(data)
@@ -17,10 +17,16 @@ export function poster(poster: Poster, data: WrappedData): void {
 
     // The foot is laid out upward from the card's lower edge: tag, figure, sticker.
     const [count, dates] = tag(merchant)
-    const tagLine = poster.size('note') * 1.2
-    const tagY = card.y + card.height - poster.cqi(4) - 2 * tagLine
-    poster.tag(count, { x: inner.x, y: tagY, maxWidth: inner.width, color: ink })
-    poster.tag(dates, { x: inner.x, y: tagY + tagLine, maxWidth: inner.width, color: ink })
+    const tagSize = poster.cqi(TAGS.size)
+    const tagLine = tagSize * TAGS.leading
+    const tagY = card.y + card.height - poster.cqi(4) - 2 * tagLine - poster.cqi(TAGS.gap)
+    const tagShift = posterLineShift(poster, 'mono', 500, tagSize, TAGS.leading)
+    posterTracked(poster, tagSize, () => {
+      ;[count, dates].forEach((text, index) => {
+        const y = tagY + index * (tagLine + poster.cqi(TAGS.gap)) + tagShift
+        poster.text(text, { x: inner.x, y, maxWidth: inner.width, font: 'mono', weight: 500, size: tagSize, lineHeight: TAGS.leading, maxLines: 1, minSize: tagSize * 0.7, color: ink })
+      })
+    })
     const amount = poster.money(formatColones(merchant.total.totalCrc))
     const figureHeight = poster.fitted([amount], { x: -99999, y: 0, width: inner.width }).bottom
     const figureY = tagY - gap - figureHeight

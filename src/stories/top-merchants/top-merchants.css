@@ -75,6 +75,15 @@
   text-overflow: ellipsis;
 }
 
+/*
+ * Under a stack of five rows the `speed` livery's middle band starts at x 54
+ * and the label is long enough to reach it: it sits under that band, clear
+ * of it by more than the kit's 1.5cqi, on the ground that is free there.
+ */
+.tms-row .kit-touch {
+  margin-block-start: calc(2.5cqb + 1.1cqi);
+}
+
 @media (prefers-reduced-motion: no-preference) {
   /* Turning back, the row keeps its place above the others until it lies flat. */
   .tms-row {

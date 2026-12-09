@@ -23,6 +23,8 @@ export function flipLabel(merchant: MerchantStat): string {
 
 /** The card and the line under it, in % of the frame: everything ends at x 86, clear of the `rail` livery. */
 export const CARD = { x: 6, to: 86, y: 22, h: 38, lines: [64] } as const
+/** The two tags at the card's foot: a step under note size so the longest date range fits, in cqi; their gap; their line height. */
+export const TAGS = { size: 3.1, gap: 0.6, leading: 1.2 } as const
 
 export function teaser(data: WrappedData): string {
   const { merchants } = data.totals

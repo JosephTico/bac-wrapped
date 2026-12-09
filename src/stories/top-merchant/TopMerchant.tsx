@@ -1,7 +1,8 @@
+import type { CSSProperties } from 'react'
 import { formatColones } from '../../format'
 import { At, FittedBlock, Flip, Line, Placard, Sticker, Story, Tag, Teaser, TouchLabel, useStoryTimeline } from '../kit'
 import type { StoryProps } from '../types'
-import { CARD, categoryLabel, clues, details, detailsText, flipLabel, lines, name, RANK, tag, teaser, topMerchant } from './copy'
+import { CARD, categoryLabel, clues, details, detailsText, flipLabel, lines, name, RANK, tag, TAGS, teaser, topMerchant } from './copy'
 import { NameBlock } from '../kit'
 import { useVisitState } from '../kit'
 import './top-merchant.css'
@@ -109,7 +110,7 @@ export function TopMerchant({ data }: StoryProps) {
                     <div className="tm-figure">
                       <FittedBlock lines={[formatColones(total)]} />
                     </div>
-                    <div className="tm-tags">
+                    <div className="tm-tags" style={{ '--tm-tag': `${TAGS.size}cqi`, '--tm-tag-gap': `${TAGS.gap}cqi`, '--tm-tag-leading': TAGS.leading } as CSSProperties}>
                       <Tag>{count}</Tag>
                       <Tag>{dates}</Tag>
                     </div>
@@ -140,7 +141,8 @@ export function TopMerchant({ data }: StoryProps) {
                   </Placard>
                 }
               >
-                <TouchLabel story="top-merchant" gesture="turn" />
+                {/* Over the card, at its end: the ground under the card belongs to the line about it. */}
+                <TouchLabel story="top-merchant" gesture="turn" place="above-end" />
               </Flip>
             </div>
           </div>

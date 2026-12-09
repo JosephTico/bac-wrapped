@@ -5,16 +5,38 @@
   inset-inline-start: calc(var(--slot) * 2cqi);
   inline-size: 100%;
   aspect-ratio: 1.586;
-  z-index: calc(10 - var(--slot));
+  /* Even depths: the card in flight takes the odd one between two of them. */
+  z-index: calc(20 - var(--slot) * 2);
+  /* Only the card that is drawn takes a tap: in flight this box is already at its new place, with nothing in it yet. */
+  pointer-events: none;
+}
+
+/* A tap moves the card from here with a transform, in one sequence with its depth. */
+.cards-move {
+  block-size: 100%;
+  isolation: isolate;
 }
 
 .cards-body {
   position: relative;
   block-size: 100%;
   rotate: var(--tilt);
+  scale: 1;
   border-radius: var(--story-radius-board);
   background: var(--placard-bg);
   color: var(--placard-fg);
+}
+
+/* The contact shadow of a card carried over the stack; `--lift` runs from 0 to 1 and back. */
+.cards-body::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  box-shadow: var(--shadow-contact);
+  opacity: var(--lift, 0);
+  pointer-events: none;
 }
 
 /* The whole card is the control; what it shows sits under it. */
@@ -27,11 +49,10 @@
   border-radius: inherit;
   background: none;
   cursor: pointer;
-  /* The line under the stack starts close: the touch label stays mostly on the card. */
-  --touch-hang: 20%;
+  pointer-events: auto;
 }
 
-.cards-hit[aria-disabled] {
+.cards-hit[aria-pressed='true'] {
   cursor: default;
 }
 
@@ -144,22 +165,17 @@
   inset-inline: 0 -10cqi;
 }
 
-.cards-body:has(.cards-hit:not([aria-disabled]):active) {
+/* The touch label is a line of its own under that sentence, a clear step below it, so it reads with the stack and not as a caption. */
+.cards-line .kit-touch {
+  margin-block-start: 2.5cqi;
+}
+
+.cards-body:has(.cards-hit[aria-pressed='false']:active) {
   scale: 0.98;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* The tapped card comes forward; the old front slides down and tucks behind it. */
-  .cards-card {
-    transition:
-      inset-block-start var(--duration-medium) var(--ease-smooth-out),
-      inset-inline-start var(--duration-medium) var(--ease-smooth-out),
-      z-index var(--duration-medium) linear;
-  }
-
   .cards-body {
-    transition:
-      rotate var(--duration-medium) var(--ease-smooth-out),
-      scale var(--duration-quick) var(--ease-out);
+    transition: scale var(--duration-quick) var(--ease-out);
   }
 }

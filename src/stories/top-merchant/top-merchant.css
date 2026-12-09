@@ -73,16 +73,17 @@
   margin-block-start: auto;
 }
 
-/* What the figure counts, then its dates: a tag each, a step under note size so the longest date range fits the card. */
+/* What the figure counts, then its dates: a tag each, at the size `copy.ts` gives the story and the poster. */
 .tm-tags {
   display: grid;
-  gap: 0.6cqi;
+  gap: var(--tm-tag-gap);
   min-inline-size: 0;
-  font-size: max(0.6875rem, 3.1cqi);
+  font-size: max(0.6875rem, var(--tm-tag));
 }
 
 .tm-tags .kit-tag {
   font-size: inherit;
+  line-height: var(--tm-tag-leading);
 }
 
 /* ── Back: the rank and its clues first, the second face once the card has turned ── */

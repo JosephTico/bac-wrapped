@@ -25,7 +25,10 @@ export function Cover({ data }: StoryProps) {
         <Tag className="cover-tag">{tag(data)}</Tag>
       </At>
       <At y={89} className="cover-hint">
-        <TouchLabel story="cover" gesture="start" corner="flow" />
+        {/* A line of the story, so it moves clear of the livery as any other text does. */}
+        <Line size="note">
+          <TouchLabel story="cover" gesture="start" place="flow" />
+        </Line>
       </At>
     </Story>
   )

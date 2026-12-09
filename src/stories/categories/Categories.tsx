@@ -99,7 +99,8 @@ export function Categories({ data }: StoryProps) {
             aria-expanded={open === index}
             onClick={() => setOpen(open === index ? null : index)}
           >
-            {index === 0 && <TouchLabel story="categories" gesture="open" corner="top-end" />}
+            {/* The ground under the stack belongs to the closing line: the touch label sits over the first board, at its end, under the heading. */}
+            {index === 0 && <TouchLabel story="categories" gesture="open" place="above-end" />}
           </button>
         ))}
       </At>

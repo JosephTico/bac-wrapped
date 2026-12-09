@@ -371,101 +371,56 @@
 
 /* ── Touch label: says an element can be tapped ──────────────────── */
 
-/* A sticker half over an edge of the element it is a child of. Cream with an ink rim, so it reads on any board and any ground. */
+/*
+ * A few words in the tag's type and the story's ink, on bare ground next to
+ * the element: no mark and no board of its own. Its padding is its distance
+ * from the element and makes the words easier to hit.
+ */
 .kit-touch {
   position: absolute;
-  z-index: 12;
-  display: inline-flex;
-  align-items: center;
-  gap: 1.3cqi;
-  padding: 1.3cqi 2.4cqi 1.3cqi 1.5cqi;
-  border-radius: var(--radius-pill);
-  background: var(--vinyl-cream);
-  box-shadow: 0 0 0 0.5cqi var(--vinyl-ink);
-  color: var(--vinyl-ink);
-  font-family: var(--font-body);
+  display: inline-block;
+  padding-block: 1.5cqi;
+  color: var(--color-fg);
+  font-family: var(--font-mono);
   font-size: var(--story-text-note);
   font-stretch: normal;
-  font-weight: var(--weight-strong);
-  letter-spacing: normal;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums slashed-zero;
+  letter-spacing: var(--tracking-label);
+  /* One line, no taller than its type: between a heading and a board there is little room. */
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
 }
 
-.kit-touch[data-quiet] {
-  padding: 1.3cqi;
+.kit-touch[data-place='under-start'] {
+  inset-block-start: 100%;
+  inset-inline-start: 0;
 }
 
-.kit-touch[data-corner='top-end'] {
-  inset-block-start: 0;
-  inset-inline-end: 3cqi;
-  translate: 0 -55%;
+.kit-touch[data-place='above-end'] {
+  inset-block-end: 100%;
+  inset-inline-end: 0;
 }
 
-/* Under an element there is usually a line of text: the label hangs less far over a bottom edge. */
-.kit-touch[data-corner='bottom-end'] {
-  inset-block-end: 0;
-  inset-inline-end: 3cqi;
-  translate: 0 var(--touch-hang, 40%);
-}
-
-.kit-touch[data-corner='bottom-start'] {
-  inset-block-end: 0;
-  inset-inline-start: 3cqi;
-  translate: 0 var(--touch-hang, 40%);
-}
-
-/* The one label that points at no element stays where it is written. */
-.kit-touch[data-corner='flow'] {
+.kit-touch[data-place='flow'] {
   position: relative;
+}
+
+/* The one that points at no element (`cover`): the whole screen takes the tap. */
+.kit-touch[data-place='flow']:not([data-interactive]) {
   cursor: inherit;
-}
-
-/* The mark: an ink dot with a ring that opens out of it. */
-.kit-touch-mark {
-  position: relative;
-  flex: none;
-  inline-size: 2cqi;
-  block-size: 2cqi;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.kit-touch-mark::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  box-shadow: 0 0 0 0.4cqi currentColor;
-  opacity: 0;
 }
 
 @keyframes kit-touch-breathe {
   to {
-    scale: 1.05;
+    opacity: 0.4;
   }
 }
 
-@keyframes kit-touch-ring {
-  from {
-    scale: 1;
-    opacity: 0.6;
-  }
-
-  to {
-    scale: 2.1;
-    opacity: 0;
-  }
-}
-
-/* It breathes while the story plays: a hold or `Pausar` stops it with everything else. */
+/* The words breathe in opacity, slowly, while the story plays; nothing moves. */
 @media (prefers-reduced-motion: no-preference) {
-  [data-playing] [data-active] .kit-touch {
-    animation: kit-touch-breathe 1.4s var(--ease-in-out) infinite alternate;
-  }
-
-  [data-playing] [data-active] .kit-touch-mark::after {
-    animation: kit-touch-ring 1.4s var(--ease-out) infinite;
+  [data-playing] [data-active] .kit-touch-words {
+    animation: kit-touch-breathe 2.4s var(--ease-in-out) infinite alternate;
   }
 }

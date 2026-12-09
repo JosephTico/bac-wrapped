@@ -1,8 +1,9 @@
+import type { CSSProperties } from 'react'
 import { formatCount } from '../../format'
 import { At, FittedBlock, Line, Placard, Sticker, Story, useStoryTimeline } from '../kit'
 import { NameBlock } from '../kit'
 import type { StoryProps } from '../types'
-import { lines, NAME_TO, punches, regular, SPOTS, teaser, word } from './copy'
+import { lines, MORE_PAD, NAME_TO, punches, regular, SPOTS, teaser, word } from './copy'
 import './regular.css'
 
 /** The holes punch between these two times, whatever the count. */
@@ -40,9 +41,11 @@ export function Regular({ data }: StoryProps) {
         <Placard tone="cream" className="regular-grid">
           {Array.from({ length: SPOTS }, (_, index) =>
             more && index === SPOTS - 1 ? (
-              <Sticker key={index} tone="ink" size="note" className="regular-more">
-                {more}
-              </Sticker>
+              <span key={index} className="regular-more" style={{ '--regular-more-pad': `${MORE_PAD}em` } as CSSProperties}>
+                <Sticker tone="ink" size="note">
+                  {more}
+                </Sticker>
+              </span>
             ) : (
               <span key={index} className="regular-spot">
                 {index < punched && <span className="regular-hole" />}

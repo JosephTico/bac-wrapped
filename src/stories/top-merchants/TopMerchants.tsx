@@ -77,7 +77,8 @@ export function TopMerchants({ data }: StoryProps) {
               <span key={fact}>{fact}</span>
             ))}
           >
-            {index === 0 && <TouchLabel story="top-merchants" gesture="turn" corner="top-end" />}
+            {/* One touch label for the stack: it hangs under the last row, a step down so it clears the livery that passes there. */}
+            {index === count - 1 && <TouchLabel story="top-merchants" gesture="turnOne" />}
           </Flip>
         ))}
       </At>

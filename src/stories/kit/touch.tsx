@@ -2,9 +2,7 @@ import { useEffect, useRef, useSyncExternalStore } from 'react'
 import type { StoryId } from '../ids'
 import { TOUCH, type TouchGesture } from './copy'
 
-/** After tapping in this many stories the person knows the gesture: the label keeps its mark and drops its words. */
-const LEARNED_AFTER = 2
-const CONTROLS = 'a[href], button, input, select, textarea, label, summary, [role="button"]'
+const CONTROLS = 'a[href], button, input, select, textarea, label, summary, [role="button"], [data-interactive]'
 
 /** Stories the person has tapped something in. Kept for the session, so a label never comes back on a replay. */
 const touched = new Set<StoryId>()
@@ -25,30 +23,36 @@ export interface TouchLabelProps {
   story: StoryId
   gesture: TouchGesture
   /**
-   * Where it sits on the element it is a child of, half over that edge like
-   * a sticker on it. `flow` is for the one label that points at no element
-   * (`cover`): it stays in the layout where it is written.
+   * Free ground next to the element, chosen by the story. `under-start` and
+   * `above-end` hang it outside the button it is a child of, at that edge;
+   * `flow` leaves it in the layout where it is written.
    */
-  corner?: 'top-end' | 'bottom-end' | 'bottom-start' | 'flow'
+  place?: 'under-start' | 'above-end' | 'flow'
+  /**
+   * For a label written outside the element's button: what a tap on the
+   * words does, which is what a tap on the element does. Inside the button
+   * the tap reaches it by itself.
+   */
+  onTap?(): void
 }
 
 /**
- * The floating label that says an element can be tapped. One per story, on
- * the first thing worth tapping: render it inside that element's button (a
- * `<Flip>`'s children, or the button itself), so tapping the label is tapping
- * the element, and bring it in with `at.touch(time)` once the element has
- * arrived. It breathes while it waits.
+ * The line that says an element can be tapped: a few words in the kit's tag
+ * type and the story's ink, on bare ground next to the element, with no mark
+ * and no board of its own. One per story: bring it in with `at.touch(time)`
+ * once the element has arrived. The words breathe in opacity while the story
+ * plays; nothing moves. A tap on the words acts on the element, either
+ * because the label is written inside the element's button or through `onTap`.
  *
  * It leaves the moment the person taps any control in the story and does not
- * come back on a replay. Once they have tapped in two stories it goes quiet:
- * the mark alone, without words. It is decoration for assistive tech (the
- * button's own name says what it does) and is not part of any poster.
+ * come back on a replay. It is decoration for assistive tech (the button's
+ * own name says what it does) and is not part of any poster.
  */
-export function TouchLabel({ story, gesture, corner = 'bottom-end' }: TouchLabelProps) {
+export function TouchLabel({ story, gesture, place = 'under-start', onTap }: TouchLabelProps) {
   const element = useRef<HTMLSpanElement>(null)
   const done = useSyncExternalStore(subscribe, () => touched.has(story))
-  const learned = useSyncExternalStore(subscribe, () => touched.size >= LEARNED_AFTER)
-  const pointsAtElement = corner !== 'flow'
+  const pointsAtElement = gesture !== 'start'
+  const shown = !(done && pointsAtElement)
 
   useEffect(() => {
     const root = element.current?.closest('.kit-story')
@@ -59,14 +63,22 @@ export function TouchLabel({ story, gesture, corner = 'bottom-end' }: TouchLabel
     }
     root.addEventListener('click', onClick, true)
     return () => root.removeEventListener('click', onClick, true)
-  }, [story, pointsAtElement, done])
+  }, [story, pointsAtElement, shown])
 
-  if (done && pointsAtElement) return null
-  const quiet = learned && pointsAtElement
+  if (!shown) return null
   return (
-    <span ref={element} className="kit-touch" data-touch data-corner={corner} data-quiet={quiet || undefined} aria-hidden="true">
-      <span className="kit-touch-mark" />
-      {!quiet && <span className="kit-touch-words">{TOUCH[gesture]}</span>}
+    <span
+      ref={element}
+      className="kit-touch"
+      data-touch
+      data-place={place}
+      // Outside a button the player would take the tap for "next": this keeps it, and `onTap` passes it on.
+      data-interactive={onTap ? '' : undefined}
+      onClick={onTap}
+      aria-hidden="true"
+    >
+      {/* The label's own opacity is the timeline's fade-in; the breathing is this span's. */}
+      <span className="kit-touch-words">{TOUCH[gesture]}</span>
     </span>
   )
 }

@@ -2,7 +2,7 @@ import { formatCount } from '../../format'
 import type { WrappedData } from '../../insights/types'
 import type { Poster } from '../../share/poster'
 import { posterName } from '../kit'
-import { lines, NAME_TO, PER_ROW, punches, regular, SPOTS, word } from './copy'
+import { lines, MORE_PAD, NAME_TO, PER_ROW, punches, regular, SPOTS, word } from './copy'
 
 export function poster(poster: Poster, data: WrappedData): void {
   const merchant = regular(data)
@@ -29,8 +29,9 @@ export function poster(poster: Poster, data: WrappedData): void {
       const x = card.x + pad + cell * ((index % PER_ROW) + 0.5)
       const y = card.y + pad + size / 2 + pitch * Math.floor(index / PER_ROW)
       if (more && index === SPOTS - 1) {
-        const pill = poster.sticker(more, { x: -99999, y: 0, size: 'note', tone: 'ink' })
-        poster.sticker(more, { x: card.x + card.width - pad - pill.width, y: y - pill.height / 2, size: 'note', tone: 'ink' })
+        const pill = { size: 'note', pad: MORE_PAD, tone: 'ink' } as const
+        const { width, height } = poster.sticker(more, { ...pill, x: -99999, y: 0 })
+        poster.sticker(more, { ...pill, x: card.x + card.width - pad - width, y: y - height / 2 })
         continue
       }
       ctx.fillStyle = index < punched ? hole : spot

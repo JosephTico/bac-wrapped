@@ -93,7 +93,7 @@
 /* ── Controls: one button over each board ────────────────────────── */
 
 .cat-button {
-  /* The touch label rides on the first one. */
+  /* The touch label hangs from the first one. */
   position: relative;
   padding: 0;
   border: 0;

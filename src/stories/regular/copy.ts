@@ -7,6 +7,8 @@ export const SPOTS = 50
 export const PER_ROW = 10
 /** The name and the card end at x 86, clear of the `arc` livery beside them (y 12–53). */
 export const NAME_TO = 86
+/** The `+N` in the last spot is a sticker with half the kit's side padding, in em, so it fits the spot's column. */
+export const MORE_PAD = 0.35
 
 /** Bought from once or twice is not a habit: below this the story has nothing true to say. */
 const MIN_VISITS = 3
