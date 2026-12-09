@@ -1,16 +1,42 @@
 import { describe, expect, it } from 'vitest'
-import { stageLength, stagePlace, STAGE_MS } from './opening'
+import { openingPlan, stagePlace } from './opening'
 
-describe('stageLength', () => {
-  it('is the whole stage when the code is there with the first paint', () => {
-    expect(stageLength(120, 120)).toBe(STAGE_MS)
-    // A clock that reads before the paint entry is no reason to stay longer.
-    expect(stageLength(300, 250)).toBe(STAGE_MS)
+describe('openingPlan', () => {
+  it('runs through six names one after another, the first and the last a little longer, and brings BAC back', () => {
+    const plan = openingPlan(6, 0)
+    expect(plan.names.map((name) => name.for)).toEqual([200, 175, 175, 175, 175, 200])
+    plan.names.slice(1).forEach((name, index) => expect(name.at).toBe(plan.names[index].at + plan.names[index].for))
+    expect(plan.back).toBe(plan.names[5].at + 200)
+    expect(plan.stage).toBeGreaterThanOrEqual((plan.back ?? 0) + 400)
   })
 
-  it('gives back the time a late start took, up to a limit', () => {
-    expect(stageLength(100, 500)).toBe(STAGE_MS - 400)
-    expect(stageLength(100, 5000)).toBe(STAGE_MS - 700)
+  it('never shows more names than the stage has time for', () => {
+    expect(openingPlan(12, 0).names).toHaveLength(7)
+  })
+
+  it('does not count the usual gap between the first paint and the code as lateness', () => {
+    expect(openingPlan(6, 200)).toEqual(openingPlan(6, 0))
+  })
+
+  it('pays lateness back with names before anything else', () => {
+    const onTime = openingPlan(6, 0)
+    const late = openingPlan(6, 600)
+    expect(late.names.length).toBeLessThan(6)
+    expect(late.names.length).toBeGreaterThan(0)
+    // What is left of the run is whole: BAC stands as long as it does on time.
+    expect(late.stage - (late.back ?? 0)).toBe(onTime.stage - (onTime.back ?? 0))
+    expect(onTime.stage - late.stage).toBeGreaterThanOrEqual(300)
+  })
+
+  it('keeps every name it shows on screen long enough to be read', () => {
+    for (const late of [0, 400, 700, 5000]) for (const name of openingPlan(6, late).names) expect(name.for).toBeGreaterThanOrEqual(160)
+  })
+
+  it('has no run without names, and still shortens a late stage', () => {
+    const plain = openingPlan(0, 0)
+    expect(plain.names).toEqual([])
+    expect(plain.back).toBeNull()
+    expect(openingPlan(0, 5000).stage).toBeLessThan(plain.stage)
   })
 })
 

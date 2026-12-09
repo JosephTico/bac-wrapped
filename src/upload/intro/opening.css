@@ -15,17 +15,131 @@
 }
 
 .upload[data-opening] .upload-wordmark {
+  position: relative;
   translate: var(--open-x, 0) var(--open-y, 0);
   scale: var(--open-s, 1);
 }
 
 /* It lands line by line, as fitted lines do in a story. */
-.upload[data-opening='stage'] .upload-wordmark .fitted-line {
-  animation: opening-drop var(--duration-beat) var(--ease-detent) 120ms backwards;
+.upload[data-opening='stage'] .upload-wordmark > .fitted > .fitted-line {
+  animation: opening-drop var(--duration-very-slow) var(--ease-detent) 120ms backwards;
 }
 
-.upload[data-opening='stage'] .upload-wordmark .fitted-line:nth-child(n + 2) {
+.upload[data-opening='stage'] .upload-wordmark > .fitted > .fitted-line:nth-child(n + 2 of .fitted-line) {
   animation-delay: calc(120ms + var(--stagger-line));
+}
+
+/*
+ * The run. While the mark stands on the stage its first word is the other
+ * banks' names, one after another, and then `BAC` again. Every name was laid
+ * out before the run, fitted to the mark's width and stacked on the first
+ * line's baseline: the run only changes which one is seen. A name is cut in
+ * whole and clicks into place, as a flap of a board does at the end of its
+ * turn; nothing slides through, so it can be read from its first frame.
+ */
+.opening-banks {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: var(--bank-line, 1em);
+  pointer-events: none;
+}
+
+.opening-banks > span,
+.opening-banks .fitted {
+  display: block;
+  block-size: 100%;
+}
+
+.opening-banks .fitted-line {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 0;
+  opacity: 0;
+  transform-origin: 50% 100%;
+}
+
+.opening-banks .fitted-line:nth-child(1 of .fitted-line) {
+  --at: var(--at-0);
+  --for: var(--for-0);
+}
+
+.opening-banks .fitted-line:nth-child(2 of .fitted-line) {
+  --at: var(--at-1);
+  --for: var(--for-1);
+}
+
+.opening-banks .fitted-line:nth-child(3 of .fitted-line) {
+  --at: var(--at-2);
+  --for: var(--for-2);
+}
+
+.opening-banks .fitted-line:nth-child(4 of .fitted-line) {
+  --at: var(--at-3);
+  --for: var(--for-3);
+}
+
+.opening-banks .fitted-line:nth-child(5 of .fitted-line) {
+  --at: var(--at-4);
+  --for: var(--for-4);
+}
+
+.opening-banks .fitted-line:nth-child(6 of .fitted-line) {
+  --at: var(--at-5);
+  --for: var(--for-5);
+}
+
+.opening-banks .fitted-line:nth-child(7 of .fitted-line) {
+  --at: var(--at-6);
+  --for: var(--for-6);
+}
+
+/* A name with no time (the code was late) has no animation, and is never seen. */
+.upload[data-opening='stage'][data-bank-run] .opening-banks .fitted-line {
+  animation:
+    opening-name var(--for) step-end var(--at),
+    opening-click 90ms var(--ease-detent) var(--at);
+}
+
+/* `BAC` gives its place for the run, and lands back with weight. */
+.upload[data-opening='stage'][data-bank-run] .upload-wordmark > .fitted > .fitted-line:nth-child(1 of .fitted-line) {
+  animation:
+    opening-drop var(--duration-very-slow) var(--ease-detent) 120ms backwards,
+    opening-away var(--run-for) step-end var(--run-at),
+    opening-land var(--duration-medium) var(--ease-bounce) var(--back-at);
+}
+
+@keyframes opening-name {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes opening-click {
+  from {
+    translate: 0 0.06em;
+    scale: 1 0.9;
+  }
+}
+
+@keyframes opening-away {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes opening-land {
+  from {
+    scale: 1.1;
+  }
 }
 
 .upload[data-opening='settle'] .upload-wordmark {
@@ -80,29 +194,35 @@
   pointer-events: none;
 }
 
-/* Five boards in a row across the screen, the outer ones lower and turned out. */
+/*
+ * Five boards in a row across the screen, the outer ones lower and turned
+ * out: the stories of the preview's reel as they look settled, the cover in
+ * the middle and on top. As wide as the screen takes with the wordmark still
+ * the larger thing; 9rem at the most, which is what the stills are made for.
+ */
 .opening-board {
   /* Its place in the hand: -2 to 2. */
   --k: calc(var(--i) - 2);
-  --w: min(19vw, 8rem);
+  --w: min(21vw, 18vh, 9rem);
 
   position: absolute;
   z-index: calc(2 - max(var(--k), -1 * var(--k)));
   inset-block-start: 66%;
   inset-inline-start: 50%;
+  overflow: clip;
   inline-size: var(--w);
   aspect-ratio: 9 / 16;
   border-radius: var(--radius-sm);
   outline: var(--stroke-rule) solid var(--vinyl-cream);
   background: var(--color-bg);
-  translate: calc(-50% + var(--k) * var(--w) * 0.92) calc(-50% + max(var(--k), -1 * var(--k)) * var(--w) * 0.14);
+  translate: calc(-50% + var(--k) * var(--w) * 0.8) calc(-50% + max(var(--k), -1 * var(--k)) * var(--w) * 0.14);
   rotate: calc(var(--k) * 5deg);
 }
 
 /* Dealt from the end edge, one after another. */
 .opening-hand[data-phase='stage'] .opening-board {
   animation: opening-deal var(--duration-beat) var(--ease-detent) backwards;
-  animation-delay: calc(520ms + var(--i) * 80ms);
+  animation-delay: calc(300ms + var(--i) * 70ms);
 }
 
 /* Gathered into the preview's board, which shows as they land and takes over from them. */
@@ -118,113 +238,19 @@
     opacity var(--duration-quick) linear calc(520ms + var(--i) * 40ms);
 }
 
-/*
- * The glimpse on each board: the shape of a story, never a word or a figure.
- * One layer of flat bars per board, in the board's own palette.
- */
-.opening-board::before {
-  content: '';
+/* The story's picture. Until it is in, the board is its story's colour; it then fades in, and is never seen half loaded. */
+.opening-board img {
   position: absolute;
-  inset: 12% 11%;
-  background-repeat: no-repeat;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--ease-out);
 }
 
-/* A ranking: four rows, each shorter than the one above. */
-.opening-board[data-theme='jade']::before {
-  background-image:
-    linear-gradient(var(--vinyl-cream) 0 0), linear-gradient(var(--vinyl-fluor) 0 0), linear-gradient(var(--vinyl-mandarin) 0 0),
-    linear-gradient(var(--vinyl-guava) 0 0);
-  background-position:
-    0 12%,
-    0 36%,
-    0 60%,
-    0 84%;
-  background-size:
-    100% 13%,
-    84% 13%,
-    68% 13%,
-    54% 13%;
-}
-
-/* A big figure: a label, the figure, two stickers under it. */
-.opening-board[data-theme='tomato']::before {
-  background-image:
-    linear-gradient(var(--vinyl-sun) 0 0), linear-gradient(var(--vinyl-cream) 0 0), linear-gradient(var(--vinyl-cream) 0 0),
-    linear-gradient(var(--vinyl-cream) 0 0);
-  background-position:
-    50% 22%,
-    50% 44%,
-    18% 66%,
-    82% 66%;
-  background-size:
-    46% 7%,
-    100% 19%,
-    38% 7%,
-    38% 7%;
-}
-
-/* A title: three lines set to the board's width, over the livery. */
-.opening-board[data-theme='fluor']::before {
-  background-image:
-    linear-gradient(var(--vinyl-ink) 0 0), linear-gradient(var(--vinyl-ink) 0 0), linear-gradient(var(--vinyl-ink) 0 0),
-    linear-gradient(-14deg, transparent 0 12%, var(--vinyl-cobalt) 0 21%, transparent 0 24%, var(--vinyl-white) 0 28%, transparent 0);
-  background-position:
-    0 4%,
-    0 19%,
-    0 37%,
-    0 100%;
-  background-size:
-    100% 11%,
-    100% 11%,
-    72% 15%,
-    100% 44%;
-}
-
-/* A week of bars, one of them the tallest. */
-.opening-board[data-theme='night']::before {
-  --bar: linear-gradient(var(--vinyl-cream) 0 0);
-
-  background-image: var(--bar), var(--bar), var(--bar), var(--bar), var(--bar), linear-gradient(var(--vinyl-sun) 0 0), var(--bar);
-  background-position:
-    0 92%,
-    16.6% 92%,
-    33.3% 92%,
-    50% 92%,
-    66.6% 92%,
-    83.3% 92%,
-    100% 92%;
-  background-size:
-    10% 22%,
-    10% 30%,
-    10% 26%,
-    10% 34%,
-    10% 44%,
-    10% 66%,
-    10% 38%;
-}
-
-/* A route: a line, its stops, and a name beside each. */
-.opening-board[data-theme='cobalt']::before {
-  --stop: radial-gradient(circle closest-side, var(--vinyl-cream) 96%, transparent);
-  --name: linear-gradient(var(--vinyl-cream) 0 0);
-
-  background-image: var(--stop), var(--stop), var(--stop), var(--name), var(--name), var(--name), linear-gradient(var(--vinyl-cream) 0 0);
-  background-position:
-    0 12%,
-    0 50%,
-    0 88%,
-    100% 12%,
-    100% 50%,
-    100% 88%,
-    7.5% 50%;
-  background-size:
-    16% 9%,
-    16% 9%,
-    16% 9%,
-    70% 9%,
-    52% 9%,
-    62% 9%,
-    3% 76%;
+.opening-board img[data-ready] {
+  opacity: 1;
 }
 
 @keyframes opening-drop {

@@ -1,8 +1,7 @@
 /*
  * The page's header with its preview: a 9:16 board where a few of the
- * sample's stories play one after another, and under it the button that
- * opens the sample. `--n` is the board's width in rem; the stories are laid
- * out at 22.5rem and scaled by `--n / 22.5`.
+ * sample's stories play one after another. `--n` is the board's width in
+ * rem; the stories are laid out at 22.5rem and scaled by `--n / 22.5`.
  */
 
 .intro-preview {
@@ -18,7 +17,7 @@
   opacity: 0.45;
 }
 
-/* Files in the list: the board folds away, so the list and the start button own the page. The button stays. */
+/* Files in the list: the board folds away, so the list and the start button own the page. */
 .intro-preview[data-away] {
   inline-size: 0;
   block-size: 0;
@@ -40,49 +39,18 @@
   }
 }
 
-/*
- * The board and its button are one unit: the board, a small gap, and the
- * page's quiet pill exactly as wide as the board. The pill is one step down
- * in size, since it is the second thing to do here; what is drawn is smaller
- * than a finger needs, so its target reaches past it.
- */
-.intro {
-  display: grid;
-  justify-items: stretch;
-  align-content: start;
-  gap: var(--space-xs);
-}
-
-.button.intro-sample {
-  position: relative;
-  min-block-size: 2.25rem;
-  padding: var(--space-2xs) 0;
-  font-size: var(--text-sm);
-  white-space: nowrap;
-}
-
-.button.intro-sample::after {
-  content: '';
-  position: absolute;
-  inset: -0.25rem 0;
-}
-
-/* A narrow phone: a narrower board, and the label a notch smaller so that it still fits on it. */
+/* A narrow phone: a narrower board. */
 @container (inline-size < 20rem) {
   .intro-preview {
     --n: 6.25;
-  }
-
-  .button.intro-sample {
-    font-size: var(--text-xs);
   }
 }
 
 /*
  * A phone, and anything narrower than the two columns need: the wordmark and
- * the sentence in a column, and the board with its button beside them. The
- * two columns start and end together: the sentence is set large enough to
- * fill its side, and takes whatever room is left over.
+ * the sentence in a column, and the board beside them. The two columns start
+ * and end together: the sentence is sized by the header's width so that it
+ * ends where the board does, and sits at the foot of its column.
  */
 @media (width < 61rem) {
   .upload .upload-header {
@@ -99,7 +67,7 @@
   .upload-header .upload-lead {
     grid-area: 2 / 1;
     align-self: end;
-    font-size: var(--text-2xl);
+    font-size: clamp(var(--text-lg), 6.6cqi, var(--text-2xl));
     line-height: var(--leading-snug);
     text-wrap: balance;
   }
@@ -109,7 +77,7 @@
   }
 }
 
-/* A wide page: the board and its button stand beside the form, in the room the column leaves at the end. */
+/* A wide page: the board stands beside the form, in the room the column leaves at the end. */
 @media (width >= 61rem) {
   .upload-header {
     position: relative;
@@ -119,7 +87,6 @@
     position: absolute;
     inset-block-start: 0;
     inset-inline-end: 0;
-    gap: var(--space-sm);
   }
 
   .intro-preview {
@@ -158,6 +125,8 @@
   inset: 0;
   overflow: clip;
   border-radius: inherit;
+  /* The cover's still, when the page opened on the hand. */
+  background: center / cover no-repeat;
 }
 
 /* Pause and go on: a moving picture beside a form needs its own stop. An ink disc in a full-size target. */

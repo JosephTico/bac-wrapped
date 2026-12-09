@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { LockIcon } from '../app/icons'
 import { kickLivery } from '../app/kick'
 import { RouteLink } from '../app/RouteLink'
-import { Opening } from './intro/OpeningHand'
-import { useOpeningPhase } from './intro/opening'
+import { BankRun, Opening } from './intro/OpeningHand'
+import { RUN_MOST, useOpeningPhase } from './intro/opening'
 import { Wordmark } from '../app/Wordmark'
-import { wordmarkFor } from '../app/bank-mark'
+import { isPlainMark, runMarks, wordmarkFor } from '../app/bank-mark'
 import type { Cardholder } from '../domain/types'
 // The registry, not the parser's index: that one brings pdf.js into the first paint.
 import { SUPPORTED_BANKS } from '../parser/registry'
@@ -20,6 +20,9 @@ import { preloadParser, type StatementFiles } from './useStatementFiles'
 import { cue, sound } from '../sound'
 import { Preview } from './intro/Preview'
 import './upload.css'
+
+/** What the opening runs the wordmark's first word through: the other banks the app reads. */
+const RUN_NAMES = runMarks(SUPPORTED_BANKS).slice(0, RUN_MOST)
 
 interface UploadPageProps {
   files: StatementFiles
@@ -62,6 +65,8 @@ export function UploadPage({
   const { add } = files
   // The opening: while it plays the page is its stage and cannot be reached, so the press that ends it presses nothing.
   const opening = useOpeningPhase()
+  // Its run of other banks' names, when the mark shows no bank of the person's.
+  const runs = RUN_NAMES.length > 0 && isPlainMark(banks)
 
   /** Files are in the list: the preview leaves, and the list and the start button own the page. */
   const away = files.entries.length > 0
@@ -142,11 +147,13 @@ export function UploadPage({
   const canStart = someoneIncluded && readingWithAi === 0 && files.entries.some((entry) => entry.status === 'read')
 
   return (
-    <main className="page upload" data-opening={opening ?? undefined} inert={opening !== null}>
+    <main className="page upload" data-opening={opening ?? undefined} data-bank-run={runs && opening === 'stage' ? '' : undefined} inert={opening !== null}>
       <header className="upload-header">
-        <Wordmark as="h1" className="upload-wordmark" banks={banks} />
+        <Wordmark as="h1" className="upload-wordmark" banks={banks}>
+          {runs && opening === 'stage' && <BankRun names={RUN_NAMES} />}
+        </Wordmark>
         <p className="upload-lead">Mirá en qué se te fue la plata este año.</p>
-        <Preview away={away} rest={dragging} hold={opening === 'stage'} onOpen={onSample} onNear={onSampleNear} />
+        <Preview away={away} rest={dragging} hold={opening !== null} />
       </header>
 
       <section className="upload-files" aria-labelledby="drop-title">
@@ -203,7 +210,7 @@ export function UploadPage({
 
       <PrivacyNote on={ai} onChange={onAiChange} locked={aiLocked} />
 
-      <div className="upload-actions">
+      <div className="upload-actions" data-three={onReopen ? '' : undefined}>
         {readingWithAi > 0 && (
           <p id="start-wait" className="upload-wait">
             {waitingToStart(readingWithAi)}
@@ -221,6 +228,9 @@ export function UploadPage({
           }}
         >
           <span className="button-label">Armar mi Wrapped</span>
+        </button>
+        <button type="button" className="button button-text" onPointerEnter={onSampleNear} onFocus={onSampleNear} onClick={onSample}>
+          Usar datos de ejemplo
         </button>
         {onReopen && (
           <button type="button" className="button button-quiet" onClick={onReopen}>
@@ -262,7 +272,7 @@ export function UploadPage({
           <RouteLink to="privacy">Política de privacidad</RouteLink>
         </p>
       </footer>
-      <Opening />
+      <Opening names={runs ? RUN_NAMES.length : 0} />
     </main>
   )
 }

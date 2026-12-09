@@ -1,12 +1,34 @@
 import { useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react'
-import { getOpeningPhase, setOpeningPhase, SETTLE_MS, stageLength, stagePlace, useOpeningPhase } from './opening'
+import { Fitted } from '../../app/Fitted'
+import { kickLivery } from '../../app/kick'
+import { NAMES_FLOOR, SHORT_LINE_GROWTH } from '../../app/Wordmark'
+import { getOpeningPhase, openingPlan, setOpeningPhase, SETTLE_MS, stagePlace, useOpeningPhase, type OpeningPlan } from './opening'
+import { STILL_THEMES } from './stills/fingerprint'
+import { STILLS } from './stills/files'
+import { STILL_STORIES } from './stills/print'
 import './opening.css'
 
-/** The hand: one board per kind of story, by its colour, each with a glimpse of its shape and no word or figure to read. */
-const HAND = ['jade', 'tomato', 'fluor', 'night', 'cobalt'] as const
+/** A still is shown once it is whole: one already in when its board mounts, or as it arrives. */
+function showWhenIn(image: HTMLImageElement | null) {
+  if (image?.complete && image.naturalWidth > 0) image.dataset.ready = ''
+}
 
 /** What a person does that ends the opening at once. Files dragged over the window end it too, and the drop then works. */
 const SKIPS = ['pointerdown', 'keydown', 'wheel', 'touchstart', 'dragenter'] as const
+
+/**
+ * The run: the other banks' names, each fitted to the wordmark's width as the
+ * mark sets a bank's name, all laid out once and stacked on its first line.
+ * The CSS shows them one at a time. A picture for the eye: the heading still
+ * reads `BAC Wrapped`.
+ */
+export function BankRun({ names }: { names: readonly string[] }) {
+  return (
+    <span className="opening-banks" aria-hidden="true">
+      <Fitted as="span" lines={names} minStretch={NAMES_FLOOR} fill={SHORT_LINE_GROWTH} />
+    </span>
+  )
+}
 
 /**
  * The opening's stage directions, and its hand of boards. Rendered as a child
@@ -14,9 +36,16 @@ const SKIPS = ['pointerdown', 'keydown', 'wheel', 'touchstart', 'dragenter'] as 
  * does the moving. This component measures where things go, keeps time, and
  * listens for the person who would rather get on with it.
  */
-export function Opening() {
+export function Opening({ names }: { names: number }) {
   const phase = useOpeningPhase()
   const hand = useRef<HTMLDivElement>(null)
+  // Planned once, when the page mounts: how late the code is decides how much of the run there is time for.
+  const count = useRef(names)
+  const plan = useRef<OpeningPlan | null>(null)
+  const planned = () => {
+    const firstPaint = performance.getEntriesByName('first-paint')[0]?.startTime ?? performance.now()
+    return (plan.current ??= openingPlan(count.current, performance.now() - firstPaint))
+  }
 
   // The stage: where the wordmark stands, measured from its place in the header. Before the first paint, and again whenever its box changes (its font arriving, the fitting).
   useLayoutEffect(() => {
@@ -32,6 +61,20 @@ export function Opening() {
       main.style.setProperty('--open-x', `${to.x}px`)
       main.style.setProperty('--open-y', `${to.y}px`)
       main.style.setProperty('--open-s', String(to.scale))
+      // The run's names are stacked on the first line: its height, as laid out.
+      const line = mark.querySelector<HTMLElement>('.fitted-line')
+      if (line) main.style.setProperty('--bank-line', `${line.offsetHeight}px`)
+    }
+    // The run's times, for the CSS that plays it.
+    const run = planned()
+    run.names.forEach((name, index) => {
+      main.style.setProperty(`--at-${index}`, `${name.at}ms`)
+      main.style.setProperty(`--for-${index}`, `${name.for}ms`)
+    })
+    if (run.back !== null && run.names.length > 0) {
+      main.style.setProperty('--run-at', `${run.names[0].at}ms`)
+      main.style.setProperty('--run-for', `${run.back - run.names[0].at}ms`)
+      main.style.setProperty('--back-at', `${run.back}ms`)
     }
     place()
     const observer = new ResizeObserver(place)
@@ -46,8 +89,7 @@ export function Opening() {
   // The clock, and the ways out.
   useEffect(() => {
     if (getOpeningPhase() === null) return
-    const firstPaint = performance.getEntriesByName('first-paint')[0]?.startTime ?? performance.now()
-    const stage = stageLength(firstPaint, performance.now())
+    const { stage, back } = planned()
     const end = () => setOpeningPhase(null)
     const settle = () => {
       // The hand gathers where the preview's board is.
@@ -63,6 +105,8 @@ export function Opening() {
       setOpeningPhase('settle')
     }
     const timers = [setTimeout(settle, stage), setTimeout(end, stage + SETTLE_MS)]
+    // `BAC` lands with weight: the livery answers, as it does when the mark takes a bank's name.
+    if (back !== null) timers.push(setTimeout(() => kickLivery(hand.current?.parentElement?.querySelector('.upload-wordmark')), back))
     for (const type of SKIPS) window.addEventListener(type, end, { capture: true, passive: true })
     return () => {
       for (const timer of timers) clearTimeout(timer)
@@ -85,8 +129,20 @@ export function Opening() {
   if (phase === null) return null
   return (
     <div ref={hand} className="opening-hand" data-phase={phase} aria-hidden="true">
-      {HAND.map((theme, index) => (
-        <span key={theme} className="opening-board" data-theme={theme} style={{ '--i': index } as CSSProperties} />
+      {STILL_STORIES.map((story, index) => (
+        <span key={story} className="opening-board" data-theme={STILL_THEMES[story]} style={{ '--i': index } as CSSProperties}>
+          {/* Decoration: the page cannot be reached while the hand is out, and the opening says nothing. */}
+          <img
+            src={STILLS[story]}
+            alt=""
+            decoding="async"
+            draggable={false}
+            // The cover is the one that becomes the preview: it goes first.
+            fetchPriority={story === 'cover' ? 'high' : undefined}
+            ref={showWhenIn}
+            onLoad={(event) => showWhenIn(event.currentTarget)}
+          />
+        </span>
       ))}
     </div>
   )

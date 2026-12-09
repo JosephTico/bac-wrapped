@@ -482,11 +482,26 @@
 
 /* ── Actions and footer ────────────────────────────────────────── */
 
+/* The buttons stand in a row where they all fit. In a narrower column they stack, the start first, each as wide as the column. */
 .upload-actions {
+  container-type: inline-size;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-sm);
+}
+
+@container (inline-size < 29rem) {
+  .upload-actions > :is(.button-primary, .button-quiet, .button-text) {
+    inline-size: 100%;
+  }
+}
+
+/* Three of them, once a Wrapped built earlier can be gone back to. */
+@container (inline-size < 44rem) {
+  .upload-actions[data-three] > :is(.button-primary, .button-quiet, .button-text) {
+    inline-size: 100%;
+  }
 }
 
 /* Why the start is held: a reading with AI is still under way. Its own line, above the buttons. */

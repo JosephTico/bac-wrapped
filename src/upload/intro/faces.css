@@ -21,3 +21,13 @@
 .intro-face-story > * {
   min-block-size: 0;
 }
+
+/*
+ * The board takes no press, so nothing in it asks for one: the stories' touch
+ * hints (`Hacé clic para empezar`) and the opener of a ranking (`Ver el top
+ * 43`) are out of sight. Hidden, not removed: each story keeps its layout.
+ * The stories set these visible from their timelines, hence the weight.
+ */
+.intro-face :is(.kit-touch, .kit-expand-opener) {
+  visibility: hidden !important;
+}

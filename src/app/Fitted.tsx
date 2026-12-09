@@ -1,4 +1,4 @@
-import { Fragment, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { Fragment, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 // The pure module, not the kit's index: that one brings GSAP into the first paint.
 import { fitBlock, type FittedLine, type MeasuredLine } from '../stories/kit/fit'
 
@@ -6,7 +6,7 @@ import { fitBlock, type FittedLine, type MeasuredLine } from '../stories/kit/fit
 const STOPS = [50, 75, 100, 125, 150]
 
 interface FittedProps {
-  as: 'h1' | 'h2' | 'p'
+  as: 'h1' | 'h2' | 'p' | 'span'
   /** One entry per fitted line. */
   lines: readonly string[]
   className?: string
@@ -19,6 +19,8 @@ interface FittedProps {
   minStretch?: number
   /** Lets a line too short for the block at the widest stretch grow to span it, up to this many times its size. */
   fill?: number
+  /** Drawn over the block: inside the element, after its lines. */
+  children?: ReactNode
 }
 
 /**
@@ -40,7 +42,7 @@ function drawnScale(element: HTMLElement): number {
  * (`fitBlock`); this is its phrasing-content shell, so it can be a heading,
  * sized by the font size of the element it is.
  */
-export function Fitted({ as: Tag, lines, className, style, label, mark, minStretch, fill }: FittedProps) {
+export function Fitted({ as: Tag, lines, className, style, label, mark, minStretch, fill, children }: FittedProps) {
   const key = lines.join('\n')
   const block = useRef<HTMLSpanElement>(null)
   const ruler = useRef<HTMLSpanElement>(null)
@@ -131,6 +133,7 @@ export function Fitted({ as: Tag, lines, className, style, label, mark, minStret
           </Fragment>
         ))}
       </span>
+      {children}
     </Tag>
   )
 }

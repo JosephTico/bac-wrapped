@@ -67,6 +67,36 @@ export function listMarks(statements: readonly Pick<ParsedStatement, 'bank' | 'b
   return marks.has(BAC) ? [BAC, ...[...marks].filter((mark) => mark !== BAC)] : [...marks]
 }
 
+/** State banks: the run names them together, before the private ones. */
+const STATE_BANKS: readonly BankId[] = ['bcr', 'bn']
+
+/**
+ * Banks the app has no parser for and reads with AI, named in the run all the
+ * same. Banco Popular is one of the country's largest: left out, the run would
+ * read as "not supported", and it is supported. Marks as the wordmark sets them.
+ */
+const READ_WITH_AI_MARKS: readonly string[] = ['POPULAR']
+
+/**
+ * What the upload page's opening runs the wordmark through: the other banks
+ * among these (the registry's), the state banks first, then the ones read
+ * with AI worth naming, then the private banks in the registry's order.
+ */
+export function runMarks(banks: readonly BankId[]): string[] {
+  const others = banks.filter((bank) => bank !== 'bac' && bank !== 'other')
+  const marks = (list: readonly BankId[]) => listMarks(list.map((bank) => ({ bank })))
+  return [
+    ...marks(others.filter((bank) => STATE_BANKS.includes(bank))),
+    ...READ_WITH_AI_MARKS,
+    ...marks(others.filter((bank) => !STATE_BANKS.includes(bank))),
+  ]
+}
+
+/** The mark names no bank of the person's: it reads `BAC / WRAPPED`. */
+export function isPlainMark(marks: readonly string[]): boolean {
+  return marks.every((mark) => mark === BAC)
+}
+
 /**
  * Development: `?banks=bcr,promerica` forces a combination, to look at the wordmark without the files.
  * An entry that is not a bank's id is taken as the name an unknown bank prints: `?banks=Banco Popular y de Desarrollo Comunal`.

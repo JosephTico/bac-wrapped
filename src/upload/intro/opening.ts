@@ -42,16 +42,58 @@ export function useOpeningPhase(): OpeningPhase {
   return useSyncExternalStore(subscribe, getOpeningPhase)
 }
 
-/** The wordmark stays alone this long before the page forms, counted from the page's first paint when the code arrived late. */
-export const STAGE_MS = 1800
-/** The most a late start takes off the stage: the wordmark and the hand still get their moment. */
-const LATE_MAX_MS = 700
 /** From the wordmark leaving the middle to the page being all there. */
 export const SETTLE_MS = 900
+/** The most names the wordmark runs through: what the stage has time for. The CSS has a rule for each. */
+export const RUN_MOST = 7
 
-/** How long the stage lasts, given when the first frame was painted and the time now, both in ms from the start of the navigation. */
-export function stageLength(firstPaint: number, now: number): number {
-  return STAGE_MS - Math.min(LATE_MAX_MS, Math.max(0, now - firstPaint))
+/** The wordmark has landed and been read: the run starts here, ms from the page's mount. */
+const RUN_AT_MS = 600
+/** A name in the middle of the run stays this long; the first and the last a little longer. */
+const NAME_MS = 175
+const EDGE_MS = 200
+/** `BAC` is back for this long before the page forms. */
+const BACK_MS = 430
+/** The stage when there is no run, and the shortest it is ever cut to. */
+const PLAIN_MS = 1800
+const SHORTEST_MS = 1100
+/** The code is always a little behind the first paint: this much is not lateness. */
+const GRACE_MS = 250
+/** The most a late start takes off the stage. */
+const LATE_MAX_MS = 700
+
+const runLength = (names: number) => (names === 0 ? 0 : names === 1 ? EDGE_MS : 2 * EDGE_MS + (names - 2) * NAME_MS)
+
+/** The opening's times, in ms from the page's mount. */
+export interface OpeningPlan {
+  /** When each name of the run shows, and for how long. Fewer than asked when the code arrived late. */
+  names: { at: number; for: number }[]
+  /** When `BAC` is back. null with no run. */
+  back: number | null
+  /** When the page starts to form. */
+  stage: number
+}
+
+/**
+ * The plan for a run of `count` names, when the code started `late` ms after
+ * the first paint. Lateness is paid back with names first, the last ones,
+ * and only then with the time `BAC` stands before the page forms.
+ */
+export function openingPlan(count: number, late: number): OpeningPlan {
+  let over = Math.min(LATE_MAX_MS, Math.max(0, late - GRACE_MS))
+  let shown = Math.min(count, RUN_MOST)
+  while (shown > 0 && over > 0) {
+    over -= runLength(shown) - runLength(shown - 1)
+    shown -= 1
+  }
+  let at = RUN_AT_MS
+  const names = Array.from({ length: shown }, (_, index) => {
+    const step = { at, for: index === 0 || index === shown - 1 ? EDGE_MS : NAME_MS }
+    at += step.for
+    return step
+  })
+  const whole = count === 0 ? PLAIN_MS : at + BACK_MS
+  return { names, back: shown > 0 ? at : null, stage: Math.max(SHORTEST_MS, whole - Math.max(0, over)) }
 }
 
 /**

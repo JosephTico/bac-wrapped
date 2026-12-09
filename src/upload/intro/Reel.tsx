@@ -31,6 +31,15 @@ interface ReelProps {
   playing: boolean
   /** Reduced motion: the first story's settled picture, and no turn. */
   still: boolean
+  /** The page opened on the first story's settled picture (the opening's hand): the reel starts there, not on its entrance. */
+  startSettled?: boolean
+}
+
+/** In development `?reel=<story>` starts on that story: `scripts/opening-stills.mjs` photographs each one settled. */
+function firstIndex(stories: readonly { id: StoryId }[]): number {
+  if (!import.meta.env.DEV) return 0
+  const asked = new URLSearchParams(location.search).get('reel')
+  return Math.max(0, stories.findIndex((story) => story.id === asked))
 }
 
 /**
@@ -39,11 +48,13 @@ interface ReelProps {
  * face of a box. The next story is mounted ahead, at its start, so the turn
  * shows it at once.
  */
-export function Reel({ playing, still }: ReelProps) {
+export function Reel({ playing, still, startSettled = false }: ReelProps) {
   const stories = useMemo(() => sampleStories(REEL.map((entry) => entry.id)), [])
   // As in the player: two stories of one colour in a row are told apart.
   const themes = useMemo(() => resolveThemes(stories.map((story) => story.theme)), [stories])
-  const [at, setAt] = useState({ index: 0, epoch: 0 })
+  const [at, setAt] = useState(() => ({ index: firstIndex(stories), epoch: 0 }))
+  // The opening's settled cover is already on the board: the first story is shown as it ended, and the reel goes on from there.
+  const rests = startSettled && at.epoch === 0
   const [settled, setSettled] = useState(-1)
   const [turning, setTurning] = useState(false)
   const count = stories.length
@@ -54,9 +65,9 @@ export function Reel({ playing, still }: ReelProps) {
   const isSettled = settled === at.epoch
   useEffect(() => {
     if (!running || turning || count < 2) return
-    const timer = setTimeout(() => setTurning(true), isSettled ? HOLD_MS : MAX_MS)
+    const timer = setTimeout(() => setTurning(true), isSettled || rests ? HOLD_MS : MAX_MS)
     return () => clearTimeout(timer)
-  }, [running, turning, count, isSettled, at.epoch])
+  }, [running, turning, count, isSettled, rests, at.epoch])
 
   const epoch = at.epoch
   const onSettled = useCallback(() => setSettled(epoch), [epoch])
@@ -75,14 +86,20 @@ export function Reel({ playing, still }: ReelProps) {
       {shown.map((index) => {
         const current = index === at.index
         return (
-          <div key={stories[index].id} className="reel-face" data-role={current ? 'current' : 'next'} onAnimationEnd={current ? undefined : land}>
+          <div
+            key={stories[index].id}
+            className="reel-face"
+            data-story={stories[index].id}
+            data-role={current ? 'current' : 'next'}
+            onAnimationEnd={current ? undefined : land}
+          >
             <StoryFace
               story={stories[index]}
               theme={themes[index]}
               rate={REEL.find((entry) => entry.id === stories[index].id)?.rate ?? 1}
               active={current}
               playing={running}
-              still={still}
+              still={still || (current && rests)}
               epoch={current ? at.epoch : -1}
               onSettled={onSettled}
             />
