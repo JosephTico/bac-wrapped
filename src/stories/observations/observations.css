@@ -1,15 +1,73 @@
+/*
+ * The boards are the stops of a vertical scroller over the whole story, half
+ * a frame apart: a swipe moves one, the nearest one clicks into place and a
+ * fling never passes more than one. A sideways pan is not its own, so it
+ * reaches the player's feed and changes story; an overscroll at either end
+ * stays here.
+ */
+.obs-scroller {
+  position: absolute;
+  inset: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  overscroll-behavior-y: contain;
+  scrollbar-width: none;
+  touch-action: pan-x pan-y pinch-zoom;
+  --obs-step: 50cqb;
+}
+
+.obs-scroller::-webkit-scrollbar {
+  display: none;
+}
+
+/* Until the first board has arrived, and with one board, nothing scrolls. */
+.obs-scroller[data-locked] {
+  overflow-y: hidden;
+}
+
+.obs-stop {
+  block-size: var(--obs-step);
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+/* The last stop fills the scroller, so the scroll ends exactly on it. */
+.obs-stop:last-child {
+  block-size: 100%;
+}
+
+/* Pinned to the top of the scroller and as tall as nothing: the stack and the buttons are placed on the frame's grid from it. */
+.obs-stage {
+  position: sticky;
+  inset-block-start: 0;
+  block-size: 0;
+}
+
 /* A zero-height line at y 48: every board is centred on it or hangs above it. */
 .obs-stack {
   position: relative;
 }
 
+/*
+ * A board's pose comes from three numbers the story writes per frame from
+ * the scroll position: `--in` (0 waiting under the stack, 1 arrived), `--back`
+ * (0 in front, 1 a strip behind the next one) and `--depth` (how many boards
+ * are in front of it). Nothing here is a transition: the scroller is the clock.
+ */
 .obs-board {
+  --in: 0;
+  --back: 0;
+  --depth: 0;
+  --front: calc(1 - var(--back));
+
   position: absolute;
   inset-block-start: 0;
   inset-inline: 0;
   padding: 5cqi;
   border-radius: var(--story-radius-board);
-  background: var(--board-bg);
+  /* Passed: a quarter toward the ground. */
+  background: color-mix(in oklch, var(--board-bg) calc(100% - 25% * var(--back)), var(--color-bg));
   color: var(--board-fg);
   font-family: var(--font-display);
   font-weight: var(--weight-display);
@@ -19,9 +77,15 @@
   line-height: var(--leading-snug);
   text-wrap: pretty;
   overflow-wrap: break-word;
-  translate: 0 -50%;
-  rotate: var(--tilt);
-  clip-path: inset(-6cqb -6cqi 0 -6cqi round var(--story-radius-board));
+  /* Arriving: up from 24cqb under its place, the way the finger goes. Passed: level, showing 4cqb of its top edge above the next one. */
+  translate: 0 calc((-50% + (1 - var(--in)) * 24cqb) * var(--front) - (var(--front-half, 0px) + var(--depth) * 4cqb) * var(--back));
+  rotate: calc(var(--tilt) * var(--front));
+  /* Three strips stay behind the one in front; the fourth is gone. */
+  opacity: calc(min(1, var(--in) * 2.5) * clamp(0, 4 - var(--depth), 1));
+  clip-path: inset(
+    calc(-6cqb * var(--front)) calc(-6cqi * var(--front)) calc((100% - 4cqb - var(--story-radius-board)) * var(--back)) calc(-6cqi * var(--front)) round
+      var(--story-radius-board)
+  );
 }
 
 .obs-board[data-board='cream'] {
@@ -39,33 +103,14 @@
   --board-fg: var(--vinyl-fluor);
 }
 
-/* Not landed yet: waiting above the stack. The forecast waits in place, a size up. */
-.obs-board[data-state='ahead'] {
-  visibility: hidden;
-  opacity: 0;
-  translate: 0 calc(-50% - 8cqb);
+/* The forecast arrives a size up. */
+.obs-board[data-forecast] {
+  scale: calc(1.1 - 0.1 * var(--in));
 }
 
-.obs-board[data-forecast][data-state='ahead'] {
-  translate: 0 -50%;
-  scale: 1.1;
-}
-
-/* Passed: level, a quarter toward the ground, showing 4cqb of its top edge above the next one. */
-.obs-board:is([data-state='behind'], [data-state='gone']) {
-  translate: 0 calc(var(--front-half, 0px) * -1 - var(--depth) * 4cqb);
-  rotate: 0deg;
-  background: color-mix(in oklch, var(--board-bg) 75%, var(--color-bg));
-  clip-path: inset(0 0 calc(100% - 4cqb - var(--story-radius-board)) 0 round var(--story-radius-board));
-}
-
-.obs-board:is([data-state='behind'], [data-state='gone']) > * {
-  opacity: 0;
-}
-
-.obs-board[data-state='gone'] {
-  visibility: hidden;
-  opacity: 0;
+/* A strip carries no words. */
+.obs-board > * {
+  opacity: clamp(0, 1 - var(--back) * 2.5, 1);
 }
 
 /* Next year's sticker hangs on the forecast's top corner. */
@@ -84,34 +129,81 @@
   color: var(--vinyl-ink);
 }
 
-.obs-board:not([data-state='front']) .obs-year {
+.obs-board:not([data-front]) .obs-year {
   scale: 0.25;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .obs-board {
-    transition:
-      translate var(--duration-medium) var(--ease-snap),
-      rotate var(--duration-medium) var(--ease-snap),
-      scale var(--duration-medium) var(--ease-snap),
-      clip-path var(--duration-medium) var(--ease-snap),
-      background-color var(--duration-medium) linear,
-      opacity var(--duration-quick) linear,
-      visibility var(--duration-medium) linear;
-  }
+/* Up, the count, down: one row under the stack, above the share bar's plate and inside the frame's tap zone. */
+.obs-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4cqi;
+}
 
-  .obs-board > p {
-    transition: opacity var(--duration-quick) linear;
-  }
+/* Wide enough for two digits on each side: the buttons do not move when the count changes. */
+.obs-counter {
+  min-inline-size: 9ch;
+  text-align: center;
+}
 
-  /* The sticker pops 0.3 s after its board lands, and leaves at once. */
-  .obs-board[data-state='front'] .obs-year {
-    transition:
-      scale var(--duration-very-slow) var(--ease-bounce) 0.3s,
-      opacity var(--duration-micro) linear 0.3s;
+/* The player's own round button: the story's ink on a ground a step toward it. */
+.obs-move {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: max(var(--tap-target), 12cqi);
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  /* Mixed in oklab: in oklch the hue travels between the two. */
+  background: color-mix(in oklab, var(--color-fg) 16%, var(--color-bg));
+  color: var(--color-fg);
+  cursor: pointer;
+}
+
+.obs-move svg {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* No board that way: it keeps its place and its focus, and says so. */
+.obs-move[aria-disabled='true'] {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.obs-move:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.obs-move:not([aria-disabled='true']):active {
+  scale: 0.94;
+}
+
+@media (hover: hover) {
+  .obs-move:not([aria-disabled='true']):hover {
+    background: color-mix(in oklab, var(--color-fg) 26%, var(--color-bg));
   }
 }
 
-.obs-counter {
-  text-align: center;
+@media (prefers-reduced-motion: no-preference) {
+  .obs-move {
+    transition:
+      scale var(--duration-micro) var(--ease-out),
+      background-color var(--duration-quick) linear,
+      opacity var(--duration-quick) linear;
+  }
+
+  /* The sticker pops 0.3 s after its board is in front, and leaves at once. */
+  .obs-board[data-front] .obs-year {
+    transition: scale var(--duration-very-slow) var(--ease-bounce) 0.3s;
+  }
 }

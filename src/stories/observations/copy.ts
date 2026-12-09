@@ -48,6 +48,14 @@ export function boards(data: WrappedData): Board[] {
   return texts.map((text, index) => ({ text, tone: TONES[index % TONES.length], forecast: index === texts.length - 1 }))
 }
 
+/** The buttons that move the boards, for assistive technology. `Anterior` and `Siguiente` alone are the player's story arrows. */
+export const MOVES = { group: 'Observaciones', previous: 'Observación anterior', next: 'Observación siguiente' } as const
+
+/** What a screen reader hears when the person moves to a board. */
+export function announce(position: number, total: number, text: string): string {
+  return `Observación ${counter(position, total)}: ${text}`
+}
+
 export function counter(position: number, total: number): string {
   return `${formatCount(position)} de ${formatCount(total)}`
 }

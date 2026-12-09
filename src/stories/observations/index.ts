@@ -9,6 +9,8 @@ const story: StoryDefinition = {
   // Counted only on the last board: the story holds the clock while boards remain.
   duration: 4,
   theme: 'guava',
+  // Two buttons move the boards.
+  interactive: true,
   // A forecast alone is not worth a story that promises observations.
   available: (data) => observations(data).length > 0,
   describe,
