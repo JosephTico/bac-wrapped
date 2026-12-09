@@ -493,7 +493,10 @@
   }
 
   :is(.drop-more, .upload-footer a) {
-    transition: scale var(--duration-micro) var(--ease-out);
+    transition:
+      scale var(--duration-micro) var(--ease-out),
+      background-color var(--duration-quick) var(--ease-out),
+      box-shadow var(--duration-quick) var(--ease-out);
   }
 }
 
@@ -501,7 +504,19 @@
   scale: var(--scale-tiny);
 }
 
-/* A link in the text gives under the finger as the buttons do. */
+/*
+ * A link in the text answers the pointer as a quiet button does: its ground goes a step darker, in the
+ * wash of the surface it is on. The shadow spreads the wash past the letters without moving the line.
+ */
+@media (hover: hover) and (pointer: fine) {
+  :is(.drop-more, .upload-footer a):hover {
+    border-radius: var(--radius-sm);
+    background: var(--button-wash-hover);
+    box-shadow: 0 0 0 0.3em var(--button-wash-hover);
+  }
+}
+
+/* And gives under the finger as the buttons do. */
 :is(.drop-more, .upload-footer a):active {
   scale: var(--scale-medium);
 }

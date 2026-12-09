@@ -80,6 +80,8 @@
   color: var(--color-on-surface);
   font-size: var(--text-base);
   line-height: var(--leading-body);
+  /* What a link's ground turns under the pointer: the placards' own step, not the red page's. */
+  --button-wash-hover: color-mix(in oklch, var(--color-on-surface) 16%, transparent);
 }
 
 .policy ::selection {
@@ -138,14 +140,36 @@
   padding-block: var(--space-sm);
 }
 
+/* A link answers the pointer as on the home page: its ground goes a step darker, spread past the letters by a shadow. */
+@media (hover: hover) and (pointer: fine) {
+  .policy a:hover {
+    border-radius: var(--radius-sm);
+    background: var(--button-wash-hover);
+    box-shadow: 0 0 0 0.3em var(--button-wash-hover);
+  }
+}
+
 /* The two ways back give under the finger as the home page's links do. */
 :is(.policy-home, .policy-back a):active {
   scale: var(--scale-medium);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  :is(.policy-home, .policy-back a) {
+  .policy a {
+    transition:
+      background-color var(--duration-quick) var(--ease-out),
+      box-shadow var(--duration-quick) var(--ease-out);
+  }
+
+  .policy-home {
     transition: scale var(--duration-micro) var(--ease-out);
+  }
+
+  .policy .policy-back a {
+    transition:
+      scale var(--duration-micro) var(--ease-out),
+      background-color var(--duration-quick) var(--ease-out),
+      box-shadow var(--duration-quick) var(--ease-out);
   }
 }
 

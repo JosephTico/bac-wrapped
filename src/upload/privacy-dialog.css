@@ -7,6 +7,8 @@
 .privacy-dialog {
   --dialog-line: color-mix(in oklch, var(--color-on-surface) 14%, transparent);
   --dialog-wash: color-mix(in oklch, var(--color-on-surface) 7%, transparent);
+  /* What a link's ground turns under the pointer: the placards' own step, not the red page's. */
+  --button-wash-hover: color-mix(in oklch, var(--color-on-surface) 16%, transparent);
 
   inset-block: auto 0;
   inline-size: min(100%, 32rem);
@@ -374,9 +376,24 @@
       translate var(--duration-quick) var(--ease-smooth-out);
   }
 
-  .privacy-dialog-close button,
-  .privacy-dialog-links a {
+  .privacy-dialog-close button {
     transition: scale var(--duration-micro) var(--ease-out);
+  }
+
+  .privacy-dialog-links a {
+    transition:
+      scale var(--duration-micro) var(--ease-out),
+      background-color var(--duration-quick) var(--ease-out),
+      box-shadow var(--duration-quick) var(--ease-out);
+  }
+}
+
+/* A link answers the pointer as on the page: see `upload.css`. */
+@media (hover: hover) and (pointer: fine) {
+  .privacy-dialog-links a:hover {
+    border-radius: var(--radius-sm);
+    background: var(--button-wash-hover);
+    box-shadow: 0 0 0 0.3em var(--button-wash-hover);
   }
 }
 
