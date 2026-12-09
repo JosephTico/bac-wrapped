@@ -23,9 +23,7 @@ describe('merchant rules listing guard', () => {
   })
 
   it('never lists a municipality', () => {
-    const bad = MERCHANT_RULES.filter((rule) =>
-      [rule.pattern, rule.key, rule.name].some((text) => plain(text).startsWith('municipalidad')),
-    )
+    const bad = MERCHANT_RULES.filter((rule) => [rule.pattern, rule.key, rule.name].some((text) => plain(text).startsWith('municipalidad')))
     expect(bad.map((rule) => rule.pattern)).toEqual([])
   })
 
