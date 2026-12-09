@@ -15,12 +15,13 @@
  * `country` is set only for merchants in one country; for multinational
  * brands it stays null and the `Lugar` of the purchase decides.
  *
- * What may be listed: brands and chains that operate in Costa Rica or are
- * used from it (airlines, online services), and Costa Rican merchants.
- * Nothing that exists only in another country, chain or single place: this
- * list ships with the app, and a restaurant abroad in it says where whoever
- * wrote the list has been. Purchases abroad are classified by name and, when
- * personalisation is on, by the AI, as any unknown merchant is.
+ * What may be listed: Costa Rican merchants, and brands known across
+ * borders (multinationals, the large chains a traveller meets, airlines,
+ * online services), which carry no country and no city. Never a single
+ * place abroad, nor a chain of one foreign city: this list ships with the
+ * app, and a restaurant abroad in it says where whoever wrote the list has
+ * been. Those purchases are classified by name and, when personalisation is
+ * on, by the AI, as any unknown merchant is.
  *
  * A chain is matched by its name, never by one of its branches: no pattern
  * ends in a branch's place (a mall, a neighbourhood, a town cut short) and a
@@ -45,6 +46,9 @@ export interface MerchantRule extends MerchantInfo {
 
 export const MERCHANT_RULES: MerchantRule[] = [
   { pattern: '1password', match: 'prefix', key: '1PASSWORD', name: '1Password', category: 'software', online: true, country: null, city: null },
+  { pattern: '7 eleven', match: 'prefix', key: '7-ELEVEN', name: '7-Eleven', category: 'convenience', online: false, country: null, city: null },
+  { pattern: '7-eleven', match: 'prefix', key: '7-ELEVEN', name: '7-Eleven', category: 'convenience', online: false, country: null, city: null },
+  { pattern: '7eleven', match: 'prefix', key: '7-ELEVEN', name: '7-Eleven', category: 'convenience', online: false, country: null, city: null },
   { pattern: 'abu store', match: 'exact', key: 'ABU STORE', name: 'Abu Store', category: 'shopping', online: false, country: 'CR', city: 'Alajuela' },
   { pattern: 'adidas', match: 'prefix', key: 'ADIDAS', name: 'Adidas', category: 'shopping', online: false, country: null, city: null },
   { pattern: 'aeromexico', match: 'prefix', key: 'AEROMEXICO', name: 'Aeroméxico', category: 'travel', online: true, country: null, city: null },
@@ -107,6 +111,7 @@ export const MERCHANT_RULES: MerchantRule[] = [
   { pattern: 'c.n.f.l', match: 'prefix', key: 'CNFL', name: 'CNFL', category: 'utilities', online: true, country: null, city: null },
   { pattern: 'cachos', match: 'prefix', key: 'CACHOS', name: 'Cachos', category: 'shopping', online: false, country: 'CR', city: null },
   { pattern: 'cafe otoya', match: 'exact', key: 'CAFE OTOYA', name: 'Café Otoya', category: 'cafes', online: false, country: 'CR', city: 'San José' },
+  { pattern: 'cafe sirena', match: 'prefix', key: 'CAFE SIRENA', name: 'Starbucks', category: 'cafes', online: false, country: null, city: null },
   { pattern: 'cafeteria el buen gus', match: 'exact', key: 'CAFETERIA EL BUEN GUS', name: 'Cafetería El Buen Gusto', category: 'cafes', online: false, country: 'CR', city: 'Cartago' },
   { pattern: 'cafeteria happy', match: 'exact', key: 'CAFETERIA HAPPY', name: 'Cafetería Happy', category: 'cafes', online: false, country: 'CR', city: 'San José' },
   { pattern: 'calanthe', match: 'exact', key: 'CALANTHE', name: 'Calanthe', category: 'shopping', online: false, country: 'CR', city: 'Alajuela' },
@@ -123,6 +128,7 @@ export const MERCHANT_RULES: MerchantRule[] = [
   { pattern: 'charly\'s cafe', match: 'exact', key: 'CHARLY\'S CAFE', name: 'Charly\'s Café', category: 'cafes', online: false, country: 'CR', city: 'San Ramón' },
   { pattern: 'chatgpt', match: 'prefix', key: 'OPENAI', name: 'ChatGPT', category: 'software', online: true, country: null, city: null },
   { pattern: 'chilis', match: 'prefix', key: 'CHILIS', name: 'Chili\'s', category: 'restaurants', online: false, country: null, city: null },
+  { pattern: 'chipotle mex gr online', match: 'exact', key: 'CHIPOTLE EN LINEA', name: 'Chipotle', category: 'restaurants', online: true, country: null, city: null },
   { pattern: 'cine magaly', match: 'exact', key: 'CINE MAGALY', name: 'Cine Magaly', category: 'entertainment', online: false, country: 'CR', city: 'San José' },
   { pattern: 'cinemark', match: 'prefix', key: 'CINEMARK', name: 'Cinemark', category: 'entertainment', online: false, country: null, city: null },
   { pattern: 'ciros rest bar', match: 'exact', key: 'CIROS REST BAR', name: 'Ciros Rest Bar', category: 'bars', online: false, country: 'CR', city: 'San José' },
@@ -143,6 +149,7 @@ export const MERCHANT_RULES: MerchantRule[] = [
   { pattern: 'coopepalmares', match: 'prefix', key: 'COOPEPALMARES', name: 'Coopepalmares', category: 'groceries', online: false, country: 'CR', city: null },
   { pattern: 'copa airline', match: 'prefix', key: 'COPA AIRLINES', name: 'Copa Airlines', category: 'travel', online: true, country: null, city: null },
   { pattern: 'cortinas y pensianas', match: 'prefix', key: 'CORTINAS Y PERSIANAS', name: 'Cortinas y Persianas', category: 'home', online: false, country: 'CR', city: null },
+  { pattern: 'crumbl', match: 'prefix', key: 'CRUMBL', name: 'Crumbl', category: 'cafes', online: false, country: null, city: null },
   { pattern: 'crunch fitness', match: 'prefix', key: 'CRUNCH FITNESS', name: 'Crunch Fitness', category: 'fitness', online: false, country: null, city: null },
   { pattern: 'crunchyroll', match: 'prefix', key: 'CRUNCHYROLL', name: 'Crunchyroll', category: 'streaming', online: true, country: null, city: null },
   { pattern: 'd angelo pasteleria', match: 'exact', key: 'D ANGELO PASTELERIA', name: 'D\'Angelo Pastelería', category: 'cafes', online: false, country: 'CR', city: 'La Unión' },
@@ -178,6 +185,7 @@ export const MERCHANT_RULES: MerchantRule[] = [
   { pattern: 'ecofarma', match: 'prefix', key: 'ECOFARMA', name: 'EcoFarma', category: 'health', online: false, country: 'CR', city: null },
   { pattern: 'ecommerce farmavalue', match: 'prefix', key: 'FARMAVALUE', name: 'Farmavalue', category: 'health', online: false, country: 'CR', city: null },
   { pattern: 'ekono', match: 'prefix', key: 'EKONO', name: 'Ekono', category: 'shopping', online: false, country: 'CR', city: null },
+  { pattern: 'el corte ingles', match: 'prefix', key: 'EL CORTE INGLES', name: 'El Corte Inglés', category: 'shopping', online: false, country: null, city: null },
   { pattern: 'el porco', match: 'exact', key: 'EL PORCO', name: 'El Porco', category: 'restaurants', online: false, country: 'CR', city: 'San José' },
   { pattern: 'el rio market', match: 'exact', key: 'EL RIO MARKET', name: 'El Río Market', category: 'bars', online: false, country: 'CR', city: 'Alajuela' },
   { pattern: 'el tramito a granel', match: 'exact', key: 'EL TRAMITO A GRANEL', name: 'El Tramito a Granel', category: 'groceries', online: false, country: 'CR', city: 'Cartago' },
@@ -186,6 +194,7 @@ export const MERCHANT_RULES: MerchantRule[] = [
   { pattern: 'epa', match: 'prefix', key: 'EPA', name: 'EPA', category: 'home', online: false, country: null, city: null },
   { pattern: 'event cr', match: 'prefix', key: 'EVENTCR', name: 'EventCR', category: 'entertainment', online: true, country: null, city: null },
   { pattern: 'eventcr', match: 'prefix', key: 'EVENTCR', name: 'EventCR', category: 'entertainment', online: true, country: null, city: null },
+  { pattern: 'exito', match: 'prefix', key: 'EXITO', name: 'Éxito', category: 'groceries', online: false, country: null, city: null },
   { pattern: 'expedia', match: 'prefix', key: 'EXPEDIA', name: 'Expedia', category: 'travel', online: true, country: null, city: null },
   { pattern: 'farma virgen de loreto', match: 'exact', key: 'FARMA VIRGEN DE LORETO', name: 'Farma Virgen de Loreto', category: 'health', online: false, country: 'CR', city: 'Palmares' },
   { pattern: 'farmacia coral', match: 'exact', key: 'FARMACIA CORAL', name: 'Farmacia Coral', category: 'health', online: false, country: 'CR', city: 'Alajuela' },
@@ -203,6 +212,7 @@ export const MERCHANT_RULES: MerchantRule[] = [
   { pattern: 'ferreteria el punto', match: 'exact', key: 'FERRETERIA EL PUNTO', name: 'Ferretería El Punto', category: 'home', online: false, country: 'CR', city: 'Montes de Oca' },
   { pattern: 'ferreteria epa', match: 'prefix', key: 'EPA', name: 'EPA', category: 'home', online: false, country: null, city: null },
   { pattern: 'ferreteria rincon', match: 'exact', key: 'FERRETERIA RINCON', name: 'Ferretería Rincón', category: 'home', online: false, country: 'CR', city: 'Palmares' },
+  { pattern: 'five guys', match: 'prefix', key: 'FIVE GUYS', name: 'Five Guys', category: 'restaurants', online: false, country: null, city: null },
   { pattern: 'forever rose', match: 'exact', key: 'FOREVER ROSE', name: 'Forever Rose', category: 'shopping', online: false, country: 'CR', city: 'Palmares' },
   { pattern: 'four fitt', match: 'exact', key: 'FOUR FITT', name: 'Four Fitt', category: 'fitness', online: false, country: 'CR', city: 'Heredia' },
   { pattern: 'fresh market', match: 'prefix', key: 'FRESH MARKET', name: 'Fresh Market', category: 'convenience', online: false, country: 'CR', city: null },
@@ -253,6 +263,7 @@ export const MERCHANT_RULES: MerchantRule[] = [
   { pattern: 'jinca market', match: 'exact', key: 'JINCA MARKET', name: 'Jinca Market', category: 'groceries', online: false, country: 'CR', city: 'Central' },
   { pattern: 'kanela boutique', match: 'exact', key: 'KANELA BOUTIQUE', name: 'Kanela Boutique', category: 'shopping', online: false, country: 'CR', city: 'Palmares' },
   { pattern: 'kfc', match: 'prefix', key: 'KFC', name: 'KFC', category: 'restaurants', online: false, country: null, city: null },
+  { pattern: 'kiko milano', match: 'prefix', key: 'KIKO MILANO', name: 'Kiko Milano', category: 'shopping', online: false, country: null, city: null },
   { pattern: 'kimchis', match: 'exact', key: 'KIMCHIS', name: 'Kimchis', category: 'restaurants', online: false, country: 'CR', city: null },
   { pattern: 'koki beach', match: 'exact', key: 'KOKI BEACH', name: 'Koki Beach', category: 'restaurants', online: false, country: 'CR', city: 'Limón' },
   { pattern: 'kolbi', match: 'prefix', key: 'KOLBI', name: 'kölbi', category: 'utilities', online: true, country: null, city: null },
@@ -271,11 +282,13 @@ export const MERCHANT_RULES: MerchantRule[] = [
   { pattern: 'le sucree patisserie', match: 'exact', key: 'LE SUCREE PATISSERIE', name: 'Le Sucrée Patisserie', category: 'cafes', online: false, country: 'CR', city: 'San Ramón' },
   { pattern: 'le toile', match: 'exact', key: 'LE TOILE', name: 'Le Toile', category: 'restaurants', online: false, country: 'CR', city: 'Guanacaste' },
   { pattern: 'lebanese cuisine', match: 'exact', key: 'LEBANESE CUISINE', name: 'Lebanese Cuisine', category: 'restaurants', online: false, country: 'CR', city: 'San José' },
+  { pattern: 'lefties', match: 'prefix', key: 'LEFTIES', name: 'Lefties', category: 'shopping', online: false, country: null, city: null },
   { pattern: 'libreria internacional', match: 'prefix', key: 'LIBRERIA INTERNACIONAL', name: 'Librería Internacional', category: 'shopping', online: false, country: 'CR', city: null },
   { pattern: 'licorera sos', match: 'exact', key: 'LICORERA SOS', name: 'Licorera SOS', category: 'bars', online: false, country: 'CR', city: 'Alajuela' },
   { pattern: 'licorera super el sol', match: 'exact', key: 'LICORERA SUPER EL SOL', name: 'Licorera Súper El Sol', category: 'bars', online: false, country: 'CR', city: 'Palmares' },
   { pattern: 'liverpool bar y grill', match: 'exact', key: 'LIVERPOOL BAR Y GRILL', name: 'Liverpool Bar y Grill', category: 'bars', online: false, country: 'CR', city: 'Alajuela' },
   { pattern: 'lunix club', match: 'exact', key: 'LUNIX CLUB', name: 'Lunix Club', category: 'bars', online: false, country: 'CR', city: 'Central' },
+  { pattern: 'lyft', match: 'prefix', key: 'LYFT', name: 'Lyft', category: 'transport', online: false, country: null, city: null },
   { pattern: 'macarena boutique', match: 'exact', key: 'MACARENA BOUTIQUE', name: 'Macarena Boutique', category: 'shopping', online: false, country: 'CR', city: 'Alajuela' },
   { pattern: 'macrobiot salud y vida', match: 'exact', key: 'MACROBIOT SALUD Y VIDA', name: 'Macrobiótica Salud y Vida', category: 'health', online: false, country: 'CR', city: 'Palmares' },
   { pattern: 'maderas san carlos', match: 'exact', key: 'MADERAS SAN CARLOS', name: 'Maderas San Carlos', category: 'home', online: false, country: 'CR', city: 'Alajuela' },
@@ -305,6 +318,7 @@ export const MERCHANT_RULES: MerchantRule[] = [
   { pattern: 'mini market escalante', match: 'exact', key: 'MINI MARKET ESCALANTE', name: 'Mini Market Escalante', category: 'convenience', online: false, country: 'CR', city: 'San José' },
   { pattern: 'minisuper la plaza', match: 'exact', key: 'MINISUPER LA PLAZA', name: 'Minisúper La Plaza', category: 'convenience', online: false, country: 'CR', city: 'Palmares' },
   { pattern: 'mistura meat restauran', match: 'exact', key: 'MISTURA MEAT RESTAURAN', name: 'Mistura', category: 'restaurants', online: false, country: 'CR', city: 'San José' },
+  { pattern: 'mixue', match: 'prefix', key: 'MIXUE', name: 'Mixue', category: 'cafes', online: false, country: null, city: null },
   { pattern: 'mk cosa deliciosa', match: 'exact', key: 'MK COSA DELICIOSA', name: 'Cosa Deliciosa', category: 'cafes', online: false, country: 'CR', city: 'San José' },
   { pattern: 'momentos bar restauran', match: 'prefix', key: 'MOMENTOS BAR RESTAURAN', name: 'Momentos Bar Restaurante', category: 'restaurants', online: false, country: 'CR', city: null },
   { pattern: 'monge flormar', match: 'prefix', key: 'MONGE FLORMAR', name: 'Flormar', category: 'shopping', online: false, country: 'CR', city: null },
@@ -342,6 +356,7 @@ export const MERCHANT_RULES: MerchantRule[] = [
   { pattern: 'openrouter', match: 'prefix', key: 'OPENROUTER', name: 'OpenRouter', category: 'software', online: true, country: null, city: null },
   { pattern: 'osman supermercado', match: 'exact', key: 'OSMAN SUPERMERCADO', name: 'Osman Supermercado', category: 'groceries', online: false, country: 'CR', city: 'Alajuela' },
   { pattern: 'outback', match: 'prefix', key: 'OUTBACK', name: 'Outback Steakhouse', category: 'restaurants', online: false, country: null, city: null },
+  { pattern: 'oxxo', match: 'prefix', key: 'OXXO', name: 'OXXO', category: 'convenience', online: false, country: null, city: null },
   { pattern: 'paddle.net', match: 'prefix', key: 'PADDLE.NET', name: 'Paddle', category: 'software', online: true, country: null, city: null },
   { pattern: 'pali', match: 'prefix', key: 'PALI', name: 'Palí', category: 'groceries', online: false, country: 'CR', city: null },
   { pattern: 'palmacel', match: 'exact', key: 'PALMACEL', name: 'Palmacel', category: 'shopping', online: false, country: 'CR', city: 'Alajuela' },
@@ -373,6 +388,7 @@ export const MERCHANT_RULES: MerchantRule[] = [
   { pattern: 'pops', match: 'prefix', key: 'POPS', name: 'POPS', category: 'cafes', online: false, country: 'CR', city: null },
   { pattern: 'price smart', match: 'prefix', key: 'PRICESMART', name: 'PriceSmart', category: 'groceries', online: false, country: null, city: null },
   { pattern: 'pricesmart', match: 'prefix', key: 'PRICESMART', name: 'PriceSmart', category: 'groceries', online: false, country: null, city: null },
+  { pattern: 'primark', match: 'prefix', key: 'PRIMARK', name: 'Primark', category: 'shopping', online: false, country: null, city: null },
   { pattern: 'publitickets', match: 'prefix', key: 'PUBLITIQUETS', name: 'Publitickets', category: 'entertainment', online: true, country: null, city: null },
   { pattern: 'publitiquets', match: 'prefix', key: 'PUBLITIQUETS', name: 'Publitickets', category: 'entertainment', online: true, country: null, city: null },
   { pattern: 'puente espacial', match: 'exact', key: 'PUENTE ESPACIAL', name: 'Puente Espacial', category: 'shopping', online: false, country: 'CR', city: 'Central' },
@@ -388,6 +404,7 @@ export const MERCHANT_RULES: MerchantRule[] = [
   { pattern: 'rappi', match: 'prefix', key: 'RAPPI', name: 'Rappi', category: 'delivery', online: false, country: null, city: null },
   { pattern: 'recoleta cafe bistro', match: 'exact', key: 'RECOLETA CAFE BISTRO', name: 'Recoleta Café Bistro', category: 'cafes', online: false, country: 'CR', city: 'San José' },
   { pattern: 'rei.com', match: 'prefix', key: 'REI', name: 'REI', category: 'shopping', online: true, country: null, city: null },
+  { pattern: 'renfe', match: 'prefix', key: 'RENFE', name: 'Renfe', category: 'transport', online: true, country: null, city: null },
   { pattern: 'repuestos la bomba', match: 'exact', key: 'REPUESTOS LA BOMBA', name: 'Repuestos La Bomba', category: 'shopping', online: false, country: 'CR', city: 'Palmares' },
   { pattern: 'resident advisor', match: 'prefix', key: 'RESIDENT ADVISOR', name: 'Resident Advisor', category: 'entertainment', online: true, country: null, city: null },
   { pattern: 'rest savanna buffet', match: 'exact', key: 'REST SAVANNA BUFFET', name: 'Rest Savanna Buffet', category: 'restaurants', online: false, country: 'CR', city: 'Montes de Oro' },
@@ -419,9 +436,11 @@ export const MERCHANT_RULES: MerchantRule[] = [
   { pattern: 'sabor de calle', match: 'prefix', key: 'SABOR DE CALLE', name: 'Sabor de Calle', category: 'restaurants', online: false, country: 'CR', city: null },
   { pattern: 'salsa brava beach clu', match: 'exact', key: 'SALSA BRAVA BEACH CLU', name: 'Salsa Brava', category: 'restaurants', online: false, country: 'CR', city: 'Talamanca' },
   { pattern: 'salsas primitivas', match: 'prefix', key: 'SALSAS PRIMITIVAS', name: 'Salsas Primitivas (Chile Monoloco)', category: 'groceries', online: false, country: 'CR', city: null },
+  { pattern: 'sanborns', match: 'prefix', key: 'SANBORNS', name: 'Sanborns', category: 'shopping', online: false, country: null, city: null },
   { pattern: 'santo pecado', match: 'prefix', key: 'SANTO PECADO', name: 'Santo Pecado', category: 'restaurants', online: false, country: 'CR', city: null },
   { pattern: 'seatgeek', match: 'prefix', key: 'SEATGEEK', name: 'SeatGeek', category: 'entertainment', online: true, country: null, city: null },
   { pattern: 'sencha', match: 'prefix', key: 'SENCHA', name: 'Sencha Tea Bar', category: 'cafes', online: false, country: 'CR', city: null },
+  { pattern: 'sephora', match: 'prefix', key: 'SEPHORA', name: 'Sephora', category: 'shopping', online: false, country: null, city: null },
   { pattern: 'serv uber', match: 'prefix', key: 'UBER', name: 'Uber', category: 'transport', online: false, country: null, city: null },
   { pattern: 'serv uber eats', match: 'prefix', key: 'UBER EATS', name: 'Uber Eats', category: 'delivery', online: false, country: null, city: null },
   { pattern: 'servicentro metropoli', match: 'exact', key: 'SERVICENTRO METROPOLI', name: 'Servicentro Metrópoli', category: 'fuel', online: false, country: 'CR', city: 'Palmares' },
@@ -468,10 +487,12 @@ export const MERCHANT_RULES: MerchantRule[] = [
   { pattern: 'supermercado unicasa', match: 'exact', key: 'SUPERMERCADO UNICASA', name: 'Unicasa', category: 'groceries', online: false, country: 'CR', city: 'San José' },
   { pattern: 'sushi today', match: 'exact', key: 'SUSHI TODAY', name: 'Sushi Today', category: 'restaurants', online: false, country: 'CR', city: 'San José' },
   { pattern: 'syr', match: 'prefix', key: 'SYR', name: 'SYR', category: 'shopping', online: false, country: 'CR', city: null },
+  { pattern: 't j maxx', match: 'prefix', key: 'T J MAXX', name: 'T.J. Maxx', category: 'shopping', online: false, country: null, city: null },
   { pattern: 'taco bell', match: 'prefix', key: 'TACO BELL', name: 'Taco Bell', category: 'restaurants', online: false, country: null, city: null },
   { pattern: 'taglio', match: 'exact', key: 'TAGLIO', name: 'Taglio', category: 'restaurants', online: false, country: 'CR', city: 'San José' },
   { pattern: 'tamaburger', match: 'exact', key: 'TAMABURGER', name: 'TamaBurger', category: 'restaurants', online: false, country: 'CR', city: 'Guanacaste' },
   { pattern: 'tang dian xuan', match: 'exact', key: 'TANG DIAN XUAN', name: 'Tang Dian Xuan', category: 'restaurants', online: false, country: 'CR', city: 'San José' },
+  { pattern: 'target', match: 'prefix', key: 'TARGET', name: 'Target', category: 'shopping', online: false, country: null, city: null },
   { pattern: 'taylor s dine y grill', match: 'exact', key: 'TAYLOR S DINE Y GRILL', name: 'Taylor\'s Dine y Grill', category: 'restaurants', online: false, country: 'CR', city: 'Limón' },
   { pattern: 'telecable', match: 'prefix', key: 'TELECABLE', name: 'Telecable', category: 'utilities', online: true, country: null, city: null },
   { pattern: 'temu', match: 'prefix', key: 'TEMU', name: 'Temu', category: 'shopping', online: true, country: null, city: null },
@@ -480,6 +501,7 @@ export const MERCHANT_RULES: MerchantRule[] = [
   { pattern: 'the pink pork', match: 'exact', key: 'THE PINK PORK', name: 'The Pink Pork', category: 'restaurants', online: false, country: 'CR', city: 'San José' },
   { pattern: 'tic tac autoservicio', match: 'exact', key: 'TIC TAC AUTOSERVICIO', name: 'Tic Tac Autoservicio', category: 'convenience', online: false, country: 'CR', city: 'Alajuela' },
   { pattern: 'tienda blanco', match: 'exact', key: 'TIENDA BLANCO', name: 'Tienda Blanco', category: 'shopping', online: false, country: 'CR', city: 'Alajuela' },
+  { pattern: 'tienda leonisa', match: 'prefix', key: 'TIENDA LEONISA', name: 'Leonisa', category: 'shopping', online: false, country: null, city: null },
   { pattern: 'tienda productos sensa', match: 'exact', key: 'TIENDA PRODUCTOS SENSA', name: 'Tienda Productos Sensa', category: 'shopping', online: false, country: 'CR', city: 'San José' },
   { pattern: 'tienda y bazar brisas', match: 'exact', key: 'TIENDA Y BAZAR BRISAS', name: 'Tienda y Bazar Brisas', category: 'shopping', online: false, country: 'CR', city: 'Guanacaste' },
   { pattern: 'tiendas aliss', match: 'prefix', key: 'ALISS', name: 'Aliss', category: 'shopping', online: false, country: 'CR', city: null },
@@ -496,11 +518,13 @@ export const MERCHANT_RULES: MerchantRule[] = [
   { pattern: 'ue *', match: 'prefix', key: 'UBER EATS', name: 'Uber Eats', category: 'delivery', online: false, country: null, city: null },
   { pattern: 'ue costa rica', match: 'prefix', key: 'UBER EATS', name: 'Uber Eats', category: 'delivery', online: false, country: null, city: null },
   { pattern: 'unimart', match: 'prefix', key: 'UNIMART', name: 'Unimart', category: 'shopping', online: true, country: null, city: null },
+  { pattern: 'uniqlo', match: 'prefix', key: 'UNIQLO', name: 'Uniqlo', category: 'shopping', online: false, country: null, city: null },
   { pattern: 'uscustoms trustedtraveler', match: 'exact', key: 'USCUSTOMS TRUSTEDTRAVELER', name: 'US Customs Trusted Traveler', category: 'other', online: true, country: null, city: null },
   { pattern: 'varo s pizza', match: 'exact', key: 'VARO S PIZZA', name: 'Varo\'s Pizza', category: 'restaurants', online: false, country: 'CR', city: 'Alajuela' },
   { pattern: 'vast.ai', match: 'prefix', key: 'VAST.AI', name: 'Vast.ai', category: 'software', online: true, country: null, city: null },
   { pattern: 'viasat', match: 'prefix', key: 'VIASAT', name: 'Viasat', category: 'utilities', online: true, country: null, city: null },
   { pattern: 'vindi', match: 'prefix', key: 'VINDI', name: 'Vindi', category: 'convenience', online: false, country: 'CR', city: null },
+  { pattern: 'vodafone', match: 'prefix', key: 'VODAFONE', name: 'Vodafone', category: 'utilities', online: false, country: null, city: null },
   { pattern: 'volaris', match: 'prefix', key: 'VOLARIS', name: 'Volaris', category: 'travel', online: true, country: null, city: null },
   { pattern: 'walmart', match: 'prefix', key: 'WALMART', name: 'Walmart', category: 'groceries', online: false, country: null, city: null },
   { pattern: 'webcheckout naviera ta', match: 'exact', key: 'WEBCHECKOUT NAVIERA TA', name: 'Naviera Tambor', category: 'transport', online: true, country: null, city: null },
