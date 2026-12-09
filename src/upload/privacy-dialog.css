@@ -1,0 +1,417 @@
+/*
+ * The privacy dialog: a cream board like the placard, calm and solid. A sheet
+ * from the bottom on a phone, a centred card on a wide screen. The lock is its
+ * one accent.
+ */
+
+.privacy-dialog {
+  --dialog-line: color-mix(in oklch, var(--color-on-surface) 14%, transparent);
+  --dialog-wash: color-mix(in oklch, var(--color-on-surface) 7%, transparent);
+
+  inset-block: auto 0;
+  inline-size: min(100%, 32rem);
+  max-inline-size: none;
+  max-block-size: calc(100dvh - var(--space-sm));
+  margin-block: 0;
+  padding: 0;
+  border: 0;
+  border-start-start-radius: var(--radius-lg);
+  border-start-end-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-on-surface);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  box-shadow: var(--shadow-lift);
+  overflow: auto;
+  /* With the backdrop's rule below: the page behind does not scroll. */
+  overscroll-behavior: contain;
+  opacity: 0;
+  transition:
+    opacity var(--duration-fast) var(--ease-out),
+    translate var(--duration-fast) var(--ease-out),
+    display var(--duration-fast) allow-discrete,
+    overlay var(--duration-fast) allow-discrete;
+}
+
+.privacy-dialog::backdrop {
+  background: color-mix(in oklch, var(--vinyl-ink) 55%, transparent);
+  overflow: hidden;
+  overscroll-behavior: contain;
+  opacity: 0;
+  transition:
+    opacity var(--duration-fast) var(--ease-out),
+    display var(--duration-fast) allow-discrete,
+    overlay var(--duration-fast) allow-discrete;
+}
+
+/* It opens a little slower than it leaves. */
+.privacy-dialog[open],
+.privacy-dialog[open]::backdrop {
+  opacity: 1;
+  transition-duration: var(--duration-medium);
+}
+
+@starting-style {
+  .privacy-dialog[open],
+  .privacy-dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+/* One movement: the sheet comes up from the foot of the screen. Without motion it only fades. */
+@media (prefers-reduced-motion: no-preference) {
+  .privacy-dialog {
+    translate: 0 100%;
+  }
+
+  .privacy-dialog[open] {
+    translate: 0 0;
+    transition-timing-function: var(--ease-smooth-out);
+  }
+
+  @starting-style {
+    .privacy-dialog[open] {
+      translate: 0 100%;
+    }
+  }
+}
+
+/* A wide screen: a card in the middle, which rises a step into place. */
+@media (width >= 40rem) {
+  .privacy-dialog {
+    inset-block: 0;
+    max-block-size: min(100dvh - 2 * var(--space-xl), 46rem);
+    margin-block: auto;
+    border-radius: var(--radius-lg);
+  }
+
+  .privacy-dialog-body {
+    gap: var(--space-lg);
+    padding: var(--space-xl);
+  }
+
+  .privacy-art {
+    inline-size: 13rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .privacy-dialog {
+      translate: 0 var(--distance-medium);
+    }
+
+    @starting-style {
+      .privacy-dialog[open] {
+        translate: 0 var(--distance-medium);
+      }
+    }
+  }
+}
+
+.privacy-dialog :focus-visible {
+  outline: var(--stroke-route) solid var(--color-on-surface);
+  outline-offset: var(--stroke-rule);
+}
+
+.privacy-dialog ::selection {
+  background: var(--color-on-surface);
+  color: var(--color-surface);
+}
+
+.privacy-dialog-body {
+  position: relative;
+  display: grid;
+  gap: var(--space-md);
+  padding: var(--space-lg);
+  padding-block-end: calc(var(--space-lg) + env(safe-area-inset-bottom, 0px));
+}
+
+/* Not a control: the focus only rests here, so there is nothing to ring. */
+.privacy-dialog-body:focus {
+  outline: none;
+}
+
+.privacy-dialog-close {
+  position: absolute;
+  inset-block-start: var(--space-xs);
+  inset-inline-end: var(--space-xs);
+  margin: 0;
+}
+
+.privacy-dialog-close button {
+  display: grid;
+  place-items: center;
+  inline-size: var(--tap-target);
+  block-size: var(--tap-target);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.privacy-dialog-close .icon {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+}
+
+/* ── The drawing: a statement, the phone that reads it, and the lock on both ── */
+
+.privacy-art {
+  justify-self: start;
+  inline-size: min(100%, 11rem);
+  block-size: auto;
+}
+
+/* A short screen: the drawing gives its room to the text, so the sheet does not have to scroll. */
+@media (height < 700px) {
+  .privacy-art {
+    inline-size: min(100%, 8rem);
+  }
+}
+
+.privacy-art .art-ground {
+  fill: var(--dialog-wash);
+}
+
+.privacy-art .art-ink {
+  fill: var(--color-on-surface);
+}
+
+.privacy-art .art-paper {
+  fill: var(--vinyl-white);
+}
+
+.privacy-art .art-soft {
+  fill: color-mix(in oklch, var(--color-on-surface) 26%, var(--vinyl-white));
+}
+
+.privacy-art .art-edge {
+  fill: var(--vinyl-white);
+  stroke: var(--color-on-surface);
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+
+/* The lock: the accent, cut out from what is behind it by a rim of the board's own cream. */
+.privacy-art .art-rim {
+  fill: var(--color-surface);
+  stroke: var(--color-surface);
+  stroke-width: 12;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.privacy-art .art-lock {
+  fill: var(--color-accent);
+  stroke: var(--color-on-surface);
+  stroke-width: 5;
+  stroke-linejoin: round;
+}
+
+.privacy-art .art-shackle {
+  fill: none;
+  stroke: var(--color-on-surface);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+.privacy-dialog-title {
+  margin: 0;
+  /* Clears the close button on its line. */
+  padding-inline-end: var(--space-lg);
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-size: var(--text-xl);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-display);
+  text-wrap: balance;
+}
+
+/* ── The three points ──────────────────────────────────────────── */
+
+.privacy-points {
+  display: grid;
+  gap: var(--space-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.privacy-point {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-2xs) var(--space-sm);
+  align-items: start;
+}
+
+/* The icon on a tile of its own; the first, what stays with the person, takes the accent. */
+.privacy-point-icon {
+  grid-row: 1 / span 3;
+  display: grid;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border-radius: var(--radius-sm);
+  background: var(--dialog-wash);
+}
+
+.privacy-point[data-kind='device'] .privacy-point-icon {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.privacy-point-icon .icon {
+  inline-size: 1.375rem;
+  block-size: 1.375rem;
+}
+
+.privacy-point > h3 {
+  grid-column: 2;
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-snug);
+}
+
+.privacy-point > p {
+  grid-column: 2;
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+  text-wrap: pretty;
+}
+
+/* ── The person's choice: a switch on a tile, the whole row its target ── */
+
+.privacy-choice {
+  /* Under the whole point, icon included: on a phone the label needs the width. */
+  grid-column: 1 / -1;
+  display: grid;
+  gap: var(--space-2xs);
+  margin-block-start: var(--space-xs);
+  padding: var(--space-2xs) var(--space-sm);
+  border-radius: var(--radius-md);
+  background: var(--dialog-wash);
+}
+
+.privacy-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  min-block-size: var(--tap-target);
+  font-size: var(--text-base);
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-snug);
+  cursor: pointer;
+}
+
+/* Off: an empty track with an ink knob. On: the track fills with ink and the knob lights up. */
+.privacy-switch input {
+  appearance: none;
+  flex: none;
+  position: relative;
+  box-sizing: border-box;
+  inline-size: 3rem;
+  block-size: 1.75rem;
+  margin: 0;
+  border: var(--stroke-rule) solid var(--color-on-surface);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.privacy-switch input::before {
+  content: '';
+  position: absolute;
+  inset-block: 0.1875rem;
+  inset-inline-start: 0.1875rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--color-on-surface);
+}
+
+.privacy-switch input:checked {
+  background: var(--color-on-surface);
+}
+
+.privacy-switch input:checked::before {
+  background: var(--color-accent);
+  translate: 1.25rem 0;
+}
+
+.privacy-switch input:checked:dir(rtl)::before {
+  translate: -1.25rem 0;
+}
+
+/* Held on by a file read with AI: it cannot be moved, and the line under it says why. */
+.privacy-switch:has(input:disabled),
+.privacy-switch input:disabled {
+  cursor: not-allowed;
+}
+
+.privacy-switch input:disabled {
+  opacity: 0.55;
+}
+
+.privacy-held {
+  margin: 0;
+  padding-block-end: var(--space-xs);
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+  text-wrap: pretty;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .privacy-switch input,
+  .privacy-switch input::before {
+    transition:
+      background-color var(--duration-quick) var(--ease-out),
+      translate var(--duration-quick) var(--ease-smooth-out);
+  }
+
+  .privacy-dialog-close button,
+  .privacy-dialog-links a {
+    transition: scale var(--duration-micro) var(--ease-out);
+  }
+}
+
+/* ── Where the rest is ─────────────────────────────────────────── */
+
+.privacy-dialog-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-lg);
+  margin: 0;
+  padding-block-start: var(--space-xs);
+  border-block-start: var(--stroke-hair) solid var(--dialog-line);
+  font-size: var(--text-sm);
+}
+
+/* Links with a full-size target. */
+.privacy-dialog-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  min-block-size: var(--tap-target);
+  color: inherit;
+  font-weight: var(--weight-strong);
+  text-underline-offset: 0.2em;
+}
+
+.privacy-dialog-links .icon {
+  inline-size: 1.1em;
+  block-size: 1.1em;
+}
+
+:is(.privacy-dialog-close button, .privacy-dialog-links a):active {
+  scale: var(--scale-medium);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .privacy-dialog-close button:hover {
+    background: var(--dialog-wash);
+  }
+}

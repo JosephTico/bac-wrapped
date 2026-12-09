@@ -151,7 +151,7 @@
 }
 
 /* Everything else waits out of sight, a little below its place. */
-.upload[data-opening='stage'] :is(.upload-lead, .upload-files, .upload-choices, .privacy, .upload-actions, .upload-footer) {
+.upload[data-opening='stage'] :is(.upload-lead, .upload-files, .upload-choices, .upload-actions, .upload-footer) {
   opacity: 0;
   translate: 0 var(--distance-medium);
 }
@@ -161,7 +161,7 @@
 }
 
 /* And arrives after the wordmark has set off: the sentence, the form, then the small print. The preview shows as the hand lands on it. */
-.upload[data-opening='settle'] :is(.upload-lead, .upload-files, .upload-choices, .privacy, .upload-actions, .upload-footer, .intro) {
+.upload[data-opening='settle'] :is(.upload-lead, .upload-files, .upload-choices, .upload-actions, .upload-footer, .intro) {
   transition:
     opacity var(--duration-medium) var(--ease-out) var(--wait),
     translate var(--duration-medium) var(--ease-smooth-out) var(--wait);
@@ -176,7 +176,7 @@
   --wait: 380ms;
 }
 
-.upload[data-opening='settle'] :is(.upload-choices, .privacy, .upload-actions, .upload-footer) {
+.upload[data-opening='settle'] :is(.upload-choices, .upload-actions, .upload-footer) {
   --wait: 500ms;
 }
 

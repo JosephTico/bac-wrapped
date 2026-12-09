@@ -231,7 +231,7 @@ export default function App() {
           banks={banks}
           cardholders={cardholders}
           excludedCardholders={excluded}
-          ai={personalised}
+          ai={ai}
           aiLocked={aiLocked}
           onCardholderChange={(key, included) => setExcludedKeys(setIncluded(excluded, key, included))}
           onAiChange={setAi}

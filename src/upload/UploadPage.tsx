@@ -14,8 +14,8 @@ import { cardholderDetail } from './cardholders'
 import { Choice } from './Choice'
 import { loadDemoStatements } from './demo'
 import { Statements } from './Statements'
-import { PrivacyNote } from './PrivacyNote'
-import { waitingToStart } from './compat'
+import { PrivacyDialog } from './PrivacyDialog'
+import { AI_HELD_NOTE, waitingToStart } from './compat'
 import { preloadParser, type StatementFiles } from './useStatementFiles'
 import { cue, sound } from '../sound'
 import { Preview } from './intro/Preview'
@@ -33,9 +33,9 @@ interface UploadPageProps {
   /** Keys of the cardholders whose purchases stay out. */
   excludedCardholders: readonly string[]
   onCardholderChange(key: string, included: boolean): void
-  /** Personalisation with AI: on unless the person turns it off, and always on while a statement read with AI is loaded. */
+  /** Personalisation with AI: the person's choice, on unless they turn it off in the privacy dialog. */
   ai: boolean
-  /** A statement read with AI is loaded: personalisation stays on, and cannot be turned off. */
+  /** A statement read with AI is loaded: personalisation stays on while it is, whatever the choice. */
   aiLocked: boolean
   onAiChange(ai: boolean): void
   onStart(): void
@@ -61,6 +61,7 @@ export function UploadPage({
   onReopen,
 }: UploadPageProps) {
   const [dragging, setDragging] = useState(false)
+  const [privacyOpen, setPrivacyOpen] = useState(false)
   const picker = useRef<HTMLInputElement>(null)
   const { add } = files
   // The opening: while it plays the page is its stage and cannot be reached, so the press that ends it presses nothing.
@@ -164,10 +165,10 @@ export function UploadPage({
           {/* `role`: a list without markers of its own is not announced as one by every screen reader. */}
           <ul className="drop-list" role="list">
             <li>Los PDF de tus tarjetas de crédito o débito.</li>
-            <li>También los de tus cuentas de ahorro, para tener mejores datos.</li>
-            <li>Los bajás del sitio web de tu banco o de tu correo.</li>
+            <li>También podés subir los de tus cuentas de ahorro para ver las estadísticas de tus SINPE.</li>
+            <li>Podés bajarlos del sitio web de tu banco. Algunos bancos los envían por correo mensualmente.</li>
           </ul>
-          <p className="drop-banks">{supportedLine(SUPPORTED_BANKS)} Otros bancos y fotos se leen con IA.</p>
+          <p className="drop-banks">{supportedLine(SUPPORTED_BANKS)}</p>
           <button
             type="button"
             className="button button-quiet drop-pick"
@@ -190,7 +191,16 @@ export function UploadPage({
           />
           <p className="drop-privacy">
             <LockIcon />
-            Tus estados de cuenta e información de transacciones nunca se almacenan.
+            <span>
+              Tus estados de cuenta e información de transacciones no se almacenan y se analizan de forma segura{' '}
+              <span className="drop-more-wrap">
+                (
+                <button type="button" className="drop-more" aria-haspopup="dialog" {...sound('sheet-open')} onClick={() => setPrivacyOpen(true)}>
+                  más información
+                </button>
+                ).
+              </span>
+            </span>
           </p>
         </div>
         {files.entries.length > 0 && <Statements entries={files.entries} onRemove={files.remove} onRetry={files.retryWithAi} />}
@@ -208,12 +218,16 @@ export function UploadPage({
         </div>
       )}
 
-      <PrivacyNote on={ai} onChange={onAiChange} locked={aiLocked} />
-
       <div className="upload-actions" data-three={onReopen ? '' : undefined}>
         {readingWithAi > 0 && (
           <p id="start-wait" className="upload-wait">
             {waitingToStart(readingWithAi)}
+          </p>
+        )}
+        {/* The person had turned personalisation off, and a file read with AI holds it on: said where the start is. */}
+        {aiLocked && !ai && (
+          <p className="upload-wait upload-held" role="status">
+            {AI_HELD_NOTE}
           </p>
         )}
         <button
@@ -273,6 +287,7 @@ export function UploadPage({
         </p>
       </footer>
       <Opening names={runs ? RUN_NAMES.length : 0} />
+      <PrivacyDialog open={privacyOpen} ai={ai} onAiChange={onAiChange} locked={aiLocked} onClose={() => setPrivacyOpen(false)} />
     </main>
   )
 }

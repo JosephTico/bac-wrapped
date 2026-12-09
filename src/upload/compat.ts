@@ -1,8 +1,8 @@
 /**
  * Reading with AI (compatibility mode): what the page says while a file no
- * parser reads is with the AI, and afterwards. The fine print states once what
- * is sent, so a row only says why its file goes there and how far along it is.
- * Nothing here sends anything.
+ * parser reads is with the AI, and afterwards. The privacy dialog states once
+ * what is sent, so a row only says why its file goes there and how far along
+ * it is. Nothing here sends anything.
  */
 
 import type { AiReadStage } from '../domain/types'
@@ -44,3 +44,6 @@ export const aiReadNote = (mayMissMovements: boolean) => (mayMissMovements ? 'Le
 
 /** Beside the start button while readings are under way or queued. */
 export const waitingToStart = (count: number) => `Falta terminar de leer ${count === 1 ? '1 archivo' : `${count} archivos`}.`
+
+/** Under the privacy dialog's switch, and above the start button when the person had turned personalisation off. */
+export const AI_HELD_NOTE = 'La personalización queda activada mientras haya un archivo leído con IA.'

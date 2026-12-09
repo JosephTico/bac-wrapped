@@ -229,6 +229,20 @@
   border-radius: var(--radius-lg);
 }
 
+/*
+ * Pressed, the button does not shrink: a transform would make it the box its cover is measured from, the cover
+ * would fall back to the button, and a press anywhere else on the placard would be let go of over nothing.
+ * The placard gives as a whole instead.
+ */
+/* Three classes: the base button's press rule comes later in the cascade. */
+.drop .button.drop-pick:active {
+  scale: none;
+}
+
+.drop:has(.drop-pick:active) {
+  scale: var(--scale-tiny);
+}
+
 .drop-privacy {
   gap: 0.4em;
   margin: 0;
@@ -242,14 +256,12 @@
  * baseline (an SVG's baseline is its bottom edge) and comes down by half of
  * what it is taller than a capital.
  */
-.drop-privacy,
-.privacy-line {
+.drop-privacy {
   display: flex;
   align-items: baseline;
 }
 
-.drop-privacy .icon,
-.privacy-line .icon {
+.drop-privacy .icon {
   flex: none;
   inline-size: 1.15em;
   block-size: 1.15em;
@@ -428,26 +440,14 @@
   line-height: var(--leading-snug);
 }
 
-/* ── Fine print: personalisation ───────────────────────────────────
-   One small line on the page's own ground, with its icon. */
-
-.privacy {
-  display: grid;
-  gap: var(--space-2xs);
-  max-inline-size: var(--measure);
-}
-
-.privacy-line {
-  gap: 0.5em;
-  margin: 0;
-  font-size: var(--text-sm);
-  /* Several lines of small type: body leading, or it reads as a block. */
-  line-height: var(--leading-body);
-}
-
-/* A link in the sentence, with a full-size hit area around it. */
-.privacy-toggle {
+/*
+ * `más información`, in the placard's lock line: a link in the sentence with a
+ * full-size hit area around it. The whole placard is the picker's target (the
+ * rule above), so this one stands over that.
+ */
+.drop-more {
   position: relative;
+  z-index: 1;
   padding: 0;
   border: 0;
   background: none;
@@ -460,12 +460,17 @@
   cursor: pointer;
 }
 
-.privacy-toggle::after {
+.drop-more::after {
   content: '';
   position: absolute;
   inset: 50% -0.5rem auto;
   block-size: 2.75rem;
   translate: 0 -50%;
+}
+
+/* Its brackets and the full stop go where it goes. */
+.drop-more-wrap {
+  white-space: nowrap;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -475,7 +480,7 @@
       scale var(--duration-micro) var(--ease-out);
   }
 
-  :is(.privacy-toggle, .upload-footer a) {
+  :is(.drop-more, .upload-footer a) {
     transition: scale var(--duration-micro) var(--ease-out);
   }
 }
@@ -485,7 +490,7 @@
 }
 
 /* A link in the text gives under the finger as the buttons do. */
-:is(.privacy-toggle, .upload-footer a):active {
+:is(.drop-more, .upload-footer a):active {
   scale: var(--scale-medium);
 }
 
@@ -521,14 +526,14 @@
   font-weight: var(--weight-strong);
 }
 
-/* Personalisation switching itself on because a file was read with AI is not silent: its line lands once. */
+/* Personalisation switching itself back on because a file was read with AI is not silent: its line lands once. */
 @media (prefers-reduced-motion: no-preference) {
-  .privacy-line[data-locked] {
-    animation: privacy-land var(--duration-slow) var(--ease-bounce);
+  .upload-held {
+    animation: held-land var(--duration-slow) var(--ease-bounce);
   }
 }
 
-@keyframes privacy-land {
+@keyframes held-land {
   from {
     opacity: 0.4;
     scale: 0.98;

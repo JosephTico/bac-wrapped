@@ -53,3 +53,13 @@ export function LockIcon() {
     </Icon>
   )
 }
+
+/** A file: a statement as it was loaded. */
+export function FileIcon() {
+  return (
+    <Icon>
+      <path d="M7 3.5h6.5L18 8v11.5a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1z" />
+      <path d="M13.5 3.5V8H18M9 12.5h6M9 16h4" />
+    </Icon>
+  )
+}
