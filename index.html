@@ -14,8 +14,44 @@
     <link rel="preload" href="/fonts/Anybody-VF.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/Overpass-VF.woff2" as="font" type="font/woff2" crossorigin />
     <title>BAC Wrapped</title>
+    <style>
+      #opening-cover {
+        position: fixed;
+        z-index: 10;
+        inset: 0;
+        background: #e4002b;
+        background: oklch(0.579 0.234 23.9);
+        animation: opening-cover-out 0.3s linear 4s forwards;
+        pointer-events: none;
+      }
+
+      [data-no-opening] #opening-cover {
+        display: none;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        #opening-cover {
+          display: none;
+        }
+      }
+
+      @keyframes opening-cover-out {
+        to {
+          opacity: 0;
+          visibility: hidden;
+        }
+      }
+    </style>
+    <script>
+      // The loads with no opening: every page but the home page, and the links that open the player.
+      if (location.pathname !== '/' || /[?&]demo=/.test(location.search)) {
+        document.documentElement.setAttribute('data-no-opening', '')
+      }
+    </script>
   </head>
   <body>
+    <!-- The opening's first frame: the red board, before any script. The app takes it away when it is there; without the app, CSS does after four seconds. -->
+    <div id="opening-cover"></div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

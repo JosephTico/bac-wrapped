@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Livery } from './app/Livery'
 import type { PipelineOptions } from './app/pipeline'
 import { describePage, isPlayerEntry, pushPlayerEntry, readRoute, ROUTE_EVENT } from './app/route'
@@ -16,6 +16,7 @@ import { cue, startSound } from './sound'
 import { excludedAmong, setIncluded } from './upload/cardholders'
 import { loadDemoStatements, readDemoLink } from './upload/demo'
 import { hasAiRead, readingProgress, readStatements } from './upload/files'
+import { useOpeningPhase } from './upload/intro/opening'
 import { UploadPage } from './upload/UploadPage'
 import { useStatementFiles } from './upload/useStatementFiles'
 import './app/app.css'
@@ -78,6 +79,10 @@ export default function App() {
 
   // Sound for the whole app: one listener at the root, undone with it.
   useEffect(() => startSound(), [])
+
+  // The first frame drawn by `index.html` gives way to the app, in the same frame the app first shows.
+  useLayoutEffect(() => document.getElementById('opening-cover')?.remove(), [])
+  const opening = useOpeningPhase()
 
   async function play(data: WrappedData, sample: boolean, entry: Entry = {}) {
     const { Player } = await loadPlayer()
@@ -219,7 +224,7 @@ export default function App() {
   // One livery under every page, so starting only speeds it up.
   return (
     <>
-      <Livery mode={screen.name === 'working' ? 'working' : 'rest'} />
+      <Livery mode={screen.name === 'working' ? 'working' : opening === 'stage' ? 'opening' : 'rest'} />
       {screen.name === 'upload' ? (
         <UploadPage
           files={files}
@@ -232,6 +237,11 @@ export default function App() {
           onAiChange={setAi}
           onStart={() => void start({ ai: personalised, excludedCardholders: excluded })}
           onSample={() => void open(() => playSample())}
+          onSampleNear={() => {
+            // Ahead of the press: the player's code and the sample year.
+            void loadPlayer()
+            void import('./sample/wrapped')
+          }}
           onReopen={wrapped ? () => void open(() => play(wrapped, false)) : undefined}
         />
       ) : screen.name === 'working' ? (

@@ -307,8 +307,8 @@
   pointer-events: none;
 }
 
-/* While the Wrapped is built nothing small is read over the near set, so it takes the stripe colours. */
-.livery[data-mode='working'] [data-set='near'] {
+/* While the Wrapped is built, and while the page opens, nothing small is read over the near set, so it takes the stripe colours. */
+.livery:is([data-mode='working'], [data-mode='opening']) [data-set='near'] {
   --band-thick: var(--color-stripe-a);
   --band-medium: var(--color-stripe-b);
   --band-pin: var(--color-stripe-a);

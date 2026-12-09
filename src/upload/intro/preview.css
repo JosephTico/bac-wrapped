@@ -1,0 +1,203 @@
+/*
+ * The page's header with its preview: a 9:16 board where a few of the
+ * sample's stories play one after another, and under it the button that
+ * opens the sample. `--n` is the board's width in rem; the stories are laid
+ * out at 22.5rem and scaled by `--n / 22.5`.
+ */
+
+.intro-preview {
+  --n: 7;
+
+  position: relative;
+  inline-size: calc(var(--n) * 1rem);
+  block-size: calc(var(--n) * 16 / 9 * 1rem);
+}
+
+/* Files over the window: the board dims and stops, and nothing moves under the pointer. */
+.intro-preview[data-rest] {
+  opacity: 0.45;
+}
+
+/* Files in the list: the board folds away, so the list and the start button own the page. The button stays. */
+.intro-preview[data-away] {
+  inline-size: 0;
+  block-size: 0;
+  opacity: 0;
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .intro-preview {
+    transition:
+      opacity var(--duration-fast) var(--ease-out),
+      inline-size var(--duration-medium) var(--ease-smooth-out),
+      block-size var(--duration-medium) var(--ease-smooth-out),
+      visibility 0s;
+  }
+
+  .intro-preview[data-away] {
+    transition-delay: 0s, 0s, 0s, var(--duration-medium);
+  }
+}
+
+/*
+ * The board and its button are one unit: the board, a small gap, and the
+ * page's quiet pill exactly as wide as the board. The pill is one step down
+ * in size, since it is the second thing to do here; what is drawn is smaller
+ * than a finger needs, so its target reaches past it.
+ */
+.intro {
+  display: grid;
+  justify-items: stretch;
+  align-content: start;
+  gap: var(--space-xs);
+}
+
+.button.intro-sample {
+  position: relative;
+  min-block-size: 2.25rem;
+  padding: var(--space-2xs) 0;
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.button.intro-sample::after {
+  content: '';
+  position: absolute;
+  inset: -0.25rem 0;
+}
+
+/* A narrow phone: a narrower board, and the label a notch smaller so that it still fits on it. */
+@container (inline-size < 20rem) {
+  .intro-preview {
+    --n: 6.25;
+  }
+
+  .button.intro-sample {
+    font-size: var(--text-xs);
+  }
+}
+
+/*
+ * A phone, and anything narrower than the two columns need: the wordmark and
+ * the sentence in a column, and the board with its button beside them. The
+ * two columns start and end together: the sentence is set large enough to
+ * fill its side, and takes whatever room is left over.
+ */
+@media (width < 61rem) {
+  .upload .upload-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto 1fr;
+    gap: var(--space-sm) var(--space-md);
+  }
+
+  .upload-header .upload-wordmark {
+    grid-area: 1 / 1;
+    inline-size: 100%;
+  }
+
+  .upload-header .upload-lead {
+    grid-area: 2 / 1;
+    align-self: end;
+    font-size: var(--text-2xl);
+    line-height: var(--leading-snug);
+    text-wrap: balance;
+  }
+
+  .upload-header .intro {
+    grid-area: 1 / 2 / 3 / 3;
+  }
+}
+
+/* A wide page: the board and its button stand beside the form, in the room the column leaves at the end. */
+@media (width >= 61rem) {
+  .upload-header {
+    position: relative;
+  }
+
+  .intro {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    gap: var(--space-sm);
+  }
+
+  .intro-preview {
+    --n: 13;
+  }
+}
+
+@container (inline-size >= 64rem) {
+  .intro-preview {
+    --n: 17;
+  }
+}
+
+/*
+ * The board. Before its code arrives it is the cover's ground with its two
+ * bands, painted from CSS alone; the stories then draw over it.
+ */
+.intro-frame {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  inline-size: calc(var(--n) * 1rem);
+  block-size: calc(var(--n) * 16 / 9 * 1rem);
+  border-radius: var(--radius-md);
+  /* A cream edge, the lettering's colour: a story on tomato would otherwise sink into the red page. */
+  outline: var(--stroke-route) solid var(--vinyl-cream);
+  background:
+    linear-gradient(-14deg, transparent 0 17%, var(--color-stripe-a) 0 23.5%, transparent 0 25.5%, var(--color-stripe-b) 0 28%, transparent 0),
+    var(--color-bg);
+}
+
+.intro-screen {
+  --face-scale: calc(var(--n) / 22.5);
+
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  border-radius: inherit;
+}
+
+/* Pause and go on: a moving picture beside a form needs its own stop. An ink disc in a full-size target. */
+.intro-pause {
+  position: absolute;
+  z-index: 3;
+  inset-block-end: 0;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  inline-size: var(--tap-target);
+  block-size: var(--tap-target);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--vinyl-cream);
+  cursor: pointer;
+}
+
+.intro-pause svg {
+  box-sizing: border-box;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  padding: 0.4rem;
+  border-radius: 50%;
+  /* A cream ring: on a dark story the ink disc alone would not be seen. */
+  border: var(--stroke-hair) solid var(--vinyl-cream);
+  background: var(--vinyl-ink);
+  fill: currentColor;
+}
+
+.intro-pause:focus-visible {
+  outline: none;
+}
+
+.intro-pause:focus-visible svg {
+  outline: var(--stroke-route) solid var(--vinyl-cream);
+  outline-offset: var(--stroke-rule);
+}
+
+.intro-pause:active svg {
+  scale: var(--scale-medium);
+}

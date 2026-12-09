@@ -39,14 +39,6 @@
   }
 }
 
-/* The lead at the start, the sound switch at the end. */
-.upload-lead-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-sm);
-}
-
 .upload-lead {
   max-inline-size: var(--measure);
   margin: 0;

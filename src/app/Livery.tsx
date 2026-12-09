@@ -25,8 +25,8 @@ const KICK_SHOVE = 3
 const KICK_SHOVE_MS = 520
 
 interface LiveryProps {
-  /** `rest`: behind the form, the ground taken darker. `working`: full stripe colours, faster. */
-  mode: 'rest' | 'working'
+  /** `rest`: behind the form, the ground taken darker. `working`: full stripe colours, faster. `opening`: full stripe colours, while the page opens on the wordmark alone. */
+  mode: 'rest' | 'working' | 'opening'
 }
 
 /**

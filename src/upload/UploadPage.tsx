@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { LockIcon } from '../app/icons'
 import { kickLivery } from '../app/kick'
 import { RouteLink } from '../app/RouteLink'
+import { Opening } from './intro/OpeningHand'
+import { useOpeningPhase } from './intro/opening'
 import { Wordmark } from '../app/Wordmark'
 import { wordmarkFor } from '../app/bank-mark'
 import type { Cardholder } from '../domain/types'
@@ -15,7 +17,8 @@ import { Statements } from './Statements'
 import { PrivacyNote } from './PrivacyNote'
 import { waitingToStart } from './compat'
 import { preloadParser, type StatementFiles } from './useStatementFiles'
-import { cue, sound, SoundToggle } from '../sound'
+import { cue, sound } from '../sound'
+import { Preview } from './intro/Preview'
 import './upload.css'
 
 interface UploadPageProps {
@@ -34,6 +37,8 @@ interface UploadPageProps {
   onAiChange(ai: boolean): void
   onStart(): void
   onSample(): void
+  /** The pointer or the focus is on the way to the sample: time to fetch what it needs. */
+  onSampleNear(): void
   /** Set while a Wrapped built earlier is still in memory. */
   onReopen?: () => void
 }
@@ -49,11 +54,17 @@ export function UploadPage({
   onAiChange,
   onStart,
   onSample,
+  onSampleNear,
   onReopen,
 }: UploadPageProps) {
   const [dragging, setDragging] = useState(false)
   const picker = useRef<HTMLInputElement>(null)
   const { add } = files
+  // The opening: while it plays the page is its stage and cannot be reached, so the press that ends it presses nothing.
+  const opening = useOpeningPhase()
+
+  /** Files are in the list: the preview leaves, and the list and the start button own the page. */
+  const away = files.entries.length > 0
 
   // Files landing in the list.
   const count = files.entries.length
@@ -131,13 +142,11 @@ export function UploadPage({
   const canStart = someoneIncluded && readingWithAi === 0 && files.entries.some((entry) => entry.status === 'read')
 
   return (
-    <main className="page upload">
+    <main className="page upload" data-opening={opening ?? undefined} inert={opening !== null}>
       <header className="upload-header">
         <Wordmark as="h1" className="upload-wordmark" banks={banks} />
-        <div className="upload-lead-row">
-          <p className="upload-lead">Tu año en plata.</p>
-          <SoundToggle className="icon-button" />
-        </div>
+        <p className="upload-lead">Mirá en qué se te fue la plata este año.</p>
+        <Preview away={away} rest={dragging} hold={opening === 'stage'} onOpen={onSample} onNear={onSampleNear} />
       </header>
 
       <section className="upload-files" aria-labelledby="drop-title">
@@ -218,9 +227,6 @@ export function UploadPage({
             Volver a mi Wrapped
           </button>
         )}
-        <button type="button" className="button button-text" onClick={onSample}>
-          Ver un ejemplo
-        </button>
         {import.meta.env.DEV && (
           <>
             <button
@@ -256,6 +262,7 @@ export function UploadPage({
           <RouteLink to="privacy">Política de privacidad</RouteLink>
         </p>
       </footer>
+      <Opening />
     </main>
   )
 }

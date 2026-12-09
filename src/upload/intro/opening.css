@@ -1,0 +1,251 @@
+/*
+ * The opening. The page itself is the stage: while `main` carries
+ * `data-opening='stage'` everything on it is out of sight except the wordmark,
+ * which stands large in the middle of the screen; a hand of story boards is
+ * dealt across under it. On `settle` the wordmark travels home, the hand
+ * gathers into the preview's board, and the rest arrives. The wordmark only
+ * ever moves by a transform from its own place, so it ends exactly there.
+ *
+ * Nothing here applies under reduced motion: the phase is never set.
+ */
+
+/* The header rides over the hand, so the wordmark is never behind a board. */
+.upload[data-opening] .upload-header {
+  z-index: 3;
+}
+
+.upload[data-opening] .upload-wordmark {
+  translate: var(--open-x, 0) var(--open-y, 0);
+  scale: var(--open-s, 1);
+}
+
+/* It lands line by line, as fitted lines do in a story. */
+.upload[data-opening='stage'] .upload-wordmark .fitted-line {
+  animation: opening-drop var(--duration-beat) var(--ease-detent) 120ms backwards;
+}
+
+.upload[data-opening='stage'] .upload-wordmark .fitted-line:nth-child(n + 2) {
+  animation-delay: calc(120ms + var(--stagger-line));
+}
+
+.upload[data-opening='settle'] .upload-wordmark {
+  translate: 0 0;
+  scale: 1;
+  transition:
+    translate 650ms var(--ease-roll),
+    scale 650ms var(--ease-roll);
+}
+
+/* Everything else waits out of sight, a little below its place. */
+.upload[data-opening='stage'] :is(.upload-lead, .upload-files, .upload-choices, .privacy, .upload-actions, .upload-footer) {
+  opacity: 0;
+  translate: 0 var(--distance-medium);
+}
+
+.upload[data-opening='stage'] .intro {
+  opacity: 0;
+}
+
+/* And arrives after the wordmark has set off: the sentence, the form, then the small print. The preview shows as the hand lands on it. */
+.upload[data-opening='settle'] :is(.upload-lead, .upload-files, .upload-choices, .privacy, .upload-actions, .upload-footer, .intro) {
+  transition:
+    opacity var(--duration-medium) var(--ease-out) var(--wait),
+    translate var(--duration-medium) var(--ease-smooth-out) var(--wait);
+}
+
+/* The sentence waits until the wordmark has passed over its place. */
+.upload[data-opening='settle'] .upload-lead {
+  --wait: 440ms;
+}
+
+.upload[data-opening='settle'] .upload-files {
+  --wait: 380ms;
+}
+
+.upload[data-opening='settle'] :is(.upload-choices, .privacy, .upload-actions, .upload-footer) {
+  --wait: 500ms;
+}
+
+.upload[data-opening='settle'] .intro {
+  --wait: 480ms;
+}
+
+/* ── The hand ──────────────────────────────────────────────────── */
+
+.opening-hand {
+  position: fixed;
+  z-index: 2;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+
+/* Five boards in a row across the screen, the outer ones lower and turned out. */
+.opening-board {
+  /* Its place in the hand: -2 to 2. */
+  --k: calc(var(--i) - 2);
+  --w: min(19vw, 8rem);
+
+  position: absolute;
+  z-index: calc(2 - max(var(--k), -1 * var(--k)));
+  inset-block-start: 66%;
+  inset-inline-start: 50%;
+  inline-size: var(--w);
+  aspect-ratio: 9 / 16;
+  border-radius: var(--radius-sm);
+  outline: var(--stroke-rule) solid var(--vinyl-cream);
+  background: var(--color-bg);
+  translate: calc(-50% + var(--k) * var(--w) * 0.92) calc(-50% + max(var(--k), -1 * var(--k)) * var(--w) * 0.14);
+  rotate: calc(var(--k) * 5deg);
+}
+
+/* Dealt from the end edge, one after another. */
+.opening-hand[data-phase='stage'] .opening-board {
+  animation: opening-deal var(--duration-beat) var(--ease-detent) backwards;
+  animation-delay: calc(520ms + var(--i) * 80ms);
+}
+
+/* Gathered into the preview's board, which shows as they land and takes over from them. */
+.opening-hand[data-phase='settle'] .opening-board {
+  opacity: 0;
+  translate: calc(-50% + var(--gather-x, 0px)) calc(-50% + var(--gather-y, 0px));
+  rotate: 0deg;
+  scale: var(--gather-s, 1);
+  transition:
+    translate 520ms var(--ease-roll) calc(var(--i) * 40ms),
+    rotate 520ms var(--ease-roll) calc(var(--i) * 40ms),
+    scale 520ms var(--ease-roll) calc(var(--i) * 40ms),
+    opacity var(--duration-quick) linear calc(520ms + var(--i) * 40ms);
+}
+
+/*
+ * The glimpse on each board: the shape of a story, never a word or a figure.
+ * One layer of flat bars per board, in the board's own palette.
+ */
+.opening-board::before {
+  content: '';
+  position: absolute;
+  inset: 12% 11%;
+  background-repeat: no-repeat;
+}
+
+/* A ranking: four rows, each shorter than the one above. */
+.opening-board[data-theme='jade']::before {
+  background-image:
+    linear-gradient(var(--vinyl-cream) 0 0), linear-gradient(var(--vinyl-fluor) 0 0), linear-gradient(var(--vinyl-mandarin) 0 0),
+    linear-gradient(var(--vinyl-guava) 0 0);
+  background-position:
+    0 12%,
+    0 36%,
+    0 60%,
+    0 84%;
+  background-size:
+    100% 13%,
+    84% 13%,
+    68% 13%,
+    54% 13%;
+}
+
+/* A big figure: a label, the figure, two stickers under it. */
+.opening-board[data-theme='tomato']::before {
+  background-image:
+    linear-gradient(var(--vinyl-sun) 0 0), linear-gradient(var(--vinyl-cream) 0 0), linear-gradient(var(--vinyl-cream) 0 0),
+    linear-gradient(var(--vinyl-cream) 0 0);
+  background-position:
+    50% 22%,
+    50% 44%,
+    18% 66%,
+    82% 66%;
+  background-size:
+    46% 7%,
+    100% 19%,
+    38% 7%,
+    38% 7%;
+}
+
+/* A title: three lines set to the board's width, over the livery. */
+.opening-board[data-theme='fluor']::before {
+  background-image:
+    linear-gradient(var(--vinyl-ink) 0 0), linear-gradient(var(--vinyl-ink) 0 0), linear-gradient(var(--vinyl-ink) 0 0),
+    linear-gradient(-14deg, transparent 0 12%, var(--vinyl-cobalt) 0 21%, transparent 0 24%, var(--vinyl-white) 0 28%, transparent 0);
+  background-position:
+    0 4%,
+    0 19%,
+    0 37%,
+    0 100%;
+  background-size:
+    100% 11%,
+    100% 11%,
+    72% 15%,
+    100% 44%;
+}
+
+/* A week of bars, one of them the tallest. */
+.opening-board[data-theme='night']::before {
+  --bar: linear-gradient(var(--vinyl-cream) 0 0);
+
+  background-image: var(--bar), var(--bar), var(--bar), var(--bar), var(--bar), linear-gradient(var(--vinyl-sun) 0 0), var(--bar);
+  background-position:
+    0 92%,
+    16.6% 92%,
+    33.3% 92%,
+    50% 92%,
+    66.6% 92%,
+    83.3% 92%,
+    100% 92%;
+  background-size:
+    10% 22%,
+    10% 30%,
+    10% 26%,
+    10% 34%,
+    10% 44%,
+    10% 66%,
+    10% 38%;
+}
+
+/* A route: a line, its stops, and a name beside each. */
+.opening-board[data-theme='cobalt']::before {
+  --stop: radial-gradient(circle closest-side, var(--vinyl-cream) 96%, transparent);
+  --name: linear-gradient(var(--vinyl-cream) 0 0);
+
+  background-image: var(--stop), var(--stop), var(--stop), var(--name), var(--name), var(--name), linear-gradient(var(--vinyl-cream) 0 0);
+  background-position:
+    0 12%,
+    0 50%,
+    0 88%,
+    100% 12%,
+    100% 50%,
+    100% 88%,
+    7.5% 50%;
+  background-size:
+    16% 9%,
+    16% 9%,
+    16% 9%,
+    70% 9%,
+    52% 9%,
+    62% 9%,
+    3% 76%;
+}
+
+@keyframes opening-drop {
+  from {
+    opacity: 0;
+    translate: 0 -0.4em;
+  }
+
+  25% {
+    opacity: 1;
+  }
+}
+
+@keyframes opening-deal {
+  from {
+    opacity: 0;
+    translate: calc(-50% + 70vw) calc(-50% + 30vh);
+    rotate: 28deg;
+  }
+
+  20% {
+    opacity: 1;
+  }
+}

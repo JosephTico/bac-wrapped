@@ -1,0 +1,23 @@
+/* A story drawn small: laid out at a phone's size (22.5rem by 40rem), then scaled to its box. */
+
+.intro-face {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  background: var(--color-bg);
+  color: var(--color-fg);
+}
+
+/* The story frame: a size container, as the player's panel is. */
+.intro-face-story {
+  container-type: size;
+  display: grid;
+  inline-size: 22.5rem;
+  block-size: 40rem;
+  transform-origin: 0 0;
+  scale: var(--face-scale, 1);
+}
+
+.intro-face-story > * {
+  min-block-size: 0;
+}

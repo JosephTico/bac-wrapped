@@ -22,6 +22,19 @@ interface FittedProps {
 }
 
 /**
+ * How much larger than laid out an element is drawn, when an ancestor scales it evenly (the upload page's opening
+ * sets its wordmark large by a transform). 1 otherwise: a turned or unevenly scaled block is read as it always was.
+ */
+function drawnScale(element: HTMLElement): number {
+  const { width, height } = element.getBoundingClientRect()
+  const laid = getComputedStyle(element)
+  const across = width / parseFloat(laid.width)
+  const down = height / parseFloat(laid.height)
+  if (!Number.isFinite(across) || !Number.isFinite(down) || across <= 0) return 1
+  return Math.abs(across - 1) > 0.001 && Math.abs(across / down - 1) < 0.005 ? across : 1
+}
+
+/**
  * A fitted block outside a story: stacked display lines that all span the
  * block, each at its own `font-stretch`. The fitting is the story kit's
  * (`fitBlock`); this is its phrasing-content shell, so it can be a heading,
@@ -43,7 +56,7 @@ export function Fitted({ as: Tag, lines, className, style, label, mark, minStret
       if (target === 0) return
       // With a floor, a line that would be set narrower wraps instead, and a single word too long for it is set smaller.
       const stops = minStretch === undefined ? STOPS : [minStretch, ...STOPS.filter((stop) => stop > minStretch)]
-      const measured = measure(rows, stops)
+      const measured = measure(rows, stops, drawnScale(element))
       const next = fitBlock(measured, target, stops)
       if (fill) {
         // A line still short of the block at the widest stretch is set larger until it spans it.
@@ -122,8 +135,11 @@ export function Fitted({ as: Tag, lines, className, style, label, mark, minStret
   )
 }
 
-/** Reads every ruler row (the line, a space, each word) at every stop: one write and one batch of reads per stop. */
-function measure(ruler: HTMLElement, stops: readonly number[]): MeasuredLine[] {
+/**
+ * Reads every ruler row (the line, a space, each word) at every stop: one write and one batch of reads per stop.
+ * `zoom` is how much larger than laid out the block is drawn; the readings are taken back by it.
+ */
+function measure(ruler: HTMLElement, stops: readonly number[], zoom: number): MeasuredLine[] {
   const rows = Array.from(ruler.children) as HTMLElement[]
   const lines = rows.map((row) => ({
     text: row.firstElementChild?.textContent ?? '',
@@ -136,7 +152,7 @@ function measure(ruler: HTMLElement, stops: readonly number[]): MeasuredLine[] {
   for (const stop of stops) {
     ruler.style.fontStretch = `${stop}%`
     rows.forEach((row, index) => {
-      const [full, space, ...words] = Array.from(row.children, (cell) => cell.getBoundingClientRect().width)
+      const [full, space, ...words] = Array.from(row.children, (cell) => cell.getBoundingClientRect().width / zoom)
       lines[index].widths.push(full)
       lines[index].space.push(space)
       words.forEach((width, w) => lines[index].words[w].widths.push(width))

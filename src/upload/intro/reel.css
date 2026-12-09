@@ -1,0 +1,90 @@
+/* The reel: two story faces in the board, and the player's turn between them. */
+
+.reel {
+  container-type: size;
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  border-radius: inherit;
+  /* What shows round the box as it turns, as in the player. */
+  background: color-mix(in oklch, var(--vinyl-ink), black 50%);
+}
+
+.reel-face {
+  position: absolute;
+  inset: 0;
+}
+
+/* Mounted ahead of its turn, out of sight. */
+.reel-face[data-role='next'] {
+  visibility: hidden;
+}
+
+/*
+ * The turn: the two stories are faces of a box, hinged on the edge they
+ * share. The player draws the same turn from its scroll position; here it
+ * runs on its own, over `--duration-flip`.
+ */
+.reel[data-turning] .reel-face {
+  visibility: visible;
+  animation: var(--duration-flip) var(--ease-in-out) both;
+}
+
+.reel[data-turning] .reel-face[data-role='current'] {
+  transform-origin: 100% 50%;
+  animation-name: reel-out;
+}
+
+.reel[data-turning] .reel-face[data-role='next'] {
+  transform-origin: 0 50%;
+  animation-name: reel-in;
+}
+
+/* The face turning away goes dark, and the one turning in comes out of it. */
+.reel[data-turning] .reel-face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--vinyl-ink);
+  animation: inherit;
+  animation-name: reel-shade;
+}
+
+.reel[data-turning] .reel-face[data-role='next']::after {
+  animation-direction: reverse;
+}
+
+.reel:not([data-playing]) .reel-face,
+.reel:not([data-playing]) .reel-face::after {
+  animation-play-state: paused;
+}
+
+@keyframes reel-out {
+  from {
+    transform: translateX(0) perspective(220cqi) rotateY(0deg);
+  }
+
+  to {
+    transform: translateX(-100%) perspective(220cqi) rotateY(-90deg);
+  }
+}
+
+@keyframes reel-in {
+  from {
+    transform: translateX(100%) perspective(220cqi) rotateY(90deg);
+  }
+
+  to {
+    transform: translateX(0) perspective(220cqi) rotateY(0deg);
+  }
+}
+
+@keyframes reel-shade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 0.4;
+  }
+}
