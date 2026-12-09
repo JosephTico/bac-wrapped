@@ -9,8 +9,11 @@
 /*
  * The top of the page, as wide as the sheet: the product's name at one end and the way back at the
  * other, over the sheet's corner. On a screen too narrow for both, the button takes a row of its own.
+ *
+ * Its class must not be `policy-bar`: content blockers hide anything of that name as a cookie
+ * banner (`##.policy-bar` in the cookie and annoyance lists), and the row vanished on phones with one.
  */
-.policy-bar {
+.policy-top {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -30,7 +33,7 @@
 }
 
 /* The way back, said in words. */
-.policy-bar .policy-leave {
+.policy-top .policy-leave {
   flex: none;
   gap: var(--space-xs);
   margin-inline-start: auto;
@@ -38,7 +41,7 @@
   text-decoration: none;
 }
 
-.policy-bar .policy-leave .icon {
+.policy-top .policy-leave .icon {
   inline-size: 1.25em;
   block-size: 1.25em;
 }
@@ -256,7 +259,7 @@
   }
 
   :root:has(.policy) .livery,
-  .policy-bar .policy-leave,
+  .policy-top .policy-leave,
   .policy-back {
     display: none;
   }

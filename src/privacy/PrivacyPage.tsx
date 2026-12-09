@@ -39,7 +39,7 @@ interface PrivacyPageProps {
 export function PrivacyPage({ arrived }: PrivacyPageProps) {
   return (
     <main className="page privacy-page">
-      <div className="policy-bar">
+      <div className="policy-top">
         <RouteLink to="home" className="policy-home" aria-label="Volver a BAC Wrapped">
           <Fitted as="p" className="policy-mark" lines={['BAC', 'WRAPPED']} />
         </RouteLink>
