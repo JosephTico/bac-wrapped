@@ -94,7 +94,7 @@ describe('narrative checks', () => {
   })
 
   it('drops gendered address but not adjectives about things', () => {
-    const observations = ['¿Listo para tu año?', 'Maleta lista y tarjeta caliente.', 'Sos el rey del súper.']
+    const observations = ['¿Listo para tu año?', 'Maleta lista y tarjeta caliente.', 'Sos el rey del súper.', 'Después del pago te volvés loco.']
     expect(parseNarrateOutput({ ...base, observations }, digest)!.observations).toEqual(['Maleta lista y tarjeta caliente.'])
     expect(parseNarrateOutput({ ...base, persona: { title: 'El de Uber', reason: 'Pedís Uber más que nada.' } }, digest)!.persona).toBeNull()
   })
@@ -195,6 +195,18 @@ describe('narrative checks', () => {
     expect(parseNarrateOutput({ ...base, observations }, sparse)!.observations).toEqual([])
     const lopsided = { ...digest, categories: [{ ...digest.categories[0], spendShare: 0.88 }] }
     expect(parseNarrateOutput({ ...base, observations }, lopsided)!.observations).toHaveLength(2)
+  })
+
+  it('drops "pase" meaning a ticket and keeps the verb and other passes', () => {
+    const observations = [
+      'Compraste tus pases para el concierto.',
+      'El pase del cine salió carito.',
+      'Pase lo que pase, el súper manda.',
+      'Que pasés un buen año.',
+      'Los pases de fútbol son lo tuyo.',
+      'Tus entradas al concierto salieron caritas.',
+    ]
+    expect(parseNarrateOutput({ ...base, observations }, digest)!.observations).toEqual(observations.slice(2))
   })
 
   it('drops "dineros"', () => {

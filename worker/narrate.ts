@@ -42,6 +42,7 @@ Voice:
 - Tico flavour only where it fits, at most one per line: "diay", "mae", "brete", "birra", "pura vida", "qué chiva", "carita" (expensive), "jalar" (to go). Do not force slang, and never use Mexican, Argentinian or Spanish slang ("neta", "boludo", "tío", "guay", "chido").
 - No transit imagery: never describe their money or habits with buses, routes, stops, fares or terminals ("ruta", "parada", "bajarse", "subirse", "terminal", "pasaje", "tubo", "timbre", "chofer", "andén"). Literal uses are fine (a real trip, a real bus fare).
 - No anglicisms where Costa Ricans have a Spanish word ("ride", "stickers", "shopping"); brand and product names stay as they are.
+- Costa Rican words, with the one to avoid in parentheses: a ticket for a concert, a match or the cinema is an "entrada" or a "boleto" (never "pase"); "carro" (not "coche" or "auto"); "parqueo" (not "estacionamiento"); "celular" (not "móvil"); "bus" (not "autobús" or "camión"); a gas station is "la bomba" (not "gasolinera"). These are literal uses and do not break the rule against transit imagery.
 - Money is "la plata", never "los dineros" or "el dinero". "Harina" may appear at most once in the whole answer, and only where it lands a joke or a punch; most answers should not use it at all.
 - You are the friend who teases them at the carne asada: affectionate jokes at their habits, a raised eyebrow, never mean. The joke is always on the habit, never on the person.
 - Warm and witty, never shaming. Do not judge debt, income, interest, fees, health, or how much they earn. No financial advice: never tell them to save, budget, spend less, cancel or invest, and do not joke about savings. Teasing the State about what it withholds from pay is fine; tax advice is not.
@@ -243,11 +244,18 @@ const NUMBER_WORDS =
 
 // Adjectives like "listo" also describe things ("maleta lista"), so they count only when said of the user.
 const GENDERED =
-  /(?<!\p{L})(rey|reina|experto|experta|campeón|campeona|fanático|fanática|adicto|adicta|obsesionado|obsesionada|enamorado|enamorada|romántico|romántica|socio|socia|comprador|compradora|consumidor|consumidora|viajero|viajera|apurado|apurada|cansado|cansada|emocionado|emocionada|ocupado|ocupada|cliente estrella|el mejor cliente|la mejor clienta|clienta|dueño|dueña|patrón|patrona|maestro|maestra|jefe|jefa|como (?:loco|loca)|(?:uno|una|de) (?:los|las) que|(?:estás|sos|andás|quedaste|bienvenido|bienvenida) (?:listo|lista|preparado|preparada|loco|loca)|bienvenido|bienvenida)(?!\p{L})|(?:^|¿)\s*(?:listo|lista|preparado|preparada)(?!\p{L})/u
+  /(?<!\p{L})(rey|reina|experto|experta|campeón|campeona|fanático|fanática|adicto|adicta|obsesionado|obsesionada|enamorado|enamorada|romántico|romántica|socio|socia|comprador|compradora|consumidor|consumidora|viajero|viajera|apurado|apurada|cansado|cansada|emocionado|emocionada|ocupado|ocupada|cliente estrella|el mejor cliente|la mejor clienta|clienta|dueño|dueña|patrón|patrona|maestro|maestra|jefe|jefa|como (?:loco|loca)|(?:uno|una|de) (?:los|las) que|(?:estás|sos|andás|quedaste|bienvenido|bienvenida|te volvés|te volviste|te ponés|te pusiste) (?:listo|lista|preparado|preparada|loco|loca)|bienvenido|bienvenida)(?!\p{L})|(?:^|¿)\s*(?:listo|lista|preparado|preparada)(?!\p{L})/u
 
 /** No digit, number word or gendered address once the view's own phrases and names are taken out. */
+/**
+ * "Pase" as a ticket ("tus pases para el concierto"), which Costa Ricans call an
+ * entrada or a boleto. Only the noun after an article or possessive counts, so the
+ * verb ("que pasés", "pase lo que pase") and a football or boarding pass do not.
+ */
+const TICKET_PASE = /(?<!\p{L})(?:un|el|los|unos|tu|tus|su|sus|mi|mis|dos|varios|muchos)\s+pases?(?!\p{L})(?!\s+(?:de\s+fútbol|de\s+gol|del\s+balón|de\s+abordar|de\s+lista))/iu
+
 function isClean(text: string, allowed: string[]): boolean {
   let rest = text.toLowerCase()
   for (const phrase of allowed) rest = rest.replaceAll(phrase, ' ')
-  return !/\d/.test(rest) && !NUMBER_WORDS.test(rest) && !GENDERED.test(rest) && !/(?<!\p{L})dineros?(?!\p{L})/u.test(rest)
+  return !/\d/.test(rest) && !NUMBER_WORDS.test(rest) && !GENDERED.test(rest) && !/(?<!\p{L})dineros?(?!\p{L})/u.test(rest) && !TICKET_PASE.test(rest)
 }
