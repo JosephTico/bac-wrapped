@@ -136,6 +136,23 @@ export function monthTitle(month: string, year: number): string {
   return month.startsWith(`${year}-`) ? name : `${name} ${month.slice(0, 4)}`
 }
 
+/**
+ * A column's head: the month's initial, which is all a phone has room for, the rest of its three
+ * letters, and two digits of its year when the month is outside the calendar's year.
+ */
+export function monthHead(month: string, year: number): { initial: string; rest: string; year?: string } {
+  const name = formatMonthName(month).slice(0, 3)
+  return { initial: name[0], rest: name.slice(1), ...(month.startsWith(`${year}-`) ? {} : { year: month.slice(2, 4) }) }
+}
+
+/**
+ * Months outside the year sit under their own month's column of the year's table,
+ * unless two of them are the same month of different years: then they go one after another.
+ */
+export function alignsWithYear(months: readonly Pick<CalendarMonth, 'month'>[]): boolean {
+  return new Set(months.map((cell) => cell.month.slice(5))).size === months.length
+}
+
 /** A month cell read out: `marzo: tarjeta de crédito y ahorros o tarjeta de débito`, `abril: tarjeta de crédito, falta 1 estado de cuenta`. */
 export function describeMonth(cell: CalendarMonth, year: number): string {
   const has = (state: SlotState) => state === 'full' || state === 'partial'

@@ -12,7 +12,18 @@ import {
   statementKey,
   type FileEntry,
 } from './files'
-import { KIND_LABELS, buildCalendar, describeMonth, missingSentence, monthTitle, productLine, statementLine, type CalendarMonth } from './months'
+import {
+  KIND_LABELS,
+  alignsWithYear,
+  buildCalendar,
+  describeMonth,
+  missingSentence,
+  monthHead,
+  monthTitle,
+  productLine,
+  statementLine,
+  type CalendarMonth,
+} from './months'
 import './statements.css'
 
 /** Characters of a file name that stay visible when it is cut in the middle. */
@@ -29,11 +40,11 @@ interface StatementsProps {
 }
 
 /**
- * What has been loaded, as a calendar of the year: one cell per month, a mark
- * per kind of statement. A month opens to show its statements and remove a
- * file. Only what needs attention stays as a list: files that wait to be read
- * with AI or are being read, files that could not be used, and statements that
- * may be incomplete.
+ * What has been loaded, as a timetable of the year: the months are columns,
+ * the two kinds of statement are rows, and each cell holds one mark. A month
+ * is its whole column, and opens to show its statements and remove a file.
+ * Only what needs attention stays as a list: files being read with AI, files
+ * that could not be used, and statements that may be incomplete.
  */
 export function Statements({ entries, onRemove, onRetry }: StatementsProps) {
   const calendar = useMemo(() => buildCalendar(entries), [entries])
@@ -60,10 +71,11 @@ export function Statements({ entries, onRemove, onRetry }: StatementsProps) {
     requestAnimationFrame(() => ((month && document.getElementById(cellId(month))) || document.querySelector<HTMLElement>('.drop-pick'))?.focus())
   }
 
-  const grid = (months: readonly CalendarMonth[]) => (
-    <ul className="months" role="list">
+  /** The months as columns. `aligned`: each goes under its own month of the year's table. */
+  const columns = (months: readonly CalendarMonth[], aligned = false) => (
+    <ul className="months" role="list" data-aligned={aligned || undefined}>
       {months.map((cell, index) => (
-        <li key={cell.month} style={{ '--i': index } as CSSProperties}>
+        <li key={cell.month} style={{ '--i': index, '--month': Number(cell.month.slice(5)) } as CSSProperties}>
           <MonthCell
             cell={cell}
             year={calendar!.year}
@@ -77,48 +89,43 @@ export function Statements({ entries, onRemove, onRetry }: StatementsProps) {
 
   return (
     <div className="files">
-      {(calendar || reading) && (
-        <div className="files-head">
-          {calendar && <h3 className="files-year">{calendar.year}</h3>}
-          <p className="files-count" role="status">
-            <span key={count}>{count}</span>
-            {calendar && !reading && <span className="visually-hidden"> {missingSentence(calendar)}</span>}
-            {lastError && (
-              <span className="visually-hidden">
-                {' '}
-                {lastError.name}: {FILE_ERROR_MESSAGES[lastError.error!]}
-              </span>
-            )}
-          </p>
-        </div>
-      )}
+      {/* The table shows what is loaded, so the count is seen only while files are being read. It is always said. */}
+      <p className={reading ? 'files-status' : 'files-status visually-hidden'} role="status">
+        <span key={count}>{count}</span>
+        {calendar && !reading && <span className="visually-hidden"> {missingSentence(calendar)}</span>}
+        {lastError && (
+          <span className="visually-hidden">
+            {' '}
+            {lastError.name}: {FILE_ERROR_MESSAGES[lastError.error!]}
+          </span>
+        )}
+      </p>
 
       {calendar && (
         <>
-          {grid(calendar.months)}
-          {[false, true].map((counted) => {
-            const months = calendar.outside.filter((cell) => cell.counted === counted)
-            return (
-              months.length > 0 && (
-                <div key={String(counted)} className="months-outside">
-                  <p className="months-outside-label">
-                    Fuera de {calendar.year}: {counted ? `solo cuentan sus movimientos de ${calendar.year}.` : 'no entran en tu Wrapped.'}
-                  </p>
-                  {grid(months)}
-                </div>
+          <div className="timetables">
+            <div className="timetable">
+              <h3 className="timetable-year">{calendar.year}</h3>
+              <span className="row-name" data-kind="card">
+                {KIND_LABELS['credit-card']}
+              </span>
+              <span className="row-name" data-kind="account">
+                {KIND_LABELS['bank-account']}
+              </span>
+              {columns(calendar.months)}
+            </div>
+            {[false, true].map((counted) => {
+              const months = calendar.outside.filter((cell) => cell.counted === counted)
+              return (
+                months.length > 0 && (
+                  <div key={String(counted)} className="timetable" data-outside>
+                    <p className="row-note">{counted ? `Solo cuentan sus movimientos de ${calendar.year}.` : 'No entran en tu Wrapped.'}</p>
+                    {columns(months, alignsWithYear(months))}
+                  </div>
+                )
               )
-            )
-          })}
-          <ul className="months-legend" role="list">
-            <li>
-              <span className="mark" data-kind="card" data-state="full" aria-hidden="true" />
-              {KIND_LABELS['credit-card']}
-            </li>
-            <li>
-              <span className="mark" data-kind="account" data-state="full" aria-hidden="true" />
-              {KIND_LABELS['bank-account']}
-            </li>
-          </ul>
+            })}
+          </div>
           {open && <MonthDetail cell={open} year={calendar.year} onRemove={(id) => remove(id, open.month)} />}
         </>
       )}
@@ -180,17 +187,22 @@ const canOpen = (cell: CalendarMonth) => cell.files.length > 0 || cell.missing.l
 
 function MonthCell({ cell, year, open, onToggle }: { cell: CalendarMonth; year: number; open: boolean; onToggle(): void }) {
   const label = describeMonth(cell, year)
-  const outside = !cell.month.startsWith(`${year}-`)
+  const head = monthHead(cell.month, year)
   const face = (
     <>
-      <span className="month-name" aria-hidden="true">
-        {formatMonthName(cell.month).slice(0, 3)}
-        {outside && <span className="month-year"> {cell.month.slice(0, 4)}</span>}
+      <span className="month-head" aria-hidden="true">
+        <span>
+          {head.initial}
+          <span className="month-rest">{head.rest}</span>
+        </span>
+        {head.year && <span className="month-year">{head.year}</span>}
       </span>
       {/* Keyed by state, so a mark that fills in is a new element and arrives. */}
-      <span className="month-marks" aria-hidden="true">
-        <span key={`card ${cell.card}`} className="mark" data-kind="card" data-state={cell.card} />
-        <span key={`account ${cell.account}`} className="mark" data-kind="account" data-state={cell.account} />
+      <span className="month-cell" data-kind="card" aria-hidden="true">
+        <span key={cell.card} className="mark" data-state={cell.card} />
+      </span>
+      <span className="month-cell" data-kind="account" aria-hidden="true">
+        <span key={cell.account} className="mark" data-state={cell.account} />
       </span>
     </>
   )
@@ -244,7 +256,7 @@ function MonthDetail({ cell, year, onRemove }: { cell: CalendarMonth; year: numb
         ))}
         {cell.missing.map((product) => (
           <li key={product.key} className="month-gap">
-            <span className="mark" data-kind={product.kind === 'credit-card' ? 'card' : 'account'} data-state="missing" aria-hidden="true" />
+            <span className="mark" data-state="missing" aria-hidden="true" />
             Falta {productLine(product)}
           </li>
         ))}

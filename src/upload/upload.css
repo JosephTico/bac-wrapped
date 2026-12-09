@@ -136,7 +136,7 @@
   }
 
   /* The count ticks: each new figure lands from above. */
-  .files-count > span:first-child {
+  .files-status > span:first-child {
     display: inline-block;
     animation: count-tick var(--duration-fast) var(--ease-smooth-out);
   }

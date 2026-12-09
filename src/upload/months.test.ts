@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { BankId, ParsedStatement, ProductKind } from '../domain/types'
 import type { FileEntry } from './files'
-import { buildCalendar, describeMonth, missingSentence, productLine, statementLine } from './months'
+import { alignsWithYear, buildCalendar, describeMonth, missingSentence, monthHead, productLine, statementLine } from './months'
 
 /** An invented statement: one product, named by `id`, cut in `month`. */
 function statement(kind: ProductKind, month: string, id: string, bank: BankId = 'bac'): ParsedStatement {
@@ -134,6 +134,25 @@ describe('describeMonth', () => {
     expect(describeMonth(calendar.months[0], 2026)).toBe('enero: tarjeta de crédito y ahorros o tarjeta de débito')
     expect(describeMonth(calendar.months[1], 2026)).toBe('febrero: faltan 2 estados de cuenta')
     expect(describeMonth(calendar.months[5], 2026)).toBe('junio: sin estados de cuenta')
+  })
+})
+
+describe('monthHead', () => {
+  it('splits a month of the year into its initial and the rest, with no year', () => {
+    expect(monthHead('2026-03', 2026)).toEqual({ initial: 'm', rest: 'ar' })
+    expect(monthHead('2026-09', 2026)).toEqual({ initial: 's', rest: 'ep' })
+  })
+
+  it('adds two digits of the year to a month outside the year', () => {
+    expect(monthHead('2025-12', 2026)).toEqual({ initial: 'd', rest: 'ic', year: '25' })
+    expect(monthHead('2027-01', 2026)).toEqual({ initial: 'e', rest: 'ne', year: '27' })
+  })
+})
+
+describe('alignsWithYear', () => {
+  it('puts months outside the year under their own month while no two are the same month', () => {
+    expect(alignsWithYear([{ month: '2025-11' }, { month: '2025-12' }, { month: '2027-01' }])).toBe(true)
+    expect(alignsWithYear([{ month: '2024-12' }, { month: '2025-12' }])).toBe(false)
   })
 })
 

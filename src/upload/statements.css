@@ -1,53 +1,49 @@
 /*
- * Statements: a calendar of the year, on its own placard (`upload.css`
- * gives `.files` the placard's ground and ink).
+ * Statements: the timetable of the year. It hangs from the drop placard as
+ * its stub, under the dashed line (`upload.css` gives `.files` the placard's
+ * ground and ink).
  *
- * One cell per month. A mark per kind of statement, told apart by colour,
- * by shape and by place: the card is a bar on the left, the account a disc
- * on the right. Filled: loaded. Half: some of the products of that kind.
- * Dashed and empty: expected, not loaded.
+ * Two kinds of statement by twelve months: the months are columns and the
+ * kinds are rows, so the rows' names are the legend. One mark per cell, in
+ * the placard's ink. Solid: loaded. Half: some of the cards or accounts of
+ * that kind. Hollow: expected, not loaded. A point: nothing expected.
+ * A month is its whole column, and opens to show its statements.
  */
 
+/* The drop placard's lower edge is the perforation; the timetable is the stub under it. */
+.upload-files:has(.files) .drop {
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+
+/* With its stub attached the placard does not grow when files are dragged over it: the two would come apart. */
+.upload-files:has(.files) .drop[data-dragging] {
+  scale: none;
+}
+
 .files {
-  --card: var(--vinyl-cobalt);
-  --account: var(--vinyl-tomato);
   --gap-line: color-mix(in oklch, var(--color-on-surface) 50%, transparent);
 
   container-type: inline-size;
   display: grid;
   gap: var(--space-sm);
-  padding: var(--space-md);
-  border-radius: var(--radius-md);
+  /* Up against the drop placard, over the gap between the two. */
+  margin-block-start: calc(var(--space-sm) * -1);
+  padding: var(--space-lg);
+  border: var(--stroke-rule) dashed color-mix(in oklch, var(--color-on-surface) 45%, transparent);
+  border-block-start: 0;
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
 }
 
-.files-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-2xs) var(--space-sm);
-}
-
-.files-year {
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: var(--weight-display);
-  font-size: var(--text-xl);
-  line-height: 1;
-  letter-spacing: var(--tracking-display);
-}
-
-.files-count {
+/* Shown only while files are being read; the table says the rest. */
+.files-status {
   margin: 0;
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums slashed-zero;
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
 }
 
 .months,
-.months-legend,
 .month-files,
 .files-list {
   margin: 0;
@@ -55,34 +51,149 @@
   list-style: none;
 }
 
-.months {
+/* ── The table ─────────────────────────────────────────────────── */
+
+/*
+ * The year's table and the tables of the months outside it share their columns.
+ *
+ * A cell is a chip twice as wide as its mark, at the start of its column. The
+ * table starts `--bleed` before the text's edge, half of what the chip is wider
+ * than the mark, so the first mark lines up with the rows' names.
+ */
+.timetables {
+  --chip: 1.5rem;
+  --bleed: 0.375rem;
+  --cell: var(--chip);
+
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-xs);
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  row-gap: var(--space-sm);
+  margin-inline: calc(var(--bleed) * -1);
 }
 
-/* A wide placard: the year in two rows of six. */
-@container (inline-size >= 34rem) {
-  .months {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
+/*
+ * Twelve columns take the whole width of a phone, so a row's name sits on its
+ * own line above its marks. `--row-*` are rows of the months' own grid.
+ */
+.timetable {
+  --row-card: 3;
+  --row-account: 5;
+  --rule-a: 3;
+  --rule-b: 5;
+
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-template-rows: auto var(--cell) auto var(--cell) auto var(--cell);
 }
 
-/* A month with nothing loaded is an outline to fill; a loaded one is a solid tile. */
+.timetable-year,
+.month-head {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-strong);
+  font-variant-numeric: tabular-nums slashed-zero;
+  line-height: 1.15;
+  text-transform: uppercase;
+}
+
+.timetable-year {
+  grid-area: 1 / 1 / 2 / -1;
+  margin: 0;
+  padding-block-end: var(--space-2xs);
+  padding-inline-start: var(--bleed);
+}
+
+.row-name {
+  padding-block-start: var(--space-2xs);
+  padding-inline-start: var(--bleed);
+  font-size: var(--text-sm);
+  line-height: 1.3;
+}
+
+.row-name[data-kind='card'] {
+  grid-area: 3 / 1 / 4 / -1;
+}
+
+.row-name[data-kind='account'] {
+  grid-area: 5 / 1 / 6 / -1;
+}
+
+/* A rule over each kind's row, and over the months outside the year, as wide as the text. */
+.timetable::before,
+.timetable:not([data-outside])::after {
+  content: '';
+  grid-column: 1 / -1;
+  grid-row: var(--rule-a);
+  align-self: start;
+  margin-inline: var(--bleed);
+  border-block-start: var(--stroke-hair) solid var(--placard-line);
+}
+
+.timetable:not([data-outside])::after {
+  grid-row: var(--rule-b);
+}
+
+/* The months outside the year: the same columns after a rule, under a line that says what happens to them. */
+.timetable[data-outside] {
+  --row-card: 2;
+  --row-account: 3;
+  --rule-a: 1;
+
+  grid-template-rows: var(--space-sm) auto auto var(--cell) var(--cell);
+}
+
+.row-note {
+  grid-area: 2 / 1 / 3 / -1;
+  margin: 0;
+  padding-block-end: var(--space-2xs);
+  padding-inline-start: var(--bleed);
+  font-size: var(--text-sm);
+}
+
+/* ── A month: its whole column ─────────────────────────────────── */
+
+/* Over the rules and the rows' names, which stay readable through it: the whole column is pressed. */
+.timetable .months {
+  position: relative;
+  z-index: 1;
+  grid-area: 2 / 1 / -1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-template-rows: subgrid;
+}
+
+.timetable[data-outside] .months {
+  grid-area: 3 / 1 / -1 / -1;
+}
+
+.months > li {
+  grid-row: 1 / -1;
+  display: grid;
+  grid-template-rows: subgrid;
+}
+
+/* A month of another year goes under its own month, unless two of them are the same month. */
+.months[data-aligned] > li {
+  grid-column: var(--month);
+}
+
 .month {
+  grid-row: 1 / -1;
   display: grid;
-  align-content: space-between;
+  grid-template-rows: subgrid;
   justify-items: start;
-  gap: var(--space-xs);
   inline-size: 100%;
-  min-block-size: 3.5rem;
-  padding: var(--space-xs);
-  border: var(--stroke-hair) dashed var(--gap-line);
-  border-radius: var(--radius-sm);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
   background: none;
   color: inherit;
   font: inherit;
-  text-align: start;
+}
+
+button.month {
+  cursor: pointer;
 }
 
 /* A month that cannot be opened takes the focus only when the file it showed is removed. */
@@ -90,24 +201,46 @@ div.month:focus {
   outline: none;
 }
 
-button.month {
-  cursor: pointer;
+/*
+ * What shows of a column: its head and its two cells. The band of an open or
+ * pointed month is drawn on them, never on the lines between, where the rows'
+ * names are.
+ */
+.month-head,
+.month-cell {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  inline-size: var(--chip);
+  block-size: 100%;
+  border-radius: var(--radius-xs);
 }
 
-.month[data-loaded] {
-  border-style: solid;
-  border-color: transparent;
-  background: var(--button-wash);
+.month-head {
+  grid-row: 1;
+  min-block-size: var(--cell);
 }
 
-.month[aria-expanded='true'] {
-  border-style: solid;
-  border-color: currentColor;
+.month-cell[data-kind='card'] {
+  grid-row: var(--row-card);
+}
+
+.month-cell[data-kind='account'] {
+  grid-row: var(--row-account);
+}
+
+/* Twelve columns on a phone: the month's initial. */
+.month-rest {
+  display: none;
+}
+
+.month-year {
+  font-weight: var(--weight-body);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  button.month:hover {
-    background: var(--button-wash-hover);
+  button.month:hover > * {
+    background: var(--button-wash);
   }
 }
 
@@ -115,94 +248,185 @@ button.month:active {
   scale: 0.97;
 }
 
-.month-name {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-strong);
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
+/* The open month is the chosen one: cut from the accent, like every choice on the page. */
+button.month[aria-expanded='true'] > * {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
 }
 
-.month-year {
-  font-weight: var(--weight-body);
+/* The ring goes inside each piece, so it never crosses a row's name or the next month. */
+button.month:focus-visible {
+  outline: none;
 }
 
-.month-marks {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2xs);
+button.month:focus-visible > * {
+  outline: var(--stroke-route) solid var(--color-on-surface);
+  outline-offset: calc(var(--stroke-route) * -1);
 }
+
+/* ── The marks ─────────────────────────────────────────────────── */
 
 .mark {
   flex: none;
-  box-sizing: border-box;
-  block-size: 0.75rem;
-  border: var(--stroke-rule) solid var(--mark);
-}
-
-.mark[data-kind='card'] {
-  --mark: var(--card);
-
-  inline-size: 1.125rem;
-  border-radius: 0.1875rem;
-}
-
-.mark[data-kind='account'] {
-  --mark: var(--account);
-
   inline-size: 0.75rem;
-  border-radius: 50%;
+  block-size: 0.75rem;
+  border-radius: 0.125rem;
 }
 
 .mark[data-state='full'] {
-  background: var(--mark);
+  background: currentColor;
 }
 
+/* Some of the cards or accounts of that month: half of the mark. */
 .mark[data-state='partial'] {
-  background: linear-gradient(90deg, var(--mark) 50%, transparent 50%);
+  background: linear-gradient(90deg, currentColor 50%, transparent 50%);
+  box-shadow: inset 0 0 0 0.09375rem currentColor;
 }
 
-/* Expected and not loaded: the mark's place, empty, in the placard's own ink. No colour of alarm. */
+/* Expected and not loaded: the mark's place, empty. No colour of alarm. */
 .mark[data-state='missing'] {
-  border: var(--stroke-hair) dashed var(--color-on-surface);
+  box-shadow: inset 0 0 0 0.09375rem currentColor;
 }
 
+/* Nothing loaded and nothing expected: a point that keeps the row readable. */
 .mark[data-state='none'] {
-  visibility: hidden;
+  inline-size: 0.25rem;
+  block-size: 0.25rem;
+  border-radius: 50%;
+  background: var(--gap-line);
 }
 
-.months-outside {
-  display: grid;
-  gap: var(--space-2xs);
+/*
+ * Under 360 px of screen twelve columns would be narrower than a finger needs
+ * (24 px): the year goes in two rows of six. The rows' names are said once,
+ * in the first.
+ */
+@container (inline-size < 17.25rem) {
+  .timetables {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .timetable:not([data-outside]) {
+    grid-template-rows: auto var(--cell) auto var(--cell) auto var(--cell) var(--space-sm) var(--cell) var(--cell) var(--cell);
+  }
+
+  .timetable:not([data-outside]) .months::before {
+    content: '';
+    grid-area: 6 / 1 / 7 / -1;
+    align-self: center;
+    margin-inline: var(--bleed);
+    border-block-start: var(--stroke-hair) solid var(--placard-line);
+  }
+
+  .timetable:not([data-outside]) .months > li:nth-child(-n + 6) {
+    grid-row: 1 / 6;
+  }
+
+  .timetable:not([data-outside]) .months > li:nth-child(n + 7) {
+    --row-card: 2;
+    --row-account: 3;
+
+    grid-row: 7 / 10;
+  }
+
+  .months[data-aligned] > li {
+    grid-column: auto;
+  }
 }
 
-/* A month of another year carries its year, so its cell is wider: the name stays on one line. */
-.months-outside .months {
-  grid-template-columns: repeat(auto-fill, minmax(5.75rem, 1fr));
-}
+/* Wide: the rows' names take a column of their own, the year the table's corner, and a month's pieces join into one band. */
+@container (inline-size >= 34rem) {
+  .timetables {
+    --bleed: 0px;
+    --cell: 1.75rem;
 
-.months-outside .month-name {
-  white-space: nowrap;
-}
+    grid-template-columns: max-content repeat(12, minmax(1.5rem, 2.75rem));
+    justify-content: start;
+  }
 
-.months-outside-label {
-  margin: 0;
-  font-size: var(--text-sm);
-}
+  .timetable {
+    --row-card: 2;
+    --row-account: 3;
+    --rule-a: 2;
+    --rule-b: 3;
 
-.months-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2xs) var(--space-md);
-  font-size: var(--text-sm);
-}
+    grid-template-rows: var(--cell) var(--cell) var(--cell);
+  }
 
-/* An entry stays whole: when the two do not fit side by side, the second goes under the first. */
-.months-legend li {
-  display: flex;
-  align-items: center;
-  gap: 0.45em;
-  white-space: nowrap;
+  .timetable-year {
+    grid-area: 1 / 1;
+    align-self: center;
+    padding: 0;
+  }
+
+  .row-name {
+    align-self: center;
+    padding-block-start: 0;
+    padding-inline-end: var(--space-md);
+    white-space: nowrap;
+  }
+
+  .row-name[data-kind='card'] {
+    grid-area: 2 / 1;
+  }
+
+  .row-name[data-kind='account'] {
+    grid-area: 3 / 1;
+  }
+
+  .timetable .months {
+    grid-area: 1 / 2 / -1 / -1;
+  }
+
+  .timetable[data-outside] {
+    grid-template-rows: var(--space-sm) auto var(--cell) var(--cell);
+  }
+
+  .timetable[data-outside] .months {
+    grid-area: 2 / 2 / -1 / -1;
+  }
+
+  /* Beside its columns, and never the reason the names' column grows. */
+  .row-note {
+    grid-area: 2 / 1 / -1 / 2;
+    contain: inline-size;
+    padding-inline: 0 var(--space-md);
+    text-wrap: balance;
+  }
+
+  .month {
+    justify-items: stretch;
+  }
+
+  .month-head,
+  .month-cell {
+    inline-size: auto;
+    border-radius: 0;
+  }
+
+  .month-head {
+    border-start-start-radius: var(--radius-xs);
+    border-start-end-radius: var(--radius-xs);
+  }
+
+  .month-cell[data-kind='account'] {
+    border-end-start-radius: var(--radius-xs);
+    border-end-end-radius: var(--radius-xs);
+  }
+
+  .month-rest {
+    display: inline;
+  }
+
+  /* The pieces touch here, so one ring goes round the column. */
+  button.month:focus-visible {
+    outline: var(--stroke-route) solid var(--color-on-surface);
+    outline-offset: calc(var(--stroke-route) * -1);
+  }
+
+  button.month:focus-visible > * {
+    outline: none;
+  }
 }
 
 /* ── A month, opened ───────────────────────────────────────────── */
@@ -270,8 +494,8 @@ button.month:active {
   border-block-start: var(--stroke-hair) solid var(--placard-line);
 }
 
-/* Nothing read yet: the list is the placard's first thing, and needs no rule above it. */
-.files-list:first-child {
+/* No statement read yet: the list is the stub's first thing, and needs no rule above it. */
+.files-status + .files-list {
   border-block-start: 0;
 }
 
@@ -412,17 +636,19 @@ button.month:active {
 }
 
 @media (forced-colors: active) {
-  .files {
-    --card: CanvasText;
-    --account: CanvasText;
-  }
-
   .mark {
     forced-color-adjust: none;
+    color: CanvasText;
   }
 
-  .month[data-loaded] {
-    border-color: CanvasText;
+  .mark[data-state='none'] {
+    background: GrayText;
+  }
+
+  /* The accent is gone: the open month is ringed instead. */
+  button.month[aria-expanded='true'] > * {
+    outline: var(--stroke-rule) solid Highlight;
+    outline-offset: calc(var(--stroke-rule) * -1);
   }
 }
 
@@ -440,10 +666,14 @@ button.month:active {
   }
 
   .month {
+    transition: scale var(--duration-micro) var(--ease-out);
+  }
+
+  .month-head,
+  .month-cell {
     transition:
       background-color var(--duration-fast) var(--ease-out),
-      border-color var(--duration-fast) var(--ease-out),
-      scale var(--duration-micro) var(--ease-out);
+      color var(--duration-fast) var(--ease-out);
   }
 
   /* A month filling in is the moment: its mark lands, one month after another when a whole year arrives. */
