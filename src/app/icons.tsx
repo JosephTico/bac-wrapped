@@ -72,3 +72,14 @@ export function FileIcon() {
     </Icon>
   )
 }
+
+/** Costa Rica's flag, flat: five bands, the red one double. A picture in its own colours, not an icon in the page's ink. */
+export function CostaRicaFlag() {
+  return (
+    <svg className="flag" viewBox="0 0 30 18" role="img" aria-label="Costa Rica">
+      <rect width="30" height="18" fill="#002b7f" />
+      <rect y="3" width="30" height="12" fill="#fff" />
+      <rect y="6" width="30" height="6" fill="#ce1126" />
+    </svg>
+  )
+}

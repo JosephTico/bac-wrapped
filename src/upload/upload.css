@@ -564,11 +564,26 @@
   margin: 0;
 }
 
-/* A link in the fine print, with a full-size hit area. */
+/* Links in the fine print. Each is a box, so it gives under the finger as the buttons do. */
 .upload-footer a {
   display: inline-block;
-  padding-block: var(--space-sm);
   color: inherit;
   font-weight: var(--weight-strong);
   text-underline-offset: 0.2em;
+}
+
+/* One that stands alone has a full-size hit area; one in a sentence keeps its line's height. */
+.upload-footer-link a {
+  padding-block: var(--space-sm);
+}
+
+/* The flag stands in the line as a capital would, with an edge of its own: its red band is the page's red. */
+.upload-footer .flag {
+  display: inline-block;
+  block-size: 0.72em;
+  inline-size: auto;
+  aspect-ratio: 5 / 3;
+  margin-inline-end: 0.15em;
+  border-radius: 0.12em;
+  box-shadow: 0 0 0 1px color-mix(in oklch, var(--color-fg) 45%, transparent);
 }

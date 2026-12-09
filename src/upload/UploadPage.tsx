@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { LockIcon } from '../app/icons'
+import { CostaRicaFlag, LockIcon } from '../app/icons'
 import { kickLivery } from '../app/kick'
 import { RouteLink } from '../app/RouteLink'
 import { BankRun, Opening } from './intro/OpeningHand'
@@ -18,6 +18,7 @@ import { PrivacyDialog } from './PrivacyDialog'
 import { AI_HELD_NOTE, waitingToStart } from './compat'
 import { preloadParser, type StatementFiles } from './useStatementFiles'
 import { cue, sound } from '../sound'
+import { AUTHOR } from '../site'
 import { Preview } from './intro/Preview'
 import './upload.css'
 
@@ -273,16 +274,15 @@ export function UploadPage({
 
       <footer className="upload-footer">
         <p>
-          <strong>Proyecto independiente.</strong> BAC Wrapped es un proyecto personal: no está afiliado a BAC Credomatic ni a los demás
-          bancos cuyos estados de cuenta lee, y no tiene su patrocinio o aval. Los nombres y las marcas de los bancos pertenecen a sus
-          dueños.
+          <CostaRicaFlag /> <strong>Proyecto independiente.</strong> BAC Wrapped es un proyecto personal creado por{' '}
+          {/* A new tab: leaving this one would drop the statements already read. */}
+          <a href={AUTHOR.href} target="_blank" rel="noopener">
+            {AUTHOR.name}
+            <span className="visually-hidden"> (se abre en otra pestaña)</span>
+          </a>
+          : no está afiliado a BAC ni a ningún otro banco. Los nombres y las marcas de los bancos pertenecen a sus dueños.
         </p>
-        <p>
-          <strong>No se almacena absolutamente nada de tus archivos ni de tus datos bancarios.</strong> Al cerrar la página se borra
-          todo.
-        </p>
-        <p>Las cifras se calculan a partir de tus estados de cuenta y pueden no coincidir con las del banco.</p>
-        <p>
+        <p className="upload-footer-link">
           <RouteLink to="privacy">Política de privacidad</RouteLink>
         </p>
       </footer>
