@@ -18,7 +18,7 @@ import { PrivacyDialog } from './PrivacyDialog'
 import { AI_HELD_NOTE, waitingToStart } from './compat'
 import { preloadParser, type StatementFiles } from './useStatementFiles'
 import { cue, sound } from '../sound'
-import { AUTHOR } from '../site'
+import { AUTHOR, TAGLINE } from '../site'
 import { Preview } from './intro/Preview'
 import './upload.css'
 
@@ -154,7 +154,7 @@ export function UploadPage({
         <Wordmark as="h1" className="upload-wordmark" banks={banks}>
           {runs && opening === 'stage' && <BankRun names={RUN_NAMES} />}
         </Wordmark>
-        <p className="upload-lead">Mirá en qué se te fue la plata este año.</p>
+        <p className="upload-lead">{TAGLINE}</p>
         <Preview away={away} rest={dragging} hold={opening !== null} />
       </header>
 

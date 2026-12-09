@@ -1,3 +1,5 @@
+import { TAGLINE } from '../site'
+
 /** The pages that have a URL of their own. Everything else (working, the player) happens on `home`. */
 export type Route = 'home' | 'privacy'
 
@@ -5,8 +7,7 @@ export const ROUTES: Record<Route, { path: string; title: string; description: s
   home: {
     path: '/',
     title: 'BAC Wrapped',
-    // The same words as `index.html`, which is what a crawler reads.
-    description: 'Tu año en plata, contado con tus estados de cuenta. No oficial.',
+    description: TAGLINE,
   },
   privacy: {
     path: '/privacidad',
@@ -30,10 +31,13 @@ export function navigate(route: Route): void {
   window.dispatchEvent(new Event(ROUTE_EVENT))
 }
 
-/** The tab's title and the description follow the page on screen. */
+/** The tab's title and the descriptions (the page's own and the one a shared link shows) follow the page on screen. */
 export function describePage(route: Route): void {
-  document.title = ROUTES[route].title
-  document.querySelector('meta[name="description"]')?.setAttribute('content', ROUTES[route].description)
+  const { title, description } = ROUTES[route]
+  document.title = title
+  document.querySelector('meta[name="description"]')?.setAttribute('content', description)
+  document.querySelector('meta[property="og:title"]')?.setAttribute('content', title)
+  document.querySelector('meta[property="og:description"]')?.setAttribute('content', description)
 }
 
 /**
