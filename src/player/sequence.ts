@@ -104,6 +104,18 @@ export function isAligned(offset: number, width: number): boolean {
   return Math.abs(at - Math.round(at)) < ALIGNED
 }
 
+/**
+ * The two stories the feed shows at an offset and how much of the second is
+ * in view, 0–1: what the chrome's ink is mixed by, so it is wholly a story's
+ * own only while that story fills the frame.
+ */
+export function inView(offset: number, width: number, count: number): { from: number; to: number; share: number } {
+  if (width <= 0 || count <= 0) return { from: 0, to: 0, share: 0 }
+  const at = Math.min(Math.max(offset / width, 0), count - 1)
+  const from = Math.floor(at)
+  return { from, to: clampIndex(from + 1, count), share: at - from }
+}
+
 /** The `scrollLeft` that lands on a story. */
 export function offsetOf(index: number, width: number): number {
   return index * width
@@ -181,6 +193,20 @@ export function offersNext(stop: Stop, now: number): boolean {
 /** Stories whose content is mounted: the one playing and its neighbours. The rest paint their ground only. */
 export function mountedIndices(index: number, count: number): number[] {
   return [index - 1, index, index + 1].filter((i) => i >= 0 && i < count)
+}
+
+/** Two moves closer together than this are browsing: the person is looking for a story, not watching one. */
+export const QUICK_MOVE_MS = 700
+/** How long the browsing label stays once the feed has landed and no move follows. */
+export const BROWSE_LINGER_MS = 700
+
+/**
+ * True when a move the person makes is quick browsing: it starts while the
+ * feed is still turning, or within `QUICK_MOVE_MS` of their last turn
+ * starting or landing. A first move, and one after a pause, is not.
+ */
+export function isQuickMove(previousAt: number | null, now: number, turning: boolean): boolean {
+  return turning || (previousAt !== null && now - previousAt < QUICK_MOVE_MS)
 }
 
 /** Whether a story carries a share bar: it has a poster and does not opt out. */

@@ -4,7 +4,10 @@ import type { StoryDefinition } from '../stories/types'
 import {
   followStop,
   indexAt,
+  inView,
   isAligned,
+  isQuickMove,
+  QUICK_MOVE_MS,
   isStopped,
   isVisitHeld,
   mountedIndices,
@@ -119,6 +122,21 @@ describe('the feed', () => {
     expect(isAligned(width * 3, width)).toBe(true)
     expect(isAligned(width * 3 - 0.4, width)).toBe(true)
     expect(isAligned(width * 3 - 12, width)).toBe(false)
+  })
+
+  it('says which two stories show and how much of the second, for the ink of the chrome', () => {
+    expect(inView(width * 2, width, 5)).toEqual({ from: 2, to: 3, share: 0 })
+    expect(inView(width * 2.25, width, 5)).toEqual({ from: 2, to: 3, share: 0.25 })
+    // The rubber band past either end shows one story only.
+    expect(inView(-80, width, 5)).toEqual({ from: 0, to: 1, share: 0 })
+    expect(inView(width * 4 + 80, width, 5)).toEqual({ from: 4, to: 4, share: 0 })
+  })
+
+  it('takes a move for browsing when it starts mid-turn or soon after the last one, never a first or an unhurried one', () => {
+    expect(isQuickMove(null, 5000, false)).toBe(false)
+    expect(isQuickMove(1000, 1000 + QUICK_MOVE_MS - 1, false)).toBe(true)
+    expect(isQuickMove(1000, 1000 + QUICK_MOVE_MS, false)).toBe(false)
+    expect(isQuickMove(null, 5000, true)).toBe(true)
   })
 
   /**

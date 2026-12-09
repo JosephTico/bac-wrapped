@@ -1,16 +1,20 @@
 import { memo, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import type { WrappedData } from '../insights/types'
 import { ShareSheet } from '../share/ShareSheet'
+import { cue, silent, sound, SoundToggle } from '../sound'
 import type { StoryId } from '../stories/ids'
 import { holdsVisit } from '../stories/kit/visit'
 import { STORIES } from '../stories/registry'
 import { StorySlotContext, type StepDirection, type StoryActions, type StoryDefinition, type StorySlotState } from '../stories/types'
 import {
+  BROWSE_LINGER_MS,
   FINALE_S,
   followStop,
   hasShareBar,
   indexAt,
+  inView,
   isAligned,
+  isQuickMove,
   isStopped,
   isVisitHeld,
   landOn,
@@ -109,11 +113,37 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
 
   const feed = useRef<HTMLDivElement>(null)
   const stage = useRef<HTMLDivElement>(null)
+  const chrome = useRef<HTMLDivElement>(null)
   const positionRef = useRef(position)
   const landedRef = useRef(landed)
   const stepHandler = useRef<((direction: StepDirection) => boolean) | null>(null)
   /** Where a programmatic scroll is heading, until it lands. */
   const aim = useRef<number | null>(null)
+  /** The turn under way: whether a person's finger or wheel is in it, and whether its cue has played. A turn the clock makes has neither. */
+  const turn = useRef({ person: false, cued: false })
+
+  /**
+   * Quick browsing: a person moving through stories faster than they can be
+   * read sees a label that names where the turn is heading, so they know
+   * where they are. It follows their moves and leaves shortly after the feed
+   * lands and stays.
+   */
+  const [browse, setBrowse] = useState({ index: 0, shown: false })
+  const browsing = useRef(false)
+  const browseTimer = useRef(0)
+  /** When the person's last turn started or landed. */
+  const lastTurn = useRef<number | null>(null)
+  /** A turn the person starts: to `target`, or wherever their swipe goes when null. */
+  const noteMove = useCallback((target: number | null) => {
+    const now = performance.now()
+    const quick = isQuickMove(lastTurn.current, now, !landedRef.current)
+    lastTurn.current = now
+    if (!quick && !browsing.current) return
+    browsing.current = true
+    clearTimeout(browseTimer.current)
+    if (target !== null) setBrowse({ index: target, shown: true })
+  }, [])
+  useEffect(() => () => clearTimeout(browseTimer.current), [])
 
   /**
    * The feed settles on a story: the one visited from now on. Only here, never
@@ -163,16 +193,22 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
       if (aim.current === null && stepHandler.current?.(direction)) return
       const target = stepTarget(aim.current ?? positionRef.current.index, direction, count)
       if (target === null) return
+      // Heard as the turn starts, inside the press that asked for it.
+      cue(direction)
       // `previous` on the first story restarts it where it is.
-      if (target === positionRef.current.index && aim.current === null) settle(visit(positionRef.current, target))
-      else scrollToIndex(target)
+      if (target === positionRef.current.index && aim.current === null) return settle(visit(positionRef.current, target))
+      turn.current.cued = true
+      noteMove(target)
+      scrollToIndex(target)
     },
-    [count, settle, scrollToIndex],
+    [count, settle, scrollToIndex, noteMove],
   )
-  /** The next story, past any inner steps: what the clock does when it runs out. */
+  /** The next story, past any inner steps: what the clock does when it runs out. Nobody asked for it, so nothing is heard. */
   const toNext = useCallback(() => {
     const target = stepTarget(aim.current ?? positionRef.current.index, 'next', count)
-    if (target !== null) scrollToIndex(target)
+    if (target === null) return
+    turn.current = { person: false, cued: false }
+    scrollToIndex(target)
   }, [count, scrollToIndex])
 
   const setStepHandler = useCallback((handler: ((direction: StepDirection) => boolean) | null) => {
@@ -185,7 +221,10 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
       share,
       goTo(id) {
         const index = playable.findIndex((story) => story.id === id)
-        if (index >= 0) scrollToIndex(index)
+        if (index < 0) return
+        cue(index < positionRef.current.index ? 'previous' : 'next')
+        turn.current.cued = true
+        scrollToIndex(index)
       },
       startOver: onStartOver,
       close: onClose,
@@ -211,9 +250,38 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
     let width = element.clientWidth
     let frame = 0
     let idle = 0
+    // The chrome's ink follows the turn: the two stories in view, mixed by how much of each shows.
+    // Each panel carries its theme, so its colours are read from it, once per theme.
+    const panels = element.getElementsByClassName('player-slot')
+    const inks = new Map<string, { fg: string; bg: string }>()
+    const inkOf = (index: number) => {
+      const panel = panels[index]
+      if (!panel) return null
+      const theme = panel.getAttribute('data-theme') ?? ''
+      let ink = inks.get(theme)
+      if (!ink) {
+        const style = getComputedStyle(panel)
+        ink = { fg: style.getPropertyValue('--color-fg').trim(), bg: style.getPropertyValue('--color-bg').trim() }
+        inks.set(theme, ink)
+      }
+      return ink
+    }
     const update = () => {
       frame = 0
       if (!SCROLL_TIMELINES) element.style.setProperty('--turn', String(width > 0 ? element.scrollLeft / width : 0))
+      const bar = chrome.current
+      const { from, to, share } = inView(element.scrollLeft, width, count)
+      const a = inkOf(from)
+      const b = inkOf(to)
+      if (!bar || !a || !b) return
+      const percent = `${(share * 100).toFixed(1)}%`
+      bar.style.setProperty('--color-fg', share < 0.001 || a.fg === b.fg ? a.fg : `color-mix(in oklab, ${b.fg} ${percent}, ${a.fg})`)
+      bar.style.setProperty('--color-bg', share < 0.001 || a.bg === b.bg ? a.bg : `color-mix(in oklab, ${b.bg} ${percent}, ${a.bg})`)
+      // While browsing, the label names where a press is heading, or the story a swipe shows most of.
+      if (browsing.current) {
+        const index = aim.current ?? indexAt(element.scrollLeft, width, count)
+        setBrowse((old) => (old.shown && old.index === index ? old : { index, shown: true }))
+      }
     }
     let touching = false
     const land = () => {
@@ -226,7 +294,20 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
       }
       aim.current = null
       update()
-      settle(landOn(positionRef.current, indexAt(element.scrollLeft, width, count)))
+      const from = positionRef.current.index
+      const to = indexAt(element.scrollLeft, width, count)
+      // A swipe has no press to play its cue in: it is heard as the story lands. One cue per landing.
+      if (to !== from && turn.current.person && !turn.current.cued) cue(to > from ? 'next' : 'previous')
+      if (turn.current.person || turn.current.cued) lastTurn.current = performance.now()
+      if (browsing.current) {
+        clearTimeout(browseTimer.current)
+        browseTimer.current = window.setTimeout(() => {
+          browsing.current = false
+          setBrowse((old) => ({ ...old, shown: false }))
+        }, BROWSE_LINGER_MS)
+      }
+      turn.current = { person: false, cued: false }
+      settle(landOn(positionRef.current, to))
       // At rest no panel carries a transform: text stays sharp and nothing stays on a 3D layer.
       element.removeAttribute('data-turning')
       if (!landedRef.current) {
@@ -241,6 +322,8 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
     const onScroll = () => {
       if (press.current) endPress()
       if (landedRef.current) {
+        // A swipe or a wheel starts a turn here, from rest; a press has already said where it goes.
+        if (aim.current === null && turn.current.person) noteMove(null)
         landedRef.current = false
         element.setAttribute('data-turning', '')
         setLanded(false)
@@ -256,6 +339,7 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
     // The person takes over from a programmatic scroll.
     const onTakeOver = () => {
       aim.current = null
+      turn.current.person = true
     }
     const onWheel = (event: WheelEvent) => {
       onTakeOver()
@@ -297,7 +381,7 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
       element.removeEventListener('touchend', onTouchEnd)
       element.removeEventListener('touchcancel', onTouchEnd)
     }
-  }, [count, settle, endPress, reducedMotion, armTurn])
+  }, [count, settle, endPress, reducedMotion, armTurn, noteMove])
 
   // The story clock. The route line is written directly to skip a render per frame.
   const elapsed = useRef(0)
@@ -473,7 +557,7 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
         </p>
 
         {/* Over the feed and still while the panels turn under it. Presses outside its buttons reach the feed. */}
-        <div className="player-chrome">
+        <div ref={chrome} className="player-chrome">
           <div ref={route} className="player-route" aria-hidden="true">
             {playable.map((story, index) => (
               <span key={story.id} className="player-leg" data-waiting={(index === position.index && waiting) || undefined}>
@@ -487,7 +571,8 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
             {sample && <span className="player-sticker">ejemplo</span>}
           </p>
 
-          <button type="button" className="player-nav player-nav-previous" aria-label="Anterior" disabled={position.index === 0} onClick={() => go('previous')}>
+          <SoundToggle className="player-sound" />
+          <button type="button" className="player-nav player-nav-previous" aria-label="Anterior" disabled={position.index === 0} {...silent} onClick={() => go('previous')}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M15 5l-7 7 7 7" />
             </svg>
@@ -499,13 +584,14 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
             disabled={position.index === count - 1}
             // The story is in its finale, or the person has had it stopped for a while: the arrow asks for the tap.
             data-pulse={finaleOf === position || stalledEpoch === position.epoch || undefined}
+            {...silent}
             onClick={() => go('next')}
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M9 5l7 7-7 7" />
             </svg>
           </button>
-          <button ref={closeButton} type="button" className="player-close" aria-label="Cerrar" onClick={onClose}>
+          <button ref={closeButton} type="button" className="player-close" aria-label="Cerrar" {...sound('leave')} onClick={onClose}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M6 6l12 12M18 6L6 18" />
             </svg>
@@ -519,6 +605,14 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
           </div>
 
           {paused && <p className="player-sticker player-paused">en pausa</p>}
+
+          {/* Decoration for assistive tech: the live region above already names the story that is landed on. */}
+          <p className="player-browse" data-theme={themes[browse.index]} data-shown={browse.shown || undefined} aria-hidden="true">
+            <span className="player-browse-at">
+              {browse.index + 1} de {count}
+            </span>
+            <span className="player-browse-title">{playable[browse.index]?.title}</span>
+          </p>
         </div>
       </div>
 
@@ -605,7 +699,7 @@ const Panel = memo(function Panel(props: PanelProps) {
             </StorySlotContext>
             {shareBar && (
               <div className="player-share" data-shown={barShown || undefined} inert={!barShown || !active}>
-                <button type="button" className="player-share-button" onClick={actions.share}>
+                <button type="button" className="player-share-button" {...sound('sheet-open')} onClick={actions.share}>
                   Compartir
                 </button>
               </div>

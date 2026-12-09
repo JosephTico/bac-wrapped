@@ -214,7 +214,7 @@ html:has(.player) {
   animation: player-fade-in var(--duration-quick) linear both;
 }
 
-/* ── Chrome: one layer over the feed, still while the panels turn, drawn in the active story's ink ── */
+/* ── Chrome: one layer over the feed, still while the panels turn. Its ink is the story's in view; mid-turn the player mixes the two stories' by how much of each shows (`--color-fg`, `--color-bg` written on it per frame) ── */
 
 .player-chrome {
   position: relative;
@@ -226,13 +226,6 @@ html:has(.player) {
 
 .player-chrome :is(button, [role='alert']) {
   pointer-events: auto;
-}
-
-/* The ink changes when the next story starts, as the turn passes halfway. */
-.player:not([data-reduced-motion]) :is(.player-chrome, .player-sticker) {
-  transition:
-    color var(--duration-quick) linear,
-    background-color var(--duration-quick) linear;
 }
 
 .player-route {
@@ -317,9 +310,21 @@ html:has(.player) {
   }
 }
 
-/* Close, and previous and next beside it: 44px targets centred on the wordmark band, the close icon ending at the gutter. */
+/* Close, previous and next beside it, and the sound switch before them: 44px targets centred on the wordmark band, the close icon ending at the gutter. */
+.player-chrome {
+  --chrome-pitch: var(--tap-target);
+}
+
+/* On a frame under 340px the sample's sticker and four targets do not fit the band: the targets close up by 5px each. */
+@container (inline-size < 21.25rem) {
+  .player-chrome {
+    --chrome-pitch: 2.4375rem;
+  }
+}
+
 .player-close,
-.player-nav {
+.player-nav,
+.player-sound {
   position: absolute;
   inset-block-start: calc(7cqb - var(--tap-target) / 2);
   inset-inline-end: calc(6cqi - (var(--tap-target) - 1.5rem) / 2);
@@ -336,11 +341,15 @@ html:has(.player) {
 }
 
 .player-nav-next {
-  inset-inline-end: calc(6cqi - (var(--tap-target) - 1.5rem) / 2 + var(--tap-target));
+  inset-inline-end: calc(6cqi - (var(--tap-target) - 1.5rem) / 2 + var(--chrome-pitch));
 }
 
 .player-nav-previous {
-  inset-inline-end: calc(6cqi - (var(--tap-target) - 1.5rem) / 2 + 2 * var(--tap-target));
+  inset-inline-end: calc(6cqi - (var(--tap-target) - 1.5rem) / 2 + 2 * var(--chrome-pitch));
+}
+
+.player-sound {
+  inset-inline-end: calc(6cqi - (var(--tap-target) - 1.5rem) / 2 + 3 * var(--chrome-pitch));
 }
 
 .player-nav:dir(rtl) svg {
@@ -481,6 +490,62 @@ html:has(.player) {
   }
 }
 
+/*
+ * Quick browsing: while the person moves through stories faster than they
+ * can be read, a board in the middle of the frame names where the turn is
+ * heading. It is the chrome's, so it stays still over the turning panels; it
+ * wears the colours of the story it names, whole, not the turn's mix, so it
+ * reads at every point of the turn.
+ */
+.player-browse {
+  position: absolute;
+  inset-block-start: 50cqb;
+  inset-inline: 0;
+  display: grid;
+  justify-items: center;
+  gap: 1.4cqi;
+  inline-size: fit-content;
+  min-inline-size: 52cqi;
+  max-inline-size: 84cqi;
+  margin-inline: auto;
+  padding: 3.6cqi 5cqi 4cqi;
+  border-radius: var(--story-radius-board);
+  background: var(--color-fg);
+  color: var(--color-bg);
+  text-align: center;
+  translate: 0 -50%;
+  opacity: 0;
+  scale: 0.96;
+  pointer-events: none;
+}
+
+.player-browse[data-shown] {
+  opacity: 1;
+  scale: 1;
+}
+
+.player[data-reduced-motion] .player-browse {
+  scale: 1;
+}
+
+.player-browse-at {
+  font-family: var(--font-mono);
+  font-size: var(--story-text-note);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-label);
+  line-height: 1;
+}
+
+.player-browse-title {
+  font-family: var(--font-display);
+  font-size: var(--story-text-lead);
+  font-stretch: var(--wdth-narrow);
+  font-weight: var(--weight-display);
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
 /* ── Share bar: part of its story, arrives when the story settles and turns with it ── */
 
 /*
@@ -553,7 +618,7 @@ html:has(.player) {
   scale: var(--scale-medium);
 }
 
-:is(.player-close, .player-key, .player-nav:not(:disabled)):active {
+:is(.player-close, .player-key, .player-sound, .player-nav:not(:disabled)):active {
   scale: var(--scale-large);
 }
 
@@ -570,5 +635,18 @@ html:has(.player) {
     transition:
       opacity var(--duration-quick) var(--ease-out),
       scale var(--duration-quick) var(--ease-out);
+  }
+
+  /* In at once, out a little slower: it must be there by the second press. */
+  .player-browse {
+    transition:
+      opacity var(--duration-fast) var(--ease-out),
+      scale var(--duration-fast) var(--ease-out);
+  }
+
+  .player-browse[data-shown] {
+    transition:
+      opacity var(--duration-micro) var(--ease-out),
+      scale var(--duration-micro) var(--ease-out);
   }
 }
