@@ -48,6 +48,10 @@ const ARM_MS = 300
 const TURN_INTENT_PX = 6
 /** A list of the story is still moving if it scrolled this recently. */
 const LIST_QUIET_MS = 250
+/** Frames the feed may stand still short of where it is going, with no finger on it, before it is taken on: long enough that no scroll under way is ever that slow. */
+const STUCK_FRAMES = 8
+/** Times a feed that stands still is sent on before it is left where it is. */
+const RESUME_TRIES = 4
 
 /** Targets that keep their own pointer and key behaviour inside the feed. */
 const INTERACTIVE = 'a[href], button, input, select, textarea, label, summary, [role="button"], [data-interactive]'
@@ -135,6 +139,10 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
   const stepHandler = useRef<((direction: StepDirection) => boolean) | null>(null)
   /** Where a programmatic scroll is heading, until it lands. */
   const aim = useRef<number | null>(null)
+  /** Where the turn under way was sent, kept when a touch takes the aim: a touch that halts the turn and goes nowhere must not leave it halted. */
+  const heading = useRef<number | null>(null)
+  /** Starts the watch over a turn that was just sent: set by the feed's effect. */
+  const watchTurn = useRef(() => {})
   /** The turn under way: whether a person's finger or wheel is in it, and whether its cue has played. A turn the clock makes has neither. */
   const turn = useRef({ person: false, cued: false })
 
@@ -213,8 +221,10 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
       const element = feed.current
       if (!element) return
       aim.current = index
+      heading.current = index
       armTurn()
       element.scrollTo({ left: offsetOf(index, element.clientWidth), behavior: reducedMotion ? 'instant' : 'smooth' })
+      watchTurn.current()
     },
     [reducedMotion, armTurn],
   )
@@ -315,15 +325,24 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
         setBrowse((old) => (old.shown && old.index === index ? old : { index, shown: true }))
       }
     }
+    /** In place: on a story, and on the one the turn was sent to if it was sent. */
+    const arrived = (left: number) => isAligned(left, width) && (heading.current === null || indexAt(left, width, count) === heading.current)
+    let tries = 0
+    /** A feed stopped short goes on to where its turn was heading, or to the nearer story. Never under a finger. */
+    const resume = () => {
+      if (fingerDown.current) return
+      // A feed that will not go where it was sent is left where it is.
+      if (heading.current !== null && ++tries > RESUME_TRIES) heading.current = null
+      if (heading.current !== null) aim.current = heading.current
+      element.scrollTo({ left: offsetOf(heading.current ?? indexAt(element.scrollLeft, width, count), width), behavior: reducedMotion ? 'instant' : 'smooth' })
+    }
     const land = () => {
       clearTimeout(idle)
-      if (!isAligned(element.scrollLeft, width)) {
-        // A scroll that ended between two stories (input the browser did not snap, such as wheel
-        // events without gesture phases) settles on the nearer one; never under a finger.
-        if (!fingerDown.current) element.scrollTo({ left: offsetOf(indexAt(element.scrollLeft, width, count), width), behavior: reducedMotion ? 'instant' : 'smooth' })
-        return
-      }
+      // A scroll that ended short: input the browser did not snap (wheel events without gesture phases), or a touch that halted a turn.
+      if (!arrived(element.scrollLeft)) return resume()
       aim.current = null
+      heading.current = null
+      tries = 0
       update()
       const from = positionRef.current.index
       const to = indexAt(element.scrollLeft, width, count)
@@ -354,15 +373,33 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
      * A turn has arrived once the feed is in place two frames running. The browser says so itself
      * (`scrollend`, a snap event, or silence) some frames later, and on a phone many: the story
      * that has arrived should not wait for it, since its start is what the person is looking for.
+     *
+     * And a turn can be halted: on a phone a touch stops a scroll that is under way, even one that
+     * has not moved yet, and a tap leaves it there with the browser already done. Standing still
+     * short of its place with no finger on it, the feed is taken on. So a turn that was sent is
+     * watched from the press, not from its first scroll.
      */
     let lastLeft = NaN
+    let stillFrames = 0
     const step = () => {
       update()
-      if (landedRef.current) return
+      // Nothing under way: at rest, and sent nowhere.
+      if (landedRef.current && heading.current === null) return
       const left = element.scrollLeft
-      if (left === lastLeft && !fingerDown.current && isAligned(left, width)) return land()
+      if (left !== lastLeft || fingerDown.current) stillFrames = 0
+      else if (arrived(left)) return land()
+      else if (++stillFrames >= STUCK_FRAMES) {
+        stillFrames = 0
+        resume()
+      }
       lastLeft = left
       frame = requestAnimationFrame(step)
+    }
+    watchTurn.current = () => {
+      lastLeft = NaN
+      stillFrames = 0
+      tries = 0
+      if (!frame) frame = requestAnimationFrame(step)
     }
     const onScroll = () => {
       if (press.current) endPress()
@@ -389,6 +426,7 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
     }
     const onWheel = (event: WheelEvent) => {
       onTakeOver()
+      heading.current = null
       if (event.deltaX !== 0 && landedRef.current) armTurn()
     }
     /** Where the finger went down, and whether this touch has prepared a turn. */
@@ -405,7 +443,10 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
     // A finger that landed on a list: sideways, it is turning the page after all.
     const onTouchMove = (event: TouchEvent) => {
       const point = event.touches[0]
-      if (touch.armed || !landedRef.current || !point || event.touches.length > 1) return
+      if (!point) return
+      // A finger that drags takes the turn over: it no longer goes on by itself to where a press sent it.
+      if (Math.hypot(point.clientX - touch.x, point.clientY - touch.y) > TAP_SLOP) heading.current = null
+      if (touch.armed || !landedRef.current || event.touches.length > 1) return
       const across = Math.abs(point.clientX - touch.x)
       if (across < TURN_INTENT_PX || across <= Math.abs(point.clientY - touch.y) * 1.5) return
       touch.armed = true
@@ -438,6 +479,7 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
     resize.observe(element)
     return () => {
       cancelAnimationFrame(frame)
+      watchTurn.current = () => {}
       clearTimeout(idle)
       resize.disconnect()
       element.removeEventListener('scroll', onScroll)
@@ -562,6 +604,9 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
     endPress()
     // A tap that stops a turn only stops it, and one released on a control belongs to the control.
     if (started.moved || started.held || !landedRef.current || isControl(event.target)) return
+    // A tap on the frame moves on only once the story has shown everything: while it is still arriving, a tap there is
+    // more often a slip than a wish to skip. The arrows, a swipe and the keys move at any time.
+    if (settledEpoch !== position.epoch) return
     const box = event.currentTarget.getBoundingClientRect()
     const direction = tapMove(event.clientX - box.left, event.clientY - box.top, box.width, box.height, !current || hasShareBar(current))
     if (direction) go(direction)
