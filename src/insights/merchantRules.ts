@@ -26,6 +26,14 @@
  * ends in a branch's place (a mall, a neighbourhood, a town cut short) and a
  * chain's `city` is null. A town's own offices (its municipality) get no
  * rule: the trade word classifies them, whichever town it is.
+ *
+ * Nothing that says something private about whoever paid there, since the
+ * list is public: no person's name (a doctor, a lawyer, a tradesman), no
+ * single practice, specialist, therapy or medical supplier (large hospitals,
+ * clinics with many specialities, general laboratories and pharmacies are
+ * fine), no legal, religious, political, dating, adult or gambling payee,
+ * and no children's school. Bars and clubs of any kind, universities and
+ * public programmes anyone can apply to are ordinary merchants.
  */
 
 import type { MerchantInfo } from './types'
