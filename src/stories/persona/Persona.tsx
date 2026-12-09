@@ -17,7 +17,7 @@ export function Persona({ data }: StoryProps) {
 
   const story = useStoryTimeline({ settle: 9.2, livery: 'manual', dependencies: [names.length] }, (tl, at) => {
     const { ease } = at.motion
-    at.draw(0.2, at.select('[data-livery="sweep"] [data-livery-band]'))
+    at.draw(at.opening, at.select('[data-livery="sweep"] [data-livery-band]'))
     at.fadeUp('.persona-opener', at.reveal)
     at.drop('.persona-board', at.reveal)
 

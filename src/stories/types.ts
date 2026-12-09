@@ -197,10 +197,21 @@ export interface StoryRuntime {
 }
 
 /**
+ * When a story's own motion begins on its timeline: the start of the first
+ * tween that moves anything. Sets and calls are not motion.
+ */
+export function firstMotion(timeline: gsap.core.Timeline): number {
+  let first = Infinity
+  for (const child of timeline.getChildren(false, true, true)) if (child.duration() > 0) first = Math.min(first, child.startTime())
+  return Number.isFinite(first) ? first : 0
+}
+
+/**
  * The story's animation runtime. `build` receives a paused timeline to fill
  * with tweens (selectors are scoped to `scope`), plus the story's root element
  * and the `settled` callback; the player owns playback:
- * - becomes current: plays from the start, or jumps to the end under reduced motion;
+ * - becomes current: plays from its first motion, or jumps to the end under reduced motion.
+ *   Time before the first motion is never played: a story that has arrived starts at once;
  * - held, paused, sharing or tab hidden: pauses; released: resumes;
  * - no longer current: rewound to its start; the player only lets go of a story once it is off screen.
  *
@@ -214,30 +225,35 @@ export function useStory(
   if (!slot) throw new Error('useStory() must run inside the story player')
   const { active, playing, reducedMotion, epoch, setWaiting, setStepHandler } = slot
   const waiting = options.waiting ?? false
-  const start = slot.reel ? (options.reelStart ?? 0) : 0
+  const reelStart = slot.reel ? (options.reelStart ?? 0) : null
   const rate = slot.reel?.rate ?? 1
 
   const scope = useRef<HTMLDivElement>(null)
   const timelineRef = useRef<gsap.core.Timeline | null>(null)
   const stateRef = useRef(slot)
   const stepRef = useRef(options.onStep)
-  const playback = useRef({ start, rate })
+  const playback = useRef({ reelStart, rate })
+  /** The story's first motion on the timeline last built. */
+  const opening = useRef(0)
   /** Where the last timeline was when it was torn down, so a rebuild carries on from there. */
   const resume = useRef<{ epoch: number; time: number } | null>(null)
   // Declared before useGSAP so the build sees the latest slot state.
   useLayoutEffect(() => {
     stateRef.current = slot
     stepRef.current = options.onStep
-    playback.current = { start, rate }
+    playback.current = { reelStart, rate }
   })
+  /** Where playback begins and how fast: a reel's own start, else the story's first motion. */
+  const from = () => ({ start: playback.current.reelStart ?? opening.current, rate: playback.current.rate })
 
   const { contextSafe } = useGSAP(
     () => {
       const timeline = gsap.timeline({ paused: true })
       if (scope.current) build?.(timeline, { root: scope.current, settled: () => stateRef.current.setSettled() })
       timelineRef.current = timeline
+      opening.current = firstMotion(timeline)
       const state = stateRef.current
-      sync(timeline, state, true, playback.current)
+      sync(timeline, state, true, from())
       // A rebuild in the middle of a story (a fitted block wrapped, a dependency changed) must not replay it.
       const before = resume.current
       if (before && before.epoch === state.epoch && state.active && !state.reducedMotion) timeline.time(before.time)
@@ -253,12 +269,12 @@ export function useStory(
   const startKey = active ? epoch : -1
   useLayoutEffect(() => {
     const timeline = timelineRef.current
-    if (timeline) sync(timeline, stateRef.current, true, playback.current)
-  }, [startKey, reducedMotion, start, rate])
+    if (timeline) sync(timeline, stateRef.current, true, from())
+  }, [startKey, reducedMotion, reelStart, rate])
 
   useLayoutEffect(() => {
     const timeline = timelineRef.current
-    if (timeline) sync(timeline, stateRef.current, false, playback.current)
+    if (timeline) sync(timeline, stateRef.current, false, from())
   }, [playing])
 
   useEffect(() => {

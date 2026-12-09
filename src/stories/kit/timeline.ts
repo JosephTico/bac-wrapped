@@ -1,6 +1,6 @@
 import gsap from 'gsap'
 import { useContext, useLayoutEffect, useState } from 'react'
-import { StorySlotContext, useStory, type StoryRuntime, type UseStoryOptions } from '../types'
+import { firstMotion, StorySlotContext, useStory, type StoryRuntime, type UseStoryOptions } from '../types'
 import { motion, type MotionTokens } from './motion'
 import { SETTLED } from './useMarquee'
 
@@ -14,14 +14,20 @@ export interface StoryTimelineOptions extends UseStoryOptions {
   /** False for a story without a teaser beat (`cover`, `summary`). */
   teaser?: boolean
   /**
-   * `draw` (default) draws every livery band at 0.2. `manual` leaves the
-   * bands hidden for the story to `beats.draw()` when it wants them.
+   * `draw` (default) draws every livery band with the story's first beat.
+   * `manual` leaves the bands hidden for the story to `beats.draw()` when
+   * it wants them.
    */
   livery?: 'draw' | 'manual'
 }
 
+/** Where a story with a teaser begins: its teaser lands here, and nothing of it is placed earlier. */
+const OPENING = 0.5
+
 /** Storyboard motion as one-line calls. Times are seconds on the story clock. */
 export interface Beats {
+  /** The story's first beat, with its teaser. A livery a story draws by hand at the start goes here, never before it. */
+  opening: number
   reveal: number
   settle: number
   motion: MotionTokens
@@ -171,10 +177,14 @@ export function kickLivery(scope: Element | null): void {
  * The standard story timeline. Declares the fixed beats so a story only
  * writes its reveal:
  *
- * - `0.2` livery draws (`--duration-stripe`, thick band first, 120 ms apart);
- * - `0.5` the `<Teaser>` drops in, each line stretching 50% → fitted;
+ * - `0.5` the `<Teaser>` drops in, each line stretching 50% → fitted, and the
+ *   livery draws with it (`--duration-stripe`, thick band first, 120 ms apart);
  * - `reveal` the teaser rolls up out of the frame in 0.4 s; `build` runs from here;
  * - `settle` the story reports itself settled (share bar in).
+ *
+ * A story plays from its first beat. The half second before the teaser stays
+ * on the timeline so every story's times are where the storyboard has them,
+ * and is never played: a story that has arrived starts at once.
  *
  * Under reduced motion the player jumps the timeline to its end, the teaser
  * is not rendered, and the livery is still. In a reel (the upload page's
@@ -217,6 +227,7 @@ export function useStoryTimeline(options: StoryTimelineOptions, build: (timeline
         typeof targets === 'string' ? select(targets) : gsap.utils.toArray<Element | null | undefined>(targets as Element[]).filter((target): target is Element => target instanceof Element)
 
       const at: Beats = {
+        opening: OPENING,
         reveal,
         settle,
         motion: tokens,
@@ -360,17 +371,18 @@ export function useStoryTimeline(options: StoryTimelineOptions, build: (timeline
         },
       }
 
-      if (livery === 'draw') at.draw(0.2)
-      else tl.set(select('[data-livery-band]'), { strokeDashoffset: 1 }, 0)
+      if (livery === 'manual') tl.set(select('[data-livery-band]'), { strokeDashoffset: 1 }, 0)
 
       const block = select('[data-teaser]')[0]
       if (teaser && block && !reducedMotion && !inReel) {
-        at.land(select('[data-teaser] [data-fit-line]'), 0.5)
+        at.land(select('[data-teaser] [data-fit-line]'), OPENING)
         tl.to(block, { y: () => -(block.offsetTop + block.offsetHeight + cqb(2)), duration: 0.4, ease: ease.roll }, reveal)
         tl.set(block, { autoAlpha: 0 }, reveal + 0.4)
       }
 
       build(tl, at)
+      // The livery draws with the story's first beat: nothing leads it. In a reel the story starts past its entrance, its livery already drawn.
+      if (livery === 'draw') at.draw(inReel ? 0 : firstMotion(tl))
       tl.call(settled, [], settle)
       // The entrance is over: the story's marquee lines may run.
       tl.call(() => void root.dispatchEvent(new CustomEvent(SETTLED)), [], settle)

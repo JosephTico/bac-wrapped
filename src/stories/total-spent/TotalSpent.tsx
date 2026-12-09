@@ -36,7 +36,7 @@ export function TotalSpent({ data }: StoryProps) {
     }
 
     // The question: an empty slot at ₡0 with what it counts under it.
-    at.draw(0.2, '[data-livery-set="0"][data-livery-band="pin"]')
+    at.draw(at.opening, '[data-livery-set="0"][data-livery-band="pin"]')
     at.show('.total-figure', at.reveal)
     at.fadeUp('.total-unit', at.reveal)
 

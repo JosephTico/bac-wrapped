@@ -350,16 +350,31 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
       startTransition(() => setAnchor(index))
     }
     const hasScrollEnd = 'onscrollend' in element
+    /**
+     * A turn has arrived once the feed is in place two frames running. The browser says so itself
+     * (`scrollend`, a snap event, or silence) some frames later, and on a phone many: the story
+     * that has arrived should not wait for it, since its start is what the person is looking for.
+     */
+    let lastLeft = NaN
+    const step = () => {
+      update()
+      if (landedRef.current) return
+      const left = element.scrollLeft
+      if (left === lastLeft && !fingerDown.current && isAligned(left, width)) return land()
+      lastLeft = left
+      frame = requestAnimationFrame(step)
+    }
     const onScroll = () => {
       if (press.current) endPress()
       if (landedRef.current) {
         // A swipe or a wheel starts a turn here, from rest; a press has already said where it goes.
         if (aim.current === null && turn.current.person) noteMove(null)
         landedRef.current = false
+        lastLeft = NaN
         element.setAttribute('data-turning', '')
         setLanded(false)
       }
-      if (!frame) frame = requestAnimationFrame(update)
+      if (!frame) frame = requestAnimationFrame(step)
       if (!hasScrollEnd) {
         clearTimeout(idle)
         idle = window.setTimeout(land, SCROLL_IDLE_MS)
