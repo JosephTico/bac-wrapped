@@ -183,8 +183,19 @@ export function mountedIndices(index: number, count: number): number[] {
   return [index - 1, index, index + 1].filter((i) => i >= 0 && i < count)
 }
 
-/** The tap zones: y 11–86% of the frame; the inline-start 30% goes back, the rest forward. */
-export function tapMove(x: number, y: number, width: number, height: number): Move | null {
-  if (y < height * 0.11 || y > height * 0.86) return null
+/** Whether a story carries a share bar: it has a poster and does not opt out. */
+export function hasShareBar(story: Pick<StoryDefinition, 'poster' | 'shareBar'>): boolean {
+  return story.poster !== undefined && story.shareBar !== false
+}
+
+/**
+ * The tap zones: from under the top band (y 11%) down; the inline-start 30%
+ * goes back, the rest forward. A story with a share bar keeps the bar's band
+ * (below y 86%) out of them, so a tap that misses the bar does not change
+ * story. One without a bar (`cover`) takes taps all the way down, where its
+ * own label asks for them.
+ */
+export function tapMove(x: number, y: number, width: number, height: number, shareBand = true): Move | null {
+  if (y < height * 0.11 || (shareBand && y > height * 0.86)) return null
   return x < width * 0.3 ? 'previous' : 'next'
 }

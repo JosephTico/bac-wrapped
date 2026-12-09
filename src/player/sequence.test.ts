@@ -227,6 +227,12 @@ describe('tapMove', () => {
     expect(tapMove(200, 700, 300, 800)).toBeNull()
     expect(tapMove(200, 88, 300, 800)).toBe('next')
   })
+
+  it('takes taps all the way down on a story without a share bar, where the cover\'s label sits', () => {
+    expect(tapMove(140, 730, 300, 800, false)).toBe('next')
+    expect(tapMove(40, 730, 300, 800, false)).toBe('previous')
+    expect(tapMove(140, 80, 300, 800, false)).toBeNull()
+  })
 })
 
 describe('the next arrow asking for the tap', () => {

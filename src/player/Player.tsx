@@ -8,6 +8,7 @@ import { StorySlotContext, type StepDirection, type StoryActions, type StoryDefi
 import {
   FINALE_S,
   followStop,
+  hasShareBar,
   indexAt,
   isAligned,
   isStopped,
@@ -409,7 +410,7 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
     // A tap that stops a turn only stops it, and one released on a control belongs to the control.
     if (started.moved || started.held || !landedRef.current || isControl(event.target)) return
     const box = event.currentTarget.getBoundingClientRect()
-    const direction = tapMove(event.clientX - box.left, event.clientY - box.top, box.width, box.height)
+    const direction = tapMove(event.clientX - box.left, event.clientY - box.top, box.width, box.height, !current || hasShareBar(current))
     if (direction) go(direction)
   }
 
@@ -568,7 +569,7 @@ const Panel = memo(function Panel(props: PanelProps) {
     }),
     [active, playing, reducedMotion, epoch, setWaiting, onControl, onSettled, setStepHandler, actions],
   )
-  const shareBar = story.poster !== undefined && story.shareBar !== false
+  const shareBar = hasShareBar(story)
   const { Component } = story
   return (
     <section
