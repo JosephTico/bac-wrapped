@@ -3,14 +3,13 @@ import { useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, ty
 import { At, kickLivery, Placard, Story, Teaser, TouchLabel, useStoryTimeline } from '../kit'
 import { NameBlock } from '../kit'
 import { useVisitState } from '../kit'
+import { oneWay } from '../kit/visit'
 import { StorySlotContext, type StoryProps } from '../types'
-import { answerOf, BLOCK, remember, RIGHT, solution, TEASER, WAIT_AT, WRONG } from './copy'
+import { answerOf, BLOCK, remember, REVEAL, RIGHT, solution, TEASER, WAIT_AT, WRONG } from './copy'
 import './quiz.css'
 
 /** Seconds from the answer to the verdict landing: the lift, then the three turns. As in `quiz.css`. */
 const VERDICT_AFTER = 1.3
-/** Seconds from the answer to the share bar: the boards have turned and the verdict is in. */
-const SETTLED_AFTER = 2
 
 /**
  * The quiz is settled only once it has an answer and its verdict, so the
@@ -44,7 +43,7 @@ function QuizStory({ data, onVerdict }: StoryProps & { onVerdict(): void }) {
   const [answer, setAnswer] = useState(() => answerOf(data))
   // The one option `Tab` lands on; the arrows move it.
   const [cursor, setCursor] = useState(answer ?? 0)
-  // The clock stops once the options are down, and only while there is no answer.
+  // The clock stops once the options are down, and only while there is no answer: an answer is final, so it starts the clock again.
   const [asking, setAsking] = useVisitState(false)
   const story = useStoryTimeline({ settle: WAIT_AT, waiting: asking && answer === null }, (tl, at) => {
     at.fadeUp('.quiz-question', at.reveal)
@@ -66,7 +65,7 @@ function QuizStory({ data, onVerdict }: StoryProps & { onVerdict(): void }) {
     if (story.reducedMotion) return onVerdict()
     // A right answer: the livery kicks as the verdict lands.
     if (index === correct) gsap.delayedCall(VERDICT_AFTER, kickLivery, [story.scope.current])
-    gsap.delayedCall(SETTLED_AFTER, onVerdict)
+    gsap.delayedCall(REVEAL, onVerdict)
   })
 
   // Up and down move between the options; left and right stay with the player.
@@ -87,7 +86,7 @@ function QuizStory({ data, onVerdict }: StoryProps & { onVerdict(): void }) {
         <p className="quiz-question" aria-hidden="true">
           {quiz.question}
         </p>
-        <div className="quiz-options" role="radiogroup" aria-label={quiz.question} data-answered={answer !== null || undefined}>
+        <div className="quiz-options" role="radiogroup" aria-label={quiz.question} data-answered={answer !== null || undefined} {...oneWay}>
           {quiz.options.map((option, index) => (
             <div key={index} className="quiz-option" data-chosen={answer === index || undefined}>
               <div className="quiz-card" aria-hidden="true">

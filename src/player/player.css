@@ -160,9 +160,14 @@ html:has(.player) {
   background: color-mix(in oklch, var(--vinyl-ink), black 50%);
 }
 
-/* Only mounted panels turn: the ones that can be in view. The rest stay flat and off any 3D layer. */
+/*
+ * Every panel in view turns, mounted or not: a quick jump across several
+ * stories passes panels that only paint their ground, and they must keep the
+ * box's shape. On the timeline path only panels inside the scrollport carry
+ * a transform (no fill outside `cover`), so the rest stay off any 3D layer.
+ */
 .player:not([data-reduced-motion]) .player-feed[data-turning] {
-  [data-mounted] > .player-slot::after {
+  .player-slot::after {
     content: '';
     position: absolute;
     z-index: 2;
@@ -173,27 +178,27 @@ html:has(.player) {
   }
 
   /* Scroll-driven animations: each panel's view timeline over `cover` runs 0% one story ahead to 100% one behind. */
-  &[data-cube='timeline'] [data-mounted] > .player-slot {
-    animation: player-cube linear both;
+  &[data-cube='timeline'] .player-slot {
+    animation: player-cube linear none;
     animation-timeline: view(inline);
     animation-range: cover;
   }
 
-  &[data-cube='timeline'] [data-mounted] > .player-slot::after {
-    animation: player-cube-shade linear both;
+  &[data-cube='timeline'] .player-slot::after {
+    animation: player-cube-shade linear none;
     animation-timeline: view(inline);
     animation-range: cover;
   }
 
   /* Without them: the feed writes `--turn` (its scroll position in stories) once per frame. */
-  &[data-cube='turn'] [data-mounted] > .player-slot {
+  &[data-cube='turn'] .player-slot {
     --d: clamp(-1, calc(var(--i) - var(--turn, 0)), 1);
 
     transform-origin: clamp(0%, 50% - var(--d) * 100000%, 100%) center;
     transform: perspective(var(--cube-depth)) rotateY(calc(var(--d) * 90deg));
   }
 
-  &[data-cube='turn'] [data-mounted] > .player-slot::after {
+  &[data-cube='turn'] .player-slot::after {
     opacity: calc(max(var(--d), -1 * var(--d)) * var(--cube-shade));
   }
 }
@@ -338,7 +343,7 @@ html:has(.player) {
   inset-inline-end: calc(6cqi - (var(--tap-target) - 1.5rem) / 2 + 2 * var(--tap-target));
 }
 
-.player-nav:dir(rtl) svg {
+:is(.player-nav, .player-next):dir(rtl) svg {
   scale: -1 1;
 }
 
@@ -347,7 +352,7 @@ html:has(.player) {
   cursor: default;
 }
 
-:is(.player-close, .player-nav) svg {
+:is(.player-close, .player-nav, .player-next) svg {
   inline-size: 1.5rem;
   block-size: 1.5rem;
   fill: none;
@@ -405,10 +410,14 @@ html:has(.player) {
  * of the story; a full-width one read as a bar waiting for a second button.
  */
 .player-share {
+  --bar-block: max(7cqb, var(--tap-target));
+  /* As tall as the pill where the 20cqi beside it has room: gap, circle and plate ring stay inside the frame. */
+  --next-size: max(var(--tap-target), min(var(--bar-block), 16cqi));
+
   position: absolute;
   inset-block-start: 88cqb;
   inset-inline: 20cqi;
-  block-size: max(7cqb, var(--tap-target));
+  block-size: var(--bar-block);
   display: flex;
   opacity: 0;
   isolation: isolate;
@@ -447,7 +456,45 @@ html:has(.player) {
   cursor: pointer;
 }
 
-:is(.player-close, .player-key, .player-share-button, .player-nav):focus-visible {
+/*
+ * Siguiente: offered once the story has been stopped for a while. A circle in
+ * the free room after the pill, 2cqi from it, so `Compartir` keeps its place.
+ * The tint of the ink the bar's secondary buttons use, so the two read as one
+ * set with the pill as the main action. Its plate is a ring of board colour.
+ */
+.player-next {
+  position: absolute;
+  inset-block-start: calc((var(--bar-block) - var(--next-size)) / 2);
+  inset-inline-start: calc(100% + 2cqi);
+  display: grid;
+  place-items: center;
+  inline-size: var(--next-size);
+  block-size: var(--next-size);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  /* Mixed in oklab: in oklch the hue travels between the two and a navy ink on fluor comes out green. */
+  background: color-mix(in oklab, var(--color-fg) 16%, var(--color-bg));
+  box-shadow: 0 0 0 1.5cqi var(--color-bg);
+  color: var(--color-fg);
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  /* A fade is not motion: under reduced motion it appears and goes without travel. */
+  transition:
+    opacity var(--duration-quick) var(--ease-out),
+    visibility 0s linear var(--duration-quick);
+}
+
+.player-next[data-shown] {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity var(--duration-fast) var(--ease-out),
+    visibility 0s;
+}
+
+:is(.player-close, .player-key, .player-share-button, .player-nav, .player-next):focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 3px;
 }
@@ -460,6 +507,10 @@ html:has(.player) {
   .player-share-button:hover {
     background: var(--color-accent-hover);
   }
+
+  .player-next:hover {
+    background: color-mix(in oklab, var(--color-fg) 24%, var(--color-bg));
+  }
 }
 
 .player-share-button:active {
@@ -467,7 +518,7 @@ html:has(.player) {
   scale: var(--scale-medium);
 }
 
-:is(.player-close, .player-key, .player-nav:not(:disabled)):active {
+:is(.player-close, .player-key, .player-next, .player-nav:not(:disabled)):active {
   scale: var(--scale-large);
 }
 
@@ -478,6 +529,29 @@ html:has(.player) {
 
   .player-share {
     transition: opacity var(--duration-fast) var(--ease-out);
+  }
+
+  /* It slides out from behind the pill's side and back toward it: quick, no overshoot. */
+  .player-next {
+    translate: calc(-1 * var(--distance-base)) 0;
+    transition:
+      opacity var(--duration-quick) var(--ease-out),
+      translate var(--duration-quick) var(--ease-out),
+      scale var(--duration-micro) var(--ease-out),
+      visibility 0s linear var(--duration-quick);
+  }
+
+  .player-next:dir(rtl) {
+    translate: var(--distance-base) 0;
+  }
+
+  .player-next[data-shown] {
+    translate: none;
+    transition:
+      opacity var(--duration-fast) var(--ease-smooth-out),
+      translate var(--duration-fast) var(--ease-smooth-out),
+      scale var(--duration-micro) var(--ease-out),
+      visibility 0s;
   }
 
   .player-paused {

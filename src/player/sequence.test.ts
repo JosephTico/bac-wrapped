@@ -2,12 +2,17 @@ import { describe, expect, it } from 'vitest'
 import { sampleWrapped } from '../sample/wrapped'
 import type { StoryDefinition } from '../stories/types'
 import {
+  followStop,
   indexAt,
   isAligned,
+  isStopped,
   isVisitHeld,
   mountedIndices,
+  NO_STOP,
+  OFFER_NEXT_AFTER_MS,
+  offersNext,
   offsetOf,
-  panelsInView,
+  landOn,
   playableStories,
   resolveThemes,
   stepTarget,
@@ -15,6 +20,8 @@ import {
   tapMove,
   visit,
   type Position,
+  type StopConditions,
+  type Stop,
 } from './sequence'
 
 function story(id: StoryDefinition['id'], overrides: Partial<StoryDefinition> = {}): StoryDefinition {
@@ -96,7 +103,7 @@ describe('stepTarget', () => {
 describe('the feed', () => {
   const width = 390
 
-  it('plays the story more than half in view', () => {
+  it('lands on the story more than half in view', () => {
     expect(indexAt(0, width, 5)).toBe(0)
     expect(indexAt(width * 0.49, width, 5)).toBe(0)
     expect(indexAt(width * 0.51, width, 5)).toBe(1)
@@ -114,11 +121,51 @@ describe('the feed', () => {
     expect(isAligned(width * 3 - 12, width)).toBe(false)
   })
 
-  it('sees one panel at rest and two mid-turn', () => {
-    expect(panelsInView(width * 2, width, 5)).toEqual([2])
-    expect(panelsInView(width * 2 - 0.3, width, 5)).toEqual([2])
-    expect(panelsInView(width * 2.3, width, 5)).toEqual([2, 3])
-    expect(panelsInView(-30, width, 5)).toEqual([0])
+  /**
+   * Plays a turn as the player sees it: one scroll offset per frame (in stories), landing only
+   * where the offset is aligned. Returns the visit after each frame and which panels were
+   * active, so "active" here is what the slot tells a story.
+   */
+  function turn(start: Position, frames: number[]) {
+    let position = start
+    const states = frames.map((at) => {
+      if (isAligned(at * width, width)) position = landOn(position, indexAt(at * width, width, 5))
+      return { at, active: position.index, epoch: position.epoch }
+    })
+    return { position, states }
+  }
+  it('turn and settle: the story left stays active until the feed lands on the next, then is rewound', () => {
+    const start: Position = { index: 1, epoch: 4 }
+    const { position, states } = turn(start, [1, 1.2, 1.6, 1.9, 2])
+    // Past the halfway mark nothing changes yet: the panel turning in stays at its start.
+    expect(states.slice(0, 4).map((s) => [s.active, s.epoch])).toEqual([
+      [1, 4],
+      [1, 4],
+      [1, 4],
+      [1, 4],
+    ])
+    expect(position).toEqual({ index: 2, epoch: 5 })
+  })
+
+  it('turn and come back: the same visit goes on, with nothing restarted', () => {
+    const start: Position = { index: 1, epoch: 4 }
+    const { position, states } = turn(start, [1, 1.3, 1.7, 1.55, 1.2, 1])
+    expect(position).toBe(start)
+    expect(states.every((s) => s.active === 1 && s.epoch === 4)).toBe(true)
+    // The neighbour that was peeked at was never the active one, so it never played.
+    expect(states.some((s) => s.active === 2)).toBe(false)
+  })
+
+  it('three quick turns: one visit, to where the feed lands, and none on the way', () => {
+    const start: Position = { index: 0, epoch: 0 }
+    const { position, states } = turn(start, [0, 0.6, 1.4, 2.2, 2.7, 3])
+    expect(states.slice(0, 5).every((s) => s.active === 0 && s.epoch === 0)).toBe(true)
+    expect(position).toEqual({ index: 3, epoch: 1 })
+  })
+
+  it('three quick turns that end where they began are no visit at all', () => {
+    const start: Position = { index: 2, epoch: 7 }
+    expect(turn(start, [2, 2.7, 3.3, 2.6, 1.8, 2.4, 2]).position).toBe(start)
   })
 
   it('scrolls to the start edge of a story', () => {
@@ -130,7 +177,6 @@ describe('the feed', () => {
   it('copes with a scroller that has no width yet', () => {
     expect(indexAt(120, 0, 5)).toBe(0)
     expect(isAligned(120, 0)).toBe(true)
-    expect(panelsInView(120, 0, 5)).toEqual([0])
   })
 })
 
@@ -180,5 +226,75 @@ describe('tapMove', () => {
     expect(tapMove(200, 80, 300, 800)).toBeNull()
     expect(tapMove(200, 700, 300, 800)).toBeNull()
     expect(tapMove(200, 88, 300, 800)).toBe('next')
+  })
+})
+
+describe('the next button', () => {
+  const playing: StopConditions = { paused: false, visitHeld: false, waiting: false, pressing: false, sharing: false, turning: false, last: false }
+
+  /** Drives the rule the way the player does: one call per change of conditions, on a fake clock. */
+  function run(steps: [at: number, conditions: StopConditions, epoch?: number][]) {
+    let stop: Stop = NO_STOP
+    for (const [at, conditions, epoch = 0] of steps) stop = followStop(stop, isStopped(conditions), epoch, at)
+    return (now: number) => offersNext(stop, now)
+  }
+
+  it('shows once a paused story has been stopped for five seconds, not before', () => {
+    const shown = run([[1000, { ...playing, paused: true }]])
+    expect(shown(1000 + OFFER_NEXT_AFTER_MS - 1)).toBe(false)
+    expect(shown(1000 + OFFER_NEXT_AFTER_MS)).toBe(true)
+  })
+
+  it('counts a story held by its own controls, and one waiting for the person', () => {
+    expect(run([[0, { ...playing, visitHeld: true }]])(OFFER_NEXT_AFTER_MS)).toBe(true)
+    expect(run([[0, { ...playing, waiting: true }]])(OFFER_NEXT_AFTER_MS)).toBe(true)
+  })
+
+  it('never shows for a story that is playing', () => {
+    expect(run([[0, playing]])(60_000)).toBe(false)
+  })
+
+  it('does not count while a finger is still down, and starts over when it lifts', () => {
+    const paused = { ...playing, paused: true }
+    const shown = run([
+      [0, paused],
+      [3000, { ...paused, pressing: true }],
+      [9000, paused],
+    ])
+    expect(shown(9000 + OFFER_NEXT_AFTER_MS - 1)).toBe(false)
+    expect(shown(9000 + OFFER_NEXT_AFTER_MS)).toBe(true)
+    // Held down for six seconds on a playing story: nothing at any point.
+    expect(run([[0, { ...playing, pressing: true }]])(6000)).toBe(false)
+  })
+
+  it('does not count while the share sheet is open or the feed is turning', () => {
+    const paused = { ...playing, paused: true }
+    expect(run([[0, { ...paused, sharing: true }]])(60_000)).toBe(false)
+    expect(run([[0, { ...paused, turning: true }]])(60_000)).toBe(false)
+  })
+
+  it('hides on a return to playing and counts five seconds again from the next stop', () => {
+    const paused = { ...playing, paused: true }
+    const shown = run([
+      [0, paused],
+      [7000, playing],
+      [8000, paused],
+    ])
+    expect(shown(8000 + OFFER_NEXT_AFTER_MS - 1)).toBe(false)
+    expect(shown(8000 + OFFER_NEXT_AFTER_MS)).toBe(true)
+  })
+
+  it('starts over on a new visit, even when the story is stopped on both', () => {
+    const held = { ...playing, visitHeld: true }
+    const shown = run([
+      [0, held, 3],
+      [4000, held, 4],
+    ])
+    expect(shown(OFFER_NEXT_AFTER_MS)).toBe(false)
+    expect(shown(4000 + OFFER_NEXT_AFTER_MS)).toBe(true)
+  })
+
+  it('never shows on the last story', () => {
+    expect(run([[0, { ...playing, paused: true, last: true }]])(60_000)).toBe(false)
   })
 })

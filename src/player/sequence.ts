@@ -51,6 +51,18 @@ export function visit(position: Position, index: number): Position {
 }
 
 /**
+ * The visit after the feed has landed on `index`. Landing back on the story
+ * being visited (a peek at a neighbour, a quick turn there and back) is the
+ * same visit and returns `position` itself: the story goes on from where it
+ * was, with its progress, its hold and its stop. Only the settled story is
+ * active; every other panel is kept at its start, so a turn never shows a
+ * story somewhere a later activation would have to rewind it from.
+ */
+export function landOn(position: Position, index: number): Position {
+  return index === position.index ? position : visit(position, index)
+}
+
+/**
  * The story a next/previous goes to. `next` on the last story goes nowhere
  * (null); `previous` on the first returns the first, which restarts it.
  */
@@ -70,7 +82,7 @@ const ALIGNED = 0.002
 
 const clampIndex = (index: number, count: number) => Math.min(Math.max(index, 0), count - 1)
 
-/** The story more than half in view: the one that plays. */
+/** The story more than half in view: where a turn that ends here lands. */
 export function indexAt(offset: number, width: number, count: number): number {
   return width > 0 ? clampIndex(Math.round(offset / width), count) : 0
 }
@@ -80,15 +92,6 @@ export function isAligned(offset: number, width: number): boolean {
   if (width <= 0) return true
   const at = offset / width
   return Math.abs(at - Math.round(at)) < ALIGNED
-}
-
-/** Every panel with some part in view: one when aligned, two mid-turn. */
-export function panelsInView(offset: number, width: number, count: number): number[] {
-  if (width <= 0) return [0]
-  const at = offset / width
-  const first = clampIndex(Math.floor(at + ALIGNED), count)
-  const last = clampIndex(Math.ceil(at - ALIGNED), count)
-  return first === last ? [first] : [first, last]
 }
 
 /** The `scrollLeft` that lands on a story. */
@@ -106,6 +109,60 @@ export type VisitHold = number | null
 
 export function isVisitHeld(hold: VisitHold, position: Position): boolean {
   return hold === position.epoch
+}
+
+/** How long the active story stays stopped before its bar offers the next story. */
+export const OFFER_NEXT_AFTER_MS = 5000
+
+/** What the player knows about the active story when it decides whether the story is stopped. */
+export interface StopConditions {
+  /** Paused with the pause control (`P`, the hidden `Pausar` key). */
+  paused: boolean
+  /** A control inside the story was used this visit: the hold rule. */
+  visitHeld: boolean
+  /** The story waits for the person: an unanswered quiz, observations still to reveal, a card turned over. */
+  waiting: boolean
+  /** A finger or the mouse button is still down: press-and-hold pauses only while it lasts. */
+  pressing: boolean
+  /** The share sheet is open: playback resumes by itself when it closes. */
+  sharing: boolean
+  /** The feed is between two stories. */
+  turning: boolean
+  /** No story follows. */
+  last: boolean
+}
+
+/**
+ * True when the active story's clock has stopped and nothing but the person
+ * will start it again. A hidden tab is not an input: a story playing in a
+ * hidden tab resumes by itself, and a paused one stays stopped either way.
+ */
+export function isStopped(c: StopConditions): boolean {
+  return (c.paused || c.visitHeld || c.waiting) && !c.pressing && !c.sharing && !c.turning && !c.last
+}
+
+/** The stop under way: since when, and on which visit. */
+export interface Stop {
+  since: number | null
+  epoch: number
+}
+
+export const NO_STOP: Stop = { since: null, epoch: -1 }
+
+/**
+ * Follows the stop as conditions change. A stop keeps its start while it
+ * lasts; anything that ends it, a return to playing included, forgets it, and
+ * a new visit is a new stop.
+ */
+export function followStop(previous: Stop, stopped: boolean, epoch: number, now: number): Stop {
+  if (!stopped) return previous.since === null ? previous : { since: null, epoch }
+  if (previous.since !== null && previous.epoch === epoch) return previous
+  return { since: now, epoch }
+}
+
+/** True once the stop has lasted `OFFER_NEXT_AFTER_MS`: the bar shows its next button. */
+export function offersNext(stop: Stop, now: number): boolean {
+  return stop.since !== null && now - stop.since >= OFFER_NEXT_AFTER_MS
 }
 
 /** Stories whose content is mounted: the one playing and its neighbours. The rest paint their ground only. */

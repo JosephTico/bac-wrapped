@@ -7,6 +7,7 @@ import {
   liveryBlockers,
   liveryGeometry,
   paintArea,
+  nextButtonPlate,
   shareBarPlate,
   type Blocker,
   type LiveryPattern,
@@ -45,13 +46,24 @@ function chromeBoxes(width: number, height: number, shareBar: boolean): ChromeBo
     // A 44px target centred on y 7%, its icon ending at the gutter.
     { name: 'close button', left: 94 * u - 34, right: 94 * u + 10, top: 7 * v - 22, bottom: 7 * v + 22 },
   ]
-  if (shareBar) boxes.push({ name: 'share bar', left: 20 * u, right: 80 * u, top: 88 * v, bottom: 88 * v + Math.max(7 * v, 44) })
+  if (shareBar) {
+    boxes.push({ name: 'share bar', left: 20 * u, right: 80 * u, top: 88 * v, bottom: 88 * v + Math.max(7 * v, 44) })
+    // The next button, once offered: a circle 2cqi after the pill, as tall as the bar where 16cqi allows, never under 44px.
+    const bar = Math.max(7 * v, 44)
+    const size = Math.max(44, Math.min(bar, 16 * u))
+    const top = 88 * v + (bar - size) / 2
+    boxes.push({ name: 'next button', left: 82 * u, right: 82 * u + size, top, bottom: top + size })
+  }
   return boxes
 }
 
 /** Whether a box is a pill: its corners are not part of it. */
 const inBox = (box: ChromeBox, x: number, y: number) => {
   if (x < box.left || x > box.right || y < box.top || y > box.bottom) return false
+  if (box.name === 'next button') {
+    const r = (box.right - box.left) / 2
+    return (x - (box.left + r)) ** 2 + (y - (box.top + r)) ** 2 <= r * r
+  }
   if (box.name !== 'share bar') return true
   const r = (box.bottom - box.top) / 2
   const dx = Math.max(box.left + r - x, x - (box.right - r), 0)
@@ -101,6 +113,28 @@ describe('livery and the player chrome', () => {
         if (box?.name !== 'share bar') continue
         expect(inZone(plate, x, y), `${pattern} shows behind the share bar at ${width}×${height}`).toBe(true)
       }
+    }
+  })
+
+  it.each(PATTERNS)('%s has nothing behind the next button once it and its plate are there', (pattern) => {
+    for (const [width, height] of FRAMES) {
+      const plate = nextButtonPlate(width, height)
+      for (const { x, y, box } of samples(pattern, width, height, true)) {
+        if (box?.name !== 'next button') continue
+        expect(inZone(plate, x, y), `${pattern} shows behind the next button at ${width}×${height}`).toBe(true)
+      }
+    }
+  })
+
+  it('keeps the next button and its plate inside the frame, apart from the pill, at least 44px across', () => {
+    for (const [width, height] of FRAMES) {
+      const plate = nextButtonPlate(width, height)
+      const margin = 0.015 * width
+      expect(plate.right, `${width}×${height}`).toBeLessThanOrEqual(width)
+      expect(plate.right - plate.left - 2 * margin).toBeGreaterThanOrEqual(44)
+      // The pill ends at 80cqi; the button starts 2cqi after it.
+      expect(plate.left + margin - 0.8 * width).toBeCloseTo(0.02 * width)
+      expect(plate.top).toBeGreaterThan(chromeZones(width, height)[0].bottom)
     }
   })
 

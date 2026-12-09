@@ -2,15 +2,21 @@ import { memo, startTransition, useCallback, useEffect, useLayoutEffect, useMemo
 import type { WrappedData } from '../insights/types'
 import { ShareSheet } from '../share/ShareSheet'
 import type { StoryId } from '../stories/ids'
+import { holdsVisit } from '../stories/kit/visit'
 import { STORIES } from '../stories/registry'
 import { StorySlotContext, type StepDirection, type StoryActions, type StoryDefinition, type StorySlotState } from '../stories/types'
 import {
+  followStop,
   indexAt,
   isAligned,
+  isStopped,
   isVisitHeld,
+  landOn,
   mountedIndices,
+  NO_STOP,
+  OFFER_NEXT_AFTER_MS,
+  offersNext,
   offsetOf,
-  panelsInView,
   playableStories,
   resolveThemes,
   stepTarget,
@@ -35,6 +41,8 @@ const SCROLL_IDLE_MS = 120
 const INTERACTIVE = 'a[href], button, input, select, textarea, label, summary, [role="button"], [data-interactive]'
 
 const isControl = (target: EventTarget) => target instanceof Element && target.closest(INTERACTIVE) !== null
+/** A story control whose use holds the visit: all of them except the ones a story marks one-way. */
+const holdsClock = (target: EventTarget) => isControl(target) && holdsVisit(target as Element)
 const noop = () => {}
 
 /**
@@ -44,12 +52,6 @@ const noop = () => {}
  * computed from it.
  */
 const SCROLL_TIMELINES = typeof CSS !== 'undefined' && CSS.supports('animation-timeline: view()')
-
-/** A story turning out of view: frozen where it was until no part of it shows. */
-interface Leaving {
-  index: number
-  epoch: number
-}
 
 export interface PlayerProps {
   data: WrappedData
@@ -81,7 +83,6 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
     index: Math.max(0, playable.findIndex((story) => story.id === initialStory)),
     epoch: 0,
   }))
-  const [leaving, setLeaving] = useState<Leaving | null>(null)
   const [landed, setLanded] = useState(true)
   /** The story the feed last landed on: its neighbours are mounted ahead of the next turn. */
   const [anchor, setAnchor] = useState(position.index)
@@ -95,8 +96,9 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
   const reducedMotion = useReducedMotion()
 
   const playing = !userPaused && !held && !hidden && !sharing
+  const visitHeld = isVisitHeld(heldVisit, position)
   // Mid-turn the clock waits: only a landed story counts down. A story control only stops the advance.
-  const advancing = playing && landed && !waiting && !isVisitHeld(heldVisit, position)
+  const advancing = playing && landed && !waiting && !visitHeld
   const current = playable[position.index]
   const duration = useMemo(() => (current ? storyDuration(current, data) : 0), [current, data])
   const theme = themes[position.index]
@@ -104,24 +106,25 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
   const feed = useRef<HTMLDivElement>(null)
   const stage = useRef<HTMLDivElement>(null)
   const positionRef = useRef(position)
-  const leavingRef = useRef(leaving)
   const landedRef = useRef(landed)
   const stepHandler = useRef<((direction: StepDirection) => boolean) | null>(null)
   /** Where a programmatic scroll is heading, until it lands. */
   const aim = useRef<number | null>(null)
-  /** A jump past the neighbours: the stories in between are not visited on the way. */
-  const jumping = useRef(false)
 
-  /** A story becomes the one playing: a fresh visit; the one before freezes until it is out of view. */
-  const enter = useCallback((index: number) => {
-    const before = positionRef.current
-    const next = visit(before, index)
+  /**
+   * The feed settles on a story: the one visited from now on. Only here, never
+   * mid-turn: the story left is off screen by now and is rewound out of sight,
+   * and the new one, kept at its start while it turned in, only presses play.
+   * Landing back where the turn began is the same visit and changes nothing.
+   */
+  const settle = useCallback((next: Position) => {
+    if (next === positionRef.current) return
     positionRef.current = next
     stepHandler.current = null
-    leavingRef.current = index === before.index ? null : { index: before.index, epoch: before.epoch }
     setPosition(next)
-    setLeaving(leavingRef.current)
     setWaiting(false)
+    // A pause belongs to the story it was made on: the next one plays.
+    setUserPaused(false)
   }, [])
 
   /**
@@ -144,7 +147,6 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
       const element = feed.current
       if (!element) return
       aim.current = index
-      jumping.current = Math.abs(index - positionRef.current.index) > 1
       armTurn()
       element.scrollTo({ left: offsetOf(index, element.clientWidth), behavior: reducedMotion ? 'instant' : 'smooth' })
     },
@@ -158,16 +160,17 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
       const target = stepTarget(aim.current ?? positionRef.current.index, direction, count)
       if (target === null) return
       // `previous` on the first story restarts it where it is.
-      if (target === positionRef.current.index && aim.current === null) enter(target)
+      if (target === positionRef.current.index && aim.current === null) settle(visit(positionRef.current, target))
       else scrollToIndex(target)
     },
-    [count, enter, scrollToIndex],
+    [count, settle, scrollToIndex],
   )
   /** The next story, past any inner steps: what the clock does when it runs out. */
   const toNext = useCallback(() => {
     const target = stepTarget(aim.current ?? positionRef.current.index, 'next', count)
     if (target !== null) scrollToIndex(target)
   }, [count, scrollToIndex])
+  const goNext = useCallback(() => go('next'), [go])
 
   const setStepHandler = useCallback((handler: ((direction: StepDirection) => boolean) | null) => {
     stepHandler.current = handler
@@ -197,8 +200,8 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
     setHeld(false)
   }, [])
 
-  // The scroller is the source of truth. Per frame this reads `scrollLeft`
-  // (and, without scroll timelines, writes `--turn`); state changes only when the story playing changes.
+  // The scroller is the source of truth. Per frame this reads `scrollLeft` (and, without
+  // scroll timelines, writes `--turn`); state changes only when the feed lands.
   useLayoutEffect(() => {
     const element = feed.current
     if (!element) return
@@ -207,17 +210,7 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
     let idle = 0
     const update = () => {
       frame = 0
-      const offset = element.scrollLeft
-      if (!SCROLL_TIMELINES) element.style.setProperty('--turn', String(width > 0 ? offset / width : 0))
-      if (!jumping.current) {
-        const index = indexAt(offset, width, count)
-        if (index !== positionRef.current.index) enter(index)
-      }
-      const gone = leavingRef.current
-      if (gone && !panelsInView(offset, width, count).includes(gone.index)) {
-        leavingRef.current = null
-        setLeaving(null)
-      }
+      if (!SCROLL_TIMELINES) element.style.setProperty('--turn', String(width > 0 ? element.scrollLeft / width : 0))
     }
     let touching = false
     const land = () => {
@@ -228,9 +221,9 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
         if (!touching) element.scrollTo({ left: offsetOf(indexAt(element.scrollLeft, width, count), width), behavior: reducedMotion ? 'instant' : 'smooth' })
         return
       }
-      jumping.current = false
       aim.current = null
       update()
+      settle(landOn(positionRef.current, indexAt(element.scrollLeft, width, count)))
       // At rest no panel carries a transform: text stays sharp and nothing stays on a 3D layer.
       element.removeAttribute('data-turning')
       if (!landedRef.current) {
@@ -255,17 +248,11 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
         idle = window.setTimeout(land, SCROLL_IDLE_MS)
       }
     }
-    // Where snap events exist, the snapped panel is the settled story.
-    const onSnap = (event: Event) => {
-      const target = (event as Event & { snapTargetInline?: Element | null }).snapTargetInline
-      const index = target instanceof HTMLElement ? Number(target.dataset.index) : Number.NaN
-      if (Number.isInteger(index) && index !== positionRef.current.index && !jumping.current) enter(index)
-      land()
-    }
+    // Where snap events exist, a snap marks the end of the scroll as `scrollend` does.
+    const onSnap = () => land()
     // The person takes over from a programmatic scroll.
     const onTakeOver = () => {
       aim.current = null
-      jumping.current = false
     }
     const onWheel = (event: WheelEvent) => {
       onTakeOver()
@@ -307,7 +294,7 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
       element.removeEventListener('touchend', onTouchEnd)
       element.removeEventListener('touchcancel', onTouchEnd)
     }
-  }, [count, enter, endPress, reducedMotion, armTurn])
+  }, [count, settle, endPress, reducedMotion, armTurn])
 
   // The story clock. The route line is written directly to skip a render per frame.
   const elapsed = useRef(0)
@@ -338,6 +325,28 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
     })
     return () => cancelAnimationFrame(frame)
   }, [advancing, current, duration, position, toNext])
+
+  // The bar offers the next story once the active one has been stopped for a while.
+  // A timer, not the frame loop: nothing runs while it waits.
+  const stopped = isStopped({ paused: userPaused, visitHeld, waiting, pressing: held, sharing, turning: !landed, last: position.index === count - 1 })
+  const stop = useRef(NO_STOP)
+  /** The visit whose bar shows its next button, or -1. */
+  const [offeredEpoch, setOfferedEpoch] = useState(-1)
+  // A turn carries the button away with its story; anything else that ends the stop takes it back.
+  if (offeredEpoch !== -1 && !stopped && landed) setOfferedEpoch(-1)
+  useEffect(() => {
+    stop.current = followStop(stop.current, stopped, position.epoch, performance.now())
+    const since = stop.current.since
+    if (since === null) return
+    const epoch = position.epoch
+    const timer = window.setTimeout(
+      () => {
+        if (offersNext(stop.current, performance.now())) setOfferedEpoch(epoch)
+      },
+      Math.max(0, Math.ceil(since + OFFER_NEXT_AFTER_MS - performance.now())),
+    )
+    return () => clearTimeout(timer)
+  }, [stopped, position.epoch])
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -407,7 +416,6 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
   const paused = held || userPaused
   const mounted = new Set(mountedIndices(anchor, count))
   mounted.add(position.index)
-  if (leaving) mounted.add(leaving.index)
 
   return (
     <div className="player" data-theme={theme} data-reduced-motion={reducedMotion || undefined}>
@@ -428,8 +436,8 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
           }}
         >
           {playable.map((story, index) => {
-            const state = index === position.index ? 'active' : index === leaving?.index ? 'leaving' : 'idle'
-            const epoch = state === 'active' ? position.epoch : state === 'leaving' ? leaving!.epoch : -1
+            const active = index === position.index
+            const epoch = active ? position.epoch : -1
             return (
               <Panel
                 key={story.id}
@@ -439,11 +447,14 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
                 data={data}
                 label={`${index + 1} de ${count}: ${story.title}`}
                 mounted={mounted.has(index)}
-                state={state}
+                active={active}
                 playing={playing}
                 reducedMotion={reducedMotion}
                 epoch={epoch}
-                barShown={state !== 'idle' && settledEpoch === epoch}
+                barShown={active && (settledEpoch === epoch || offeredEpoch === epoch)}
+                nextShown={active && offeredEpoch === epoch}
+                last={index === count - 1}
+                onNext={goNext}
                 setWaiting={setWaiting}
                 onControl={onControl}
                 onSettled={onSettled}
@@ -514,13 +525,17 @@ interface PanelProps {
   label: string
   /** Content mounted; otherwise the panel paints its board only. */
   mounted: boolean
-  /** Playing, frozen while it turns away, or neither. */
-  state: 'active' | 'leaving' | 'idle'
+  /** The settled story, the one visited. Every other panel shows its start, also while it turns into view. */
+  active: boolean
   playing: boolean
   reducedMotion: boolean
   epoch: number
-  /** The story has settled: its share bar is there. */
+  /** The story has settled, or has stopped long enough to offer the next one: its share bar is there. */
   barShown: boolean
+  /** The bar offers the next story: the active one has been stopped for `OFFER_NEXT_AFTER_MS`. */
+  nextShown: boolean
+  last: boolean
+  onNext(): void
   setWaiting(waiting: boolean): void
   /** A control inside the story was activated: the visit stops auto-advancing. */
   onControl(): void
@@ -530,13 +545,12 @@ interface PanelProps {
 }
 
 const Panel = memo(function Panel(props: PanelProps) {
-  const { index, story, theme, data, label, mounted, state, playing, reducedMotion, epoch, barShown } = props
-  const { setWaiting, onControl, onSettled, setStepHandler, actions } = props
-  const active = state === 'active'
-  // A leaving story keeps its visit and stops in place; only the playing one talks to the player.
+  const { index, story, theme, data, label, mounted, active, playing, reducedMotion, epoch, barShown, nextShown, last } = props
+  const { setWaiting, onControl, onSettled, setStepHandler, onNext, actions } = props
+  // Only the settled story talks to the player; the others wait at their start.
   const slot = useMemo<StorySlotState>(
     () => ({
-      active: state !== 'idle',
+      active,
       playing: active && playing,
       reducedMotion,
       epoch,
@@ -545,7 +559,7 @@ const Panel = memo(function Panel(props: PanelProps) {
       setStepHandler: active ? setStepHandler : noop,
       actions,
     }),
-    [state, active, playing, reducedMotion, epoch, setWaiting, onSettled, setStepHandler, actions],
+    [active, playing, reducedMotion, epoch, setWaiting, onSettled, setStepHandler, actions],
   )
   const shareBar = story.poster !== undefined && story.shareBar !== false
   const { Component } = story
@@ -574,9 +588,9 @@ const Panel = memo(function Panel(props: PanelProps) {
                 className="player-story"
                 aria-hidden={story.interactive ? undefined : true}
                 // Capture, so a story that stops propagation still holds the clock.
-                onPointerDownCapture={(event) => isControl(event.target) && onControl()}
-                onKeyDownCapture={(event) => (event.key === 'Enter' || event.key === ' ') && isControl(event.target) && onControl()}
-                onClickCapture={(event) => isControl(event.target) && onControl()}
+                onPointerDownCapture={(event) => holdsClock(event.target) && onControl()}
+                onKeyDownCapture={(event) => (event.key === 'Enter' || event.key === ' ') && holdsClock(event.target) && onControl()}
+                onClickCapture={(event) => holdsClock(event.target) && onControl()}
               >
                 <Component data={data} />
               </div>
@@ -586,6 +600,21 @@ const Panel = memo(function Panel(props: PanelProps) {
                 <button type="button" className="player-share-button" onClick={actions.share}>
                   Compartir
                 </button>
+                {/* Never focused when it appears; after `Compartir` in the tab order once it is there. */}
+                {!last && (
+                  <button
+                    type="button"
+                    className="player-next"
+                    data-shown={nextShown || undefined}
+                    inert={!nextShown}
+                    aria-label="Siguiente"
+                    onClick={onNext}
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M5 12h13M12 6l6 6-6 6" />
+                    </svg>
+                  </button>
+                )}
               </div>
             )}
           </>

@@ -5,13 +5,18 @@ export const TEASER = 'A ver qué tan bien te conocés.'
 export const RIGHT = '¡La pegaste!'
 export const WRONG = 'Casi.'
 
-/** The player waits for an answer from here, and runs this long after it. */
+/** The player waits for an answer from here, for as long as it takes. */
 export const WAIT_AT = 3.6
+/** Seconds from the answer to the last board turned over and the verdict in. As in `quiz.css`. */
+export const REVEAL = 2
 /**
- * One second over the storyboard's four: the share bar now waits for the
- * verdict, and needs time on screen after it.
+ * Seconds to read the verdict and the three results once they are in. The
+ * other stories leave 2.4 to 4.4 seconds after their last line; this is three
+ * boards to compare, so it takes the long end.
  */
-export const AFTER_ANSWER = 5
+export const READING = 4
+/** The clock runs this long after the answer, then the story moves on. */
+export const AFTER_ANSWER = REVEAL + READING
 
 /**
  * The block, in cqb: the question hangs from `top`, the options share what is

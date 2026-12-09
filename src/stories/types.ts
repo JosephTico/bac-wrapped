@@ -114,7 +114,11 @@ export interface StoryActions {
 
 /** What the player tells the story frame it renders. Internal to the player. */
 export interface StorySlotState {
-  /** The story is on screen. Neighbours stay mounted but inactive. */
+  /**
+   * The story is the settled one, the one being visited. The player changes
+   * it only where the feed lands, so a neighbour turning into view is not
+   * active and shows its start, and a turn that comes back is the same visit.
+   */
   active: boolean
   /** False while held, paused, sharing or with the tab hidden. */
   playing: boolean
@@ -178,7 +182,7 @@ export interface StoryRuntime {
  * and the `settled` callback; the player owns playback:
  * - becomes current: plays from the start, or jumps to the end under reduced motion;
  * - held, paused, sharing or tab hidden: pauses; released: resumes;
- * - no longer current: freezes where it is while it turns away; coming back replays it.
+ * - no longer current: rewound to its start; the player only lets go of a story once it is off screen.
  *
  * Most stories call `useStoryTimeline` from the kit instead of this.
  */
@@ -258,8 +262,8 @@ export function useStory(
 
 function sync(timeline: gsap.core.Timeline, state: StorySlotState, restart: boolean): void {
   if (!state.active) {
-    // Keep the frame it reached: the panel is turning away, or waiting its turn at 0.
-    timeline.pause()
+    // Its start: what a turn back to it shows, so becoming active only presses play.
+    timeline.pause(0)
   } else if (state.reducedMotion) {
     timeline.progress(1).pause()
   } else if (restart) {
