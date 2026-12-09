@@ -36,6 +36,11 @@ const FONT_TOKENS: Record<PosterFont, [token: string, fallback: string]> = {
 const SIZES = { note: 3.4, body: 4.4, lead: 5.6, title: 8, headline: 12, figure: 20, mega: 30 } as const
 /** `.kit-tag`'s line height. */
 const TAG_LEADING = 1.2
+/** The signature: the name as the player's band sets it, and the type step it is drawn at. */
+const SIGNATURE = 'BAC WRAPPED'
+const SIGNATURE_SIZE = 'lead'
+/** Where the player centres its chrome, in % of the height: the signature's capitals are centred on it. */
+const SIGNATURE_Y = 7
 export type PosterSize = keyof typeof SIZES | number
 
 /** Board tones and their paired inks, as in the kit's `[data-tone]`. */
@@ -431,34 +436,66 @@ export class Poster {
   }
 
   /**
-   * The footer band at y 93–97%: a strip of the board colour, so the credit
-   * stays readable over any livery. The credit and the host never overlap:
-   * they shrink, then the year goes, then the host takes a second line
-   * (`fitFooter`). Every poster ends with it except `summary`, whose ticket
-   * carries it. Call it last.
+   * The image's signature, in the band every story leaves free for the
+   * player's chrome: the name as that band sets it (Anybody 800 at 75%
+   * width) with the year beside it in the regular weight, in the board's ink,
+   * on the start gutter. `renderPoster` draws it on every poster after the
+   * story has drawn its own. Returns the box of its capitals.
+   */
+  signature(): Box {
+    const { ctx } = this
+    const size = this.size(SIGNATURE_SIZE)
+    const family = this.family('display')
+    const year = String(this.year)
+    // Where the canvas cannot ask for the narrow width, the lockup is squeezed to it.
+    const squeeze = this.#widthAxis ? 1 : 0.75
+    ctx.save()
+    ctx.textAlign = 'left'
+    ctx.textBaseline = 'alphabetic'
+    ctx.fillStyle = this.color('--color-fg')
+    this.#font(800, size, family, 75, false)
+    const name = ctx.measureText(SIGNATURE)
+    const capitals = name.actualBoundingBoxAscent
+    const baseline = this.cqb(SIGNATURE_Y) + capitals / 2
+    const gap = size * 0.28
+    ctx.translate(this.gutter, baseline)
+    ctx.scale(squeeze, 1)
+    ctx.fillText(SIGNATURE, 0, 0)
+    this.#font(400, size, family, 75, false)
+    ctx.fillText(year, name.width + gap, 0)
+    const width = (name.width + gap + ctx.measureText(year).width) * squeeze
+    ctx.restore()
+    return { x: this.gutter, y: baseline - capitals, width, height: capitals }
+  }
+
+  /**
+   * The host, at the bottom end of the image on a badge of the board colour:
+   * a plate just around the words, so they stay readable over any livery and
+   * the livery runs on everywhere else. It does not repeat the name, which is
+   * the signature's. The host is never cut: one too long for the image is set
+   * smaller (`fitFooter`). Every poster ends with it except `summary`, whose
+   * ticket carries the host. Call it last.
    */
   footer(): void {
     const { ctx } = this
-    const band = this.cqb(4)
-    const note = this.size('note')
-    const fonts = { credit: `700 {size}px ${this.family('body')}`, host: `500 {size}px ${this.family('mono')}` }
-    const fit = fitFooter(
-      (text, size, side) => {
-        ctx.font = fonts[side].replace('{size}', String(size))
-        return ctx.measureText(text).width
-      },
-      { year: this.year, host: SITE_HOST, width: this.width - 2 * this.gutter, gap: this.cqi(3), size: Math.round(note), floor: Math.round(note * 0.7) },
-    )
+    const width = this.width - 2 * this.gutter
+    const family = this.family('mono')
+    const measure = (text: string, at: number) => {
+      ctx.font = `500 ${at}px ${family}`
+      return ctx.measureText(text).width
+    }
+    const size = fitFooter(measure, { host: SITE_HOST, width, size: Math.round(this.size('note')) })
+    // The words end on the gutter; the plate reaches past them on every side.
+    const words = measure(SITE_HOST, size)
+    const padX = size * 0.8
+    const height = size * 2.1
+    const centre = this.cqb(95)
     ctx.fillStyle = this.color('--color-bg')
-    ctx.fillRect(0, this.cqb(93), this.width, band)
-    // Two lines must still fit the band.
-    const size = fit.stacked ? Math.min(fit.size, band / 2.3) : fit.size
-    const step = size * 1.15
-    const top = this.cqb(95) - (fit.stacked ? step : step / 2)
-    // Explicit edges: the strip is a board over the livery, so the credit does not move out of its way.
-    const edges = { x: this.gutter, maxWidth: this.width - 2 * this.gutter, size, maxLines: 1 }
-    this.text(fit.credit, { ...edges, y: top, weight: 700 })
-    this.text(fit.host, { ...edges, y: fit.stacked ? top + step : top, font: 'mono', weight: 500, align: fit.stacked ? 'start' : 'end' })
+    ctx.beginPath()
+    ctx.roundRect(this.width - this.gutter - words - padX, centre - height / 2, words + 2 * padX, height, height / 2)
+    ctx.fill()
+    // Explicit edges: the badge is a board over the livery, so the host does not move out of its way.
+    this.text(SITE_HOST, { x: this.gutter, maxWidth: width, size, maxLines: 1, y: centre - (size * 1.15) / 2, font: 'mono', weight: 500, align: 'end' })
   }
 
   #font(weight: number, size: number, family: string, stretch: number, tight: boolean): void {
@@ -505,6 +542,7 @@ export async function renderPoster(story: StoryDefinition, data: WrappedData, op
     const poster = new Poster(ctx, probe, posterOptions, data.year)
     await loadFonts(poster)
     await story.poster(poster, data, posterOptions)
+    poster.signature()
     return await new Promise<Blob>((resolve, reject) => {
       canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('PNG encoding failed'))), 'image/png')
     })

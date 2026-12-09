@@ -1,46 +1,23 @@
 /** Width of `text` at `size` px. */
-export type MeasureFooter = (text: string, size: number, side: 'credit' | 'host') => number
-
-export interface FooterFit {
-  /** `BAC Wrapped 2026`, or without the year when it had to go. */
-  credit: string
-  host: string
-  /** Font size in px for both sides. */
-  size: number
-  /** True when the two do not fit one line even at the floor: the host goes on a line of its own. */
-  stacked: boolean
-}
+export type MeasureFooter = (text: string, size: number) => number
 
 export interface FooterOptions {
-  year: number
   host: string
   /** Inline room between the gutters, px. */
   width: number
-  /** Least clear space between the credit and the host on one line, px. */
-  gap: number
   /** Preferred size, px. */
   size: number
-  /** Smallest size allowed, px. */
-  floor: number
 }
 
 /**
- * Fits the poster's credit and host into the footer band so they never
- * overlap, whatever the host's length. In order: shrink both down to the
- * floor; drop the year from the credit and try again from the full size;
- * then stack the host under the credit at the largest size both lines fit.
+ * The size, in px, the poster's footer sets the host at. The footer says
+ * where the image comes from and nothing else: the name is the signature's,
+ * at the top. The host is never cut: when it is wider than the band at the
+ * preferred size it is set at the largest size at which all of it fits.
  */
-export function fitFooter(measure: MeasureFooter, options: FooterOptions): FooterFit {
-  const { year, host, width, gap, size, floor } = options
-  const short = 'BAC Wrapped'
-  const fits = (credit: string, at: number) => measure(credit, at, 'credit') + gap + measure(host, at, 'host') <= width
-  for (const credit of [`${short} ${year}`, short]) {
-    for (let at = size; at >= floor; at -= 1) {
-      if (fits(credit, at)) return { credit, host, size: at, stacked: false }
-    }
+export function fitFooter(measure: MeasureFooter, { host, width, size }: FooterOptions): number {
+  for (let at = size; at > 1; at -= 1) {
+    if (measure(host, at) <= width) return at
   }
-  for (let at = size; at > floor; at -= 1) {
-    if (Math.max(measure(short, at, 'credit'), measure(host, at, 'host')) <= width) return { credit: short, host, size: at, stacked: true }
-  }
-  return { credit: short, host, size: floor, stacked: true }
+  return 1
 }
