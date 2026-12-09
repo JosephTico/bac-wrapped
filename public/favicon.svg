@@ -2,11 +2,12 @@
   <clipPath id="b"><rect width="64" height="64" rx="14"/></clipPath>
   <g clip-path="url(#b)">
     <rect width="64" height="64" fill="#e4002b"/>
-    <g fill="none" transform="rotate(-13 32 50)">
+    <g fill="none" transform="translate(0 5) rotate(-13 32 50)">
       <path d="M-12 45H80" stroke="#c20a29" stroke-width="8.5" stroke-dasharray="31 2.5" stroke-dashoffset="9"/>
       <path d="M-12 54.5H80" stroke="#a70c26" stroke-width="4.5" stroke-dasharray="44 2.5" stroke-dashoffset="24"/>
       <path d="M-12 60.5H80" stroke="#a70c26" stroke-width="1.6" stroke-dasharray="26 2.5" stroke-dashoffset="2"/>
     </g>
-    <path d="M13.34 48.8H28.99L31.87 16.64H31.97L34.87 48.8H50.46L55 9.2H43.92L41.84 41.17H41.73L38.15 9.2H25.69L22.13 41.17H21.99L20 9.2H9Z" fill="#fef9e2"/>
+    <path d="M7 32H32.32Q39.1 32 41.6 30.09Q44.1 28.18 44.1 24.59Q44.1 21.09 41.38 19.67Q38.66 18.26 36.14 18.14Q38.64 18.02 40.71 16.37Q42.78 14.73 42.78 11.6Q42.78 8.34 40.19 6.67Q37.61 5 30.64 5H7ZM17 25.59V20.93H30.1Q32.59 20.93 33.34 21.43Q34.09 21.94 34.09 23.18Q34.09 24.43 33.41 25.01Q32.72 25.59 30.44 25.59ZM17 15.71V11.41H29.29Q31.22 11.41 31.93 11.91Q32.63 12.41 32.63 13.43Q32.63 14.5 31.89 15.1Q31.14 15.71 29.05 15.71Z" fill="#fef9e2"/>
+    <path d="M9.96 60H20.63L22.59 38.07H22.66L24.64 60H35.27L38.36 33H30.81L29.39 54.8H29.32L26.88 33H18.38L15.95 54.8H15.86L14.5 33H7Z" fill="#fef9e2"/>
   </g>
 </svg>
