@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { buildDigest } from './digest'
-import { holderMatcher, payPeriod, salaryMonths } from './bank'
+import { holderMatcher, paydaysPerMonth, payPeriod } from './bank'
 import { BANK_CRC, BANK_USD, bankRow, sinpe, statementSet, tx } from './testing'
 import { buildWrapped } from './wrapped'
 
@@ -216,10 +216,10 @@ describe('salary', () => {
 })
 
 describe('deductions', () => {
-  it('estimates from the mean monthly net and scales back to the months of salary', () => {
+  it('sums the months of salary, each estimated on its own net', () => {
     const rows = quincenas([1, 2, 3, 4, 5, 6], () => 425000)
     const deductions = buildWrapped(statementSet(accounts, rows)).deductions!
-    // 12 paydays twice a month = 6 months; mean monthly net 850 000 → gross 1 000 000.
+    // 12 paydays twice a month = 6 months of net 850 000 → gross 1 000 000 each.
     expect(deductions).toEqual({
       months: 6,
       grossCrc: 6_000_000,
@@ -235,7 +235,7 @@ describe('deductions', () => {
       bankRow(`2026-0${m}-28`, 1700, { accountId: BANK_USD.id, currency: 'USD', kind: 'payroll', direction: 'in', description: 'Salario' }),
     )
     const data = buildWrapped(statementSet(accounts, rows), { rates: { '2026-01-28': 500, '2026-02-28': 500, '2026-03-28': 500 } })
-    expect(salaryMonths(rows)).toBe(3)
+    expect(paydaysPerMonth(rows)).toBe(1)
     expect(data.deductions!.months).toBe(3)
     expect(data.deductions!.grossCrc).toBe(3 * 1_000_000)
   })

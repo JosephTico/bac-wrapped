@@ -1,4 +1,4 @@
-import { formatColones, formatCount, formatPercent, plural } from '../../format'
+import { formatColones, formatCount, formatPercent, joinNumberParts, plural } from '../../format'
 import type { DeductionsInsight, WrappedData } from '../../insights/types'
 
 export const TEASER = 'Esto te rebajaron antes de pagarte.'
@@ -7,16 +7,21 @@ export const SLIP_AFTER = ['LO QUE', 'TE LLEGÓ'] as const
 export const UNSEEN_WORDS = 'QUE NUNCA VISTE'
 /** The only place the estimate is stated. */
 export const ESTIMATE = 'Estimado: un solo trabajo asalariado, sin créditos fiscales ni otros rebajos.'
-const NO_RENTA = 'No te rebajaron renta.'
+/** Under RENTA when the pay is below the exempt bracket. One tag per line: the board is 26cqi wide inside. */
+const NO_RENTA = ['No te', 'rebajaron'] as const
+/** Under RENTA's rate: the tax is tiered, so the figure is what it came to over the months, not a rate charged on the whole pay. */
+const AVERAGE = 'en promedio'
 
-/** The slip on the storyboard grid, in % of the frame: its full height stands for the gross salary. */
-export const SLIP = { x: 6, to: 58, y: 14, h: 38 } as const
-/** Where the two cut boards rest, top to bottom. */
-export const CUT_BOARDS = [
-  { y: 14, h: 17 },
-  { y: 33, h: 17 },
-] as const
-export const CUT_COLUMN = { x: 62, to: 94 } as const
+const RATES = {
+  /** The Caja's worker rate is a legal figure people know to two decimals: `10,83%`. */
+  caja: new Intl.NumberFormat('es-CR', { style: 'percent', maximumFractionDigits: 2 }),
+  renta: new Intl.NumberFormat('es-CR', { style: 'percent', maximumFractionDigits: 1 }),
+}
+
+/** A cut's share of the gross salary, with the decimals its kind is known by. */
+function rate(kind: keyof typeof RATES, fraction: number): string {
+  return joinNumberParts(RATES[kind].formatToParts(fraction))
+}
 
 export function slipTag(deductions: DeductionsInsight): string {
   return plural(deductions.months, 'mes', 'meses')
@@ -29,16 +34,16 @@ export interface Cut {
   amount: number
   /** Fraction of the gross salary, 0–1: the true height of its strip on the slip. */
   share: number
-  /** Printed under the amount: its share of the gross, or a remark when nothing was cut. */
-  note: string
+  /** Printed under the amount, a tag per line: its share of the gross, or a remark when nothing was cut. */
+  note: readonly string[]
 }
 
 export function cuts(deductions: DeductionsInsight): [Cut, Cut] {
   const { grossCrc, cajaCrc, rentaCrc } = deductions
   const share = (amount: number) => (grossCrc > 0 ? amount / grossCrc : 0)
   return [
-    { id: 'caja', word: 'CAJA', amount: cajaCrc, share: share(cajaCrc), note: formatPercent(share(cajaCrc)) },
-    { id: 'renta', word: 'RENTA', amount: rentaCrc, share: share(rentaCrc), note: rentaCrc > 0 ? formatPercent(share(rentaCrc)) : NO_RENTA },
+    { id: 'caja', word: 'CAJA', amount: cajaCrc, share: share(cajaCrc), note: [rate('caja', share(cajaCrc))] },
+    { id: 'renta', word: 'RENTA', amount: rentaCrc, share: share(rentaCrc), note: rentaCrc > 0 ? [rate('renta', share(rentaCrc)), AVERAGE] : NO_RENTA },
   ]
 }
 
@@ -50,18 +55,31 @@ export function unseen(deductions: DeductionsInsight): number {
   return deductions.cajaCrc + deductions.rentaCrc
 }
 
-export function line(deductions: DeductionsInsight): string {
-  return `No te llegaron ₡${formatCount(Math.round(deductions.share * 100))} de cada ₡100 que ganaste.`
+/**
+ * A sentence in the two halves it may be set in: together on one line where
+ * the frame has the room, else one over the other. The break is chosen here
+ * so a line never ends on a preposition.
+ */
+export type Halves = readonly [head: string, tail: string]
+
+/** How a sentence is set in `room`: `width` measures a line in the unit of `room`. */
+export function setHalves([head, tail]: Halves, width: (text: string) => number, room: number): string[] {
+  const whole = `${head} ${tail}`
+  return width(whole) <= room ? [whole] : [head, tail]
 }
 
-export function closing(deductions: DeductionsInsight): string {
-  return `Tu patrono puso ${formatColones(deductions.employerCrc)} más en cargas sociales.`
+export function line(deductions: DeductionsInsight): Halves {
+  return [`No te llegaron ₡${formatCount(Math.round(deductions.share * 100))}`, 'de cada ₡100 que ganaste.']
+}
+
+export function closing(deductions: DeductionsInsight): Halves {
+  return [`Tu patrono puso ${formatColones(deductions.employerCrc)} más`, 'en cargas sociales.']
 }
 
 /** The closing board as the poster prints it when amounts are private: the employer's part as a share. */
-export function closingShare(deductions: DeductionsInsight): string {
+export function closingShare(deductions: DeductionsInsight): Halves {
   const share = deductions.grossCrc > 0 ? deductions.employerCrc / deductions.grossCrc : 0
-  return `Tu patrono puso otro ${formatPercent(share)} en cargas sociales.`
+  return [`Tu patrono puso otro ${formatPercent(share)}`, 'en cargas sociales.']
 }
 
 export function describe(data: WrappedData): string {

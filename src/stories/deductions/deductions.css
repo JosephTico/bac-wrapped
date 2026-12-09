@@ -1,3 +1,42 @@
+/*
+ * One flow from the top of the area to its foot. The stack (figure, words,
+ * estimate, line, closing board) is as tall as its lines; the boards block
+ * above it takes the rest, up to its cap. `layout.ts` holds the numbers and
+ * the same sums for the poster.
+ */
+.ded-flow-rows {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: auto;
+  block-size: 100%;
+}
+
+.ded-boards {
+  position: relative;
+  align-self: end;
+  block-size: 100%;
+  max-block-size: var(--ded-boards-max);
+}
+
+.ded-slip,
+.ded-cut {
+  position: absolute;
+}
+
+.ded-slip {
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: var(--ded-slip);
+}
+
+.ded-cut {
+  inset-block-start: calc(var(--cut-y) * 100%);
+  inset-inline-end: 0;
+  inline-size: var(--ded-cut);
+  block-size: calc(var(--cut-h) * 100%);
+}
+
 /* The slip: one board whose top edge is torn lower at each cut; its text sits over it. */
 .ded-slip-board {
   position: absolute;
@@ -47,27 +86,57 @@
   inline-size: 100%;
   align-content: center;
   gap: 1.2cqb;
-  padding: 3cqi;
+  padding: 2cqi 3cqi;
   overflow: clip;
 }
 
+/* A tag per line. The second line of RENTA's note is 11 characters: it borrows from the board's padding where the type stops shrinking. */
 .ded-cut-note {
-  text-wrap: balance;
+  display: grid;
+  margin-inline-end: -2cqi;
 }
 
+/* The rhythm of the stack: the space above each block. */
 .ded-figure {
-  display: grid;
-  align-content: end;
+  margin-block-start: var(--ded-gap-figure);
+}
+
+.ded-words {
+  margin-block-start: var(--ded-gap-words);
+}
+
+.ded-estimate {
+  margin-block-start: var(--ded-gap-estimate);
+}
+
+.ded-line {
+  margin-block-start: var(--ded-gap-line);
+}
+
+.ded-closing {
+  margin-block-start: var(--ded-gap-closing);
 }
 
 .ded-line {
   font-weight: var(--weight-strong);
 }
 
+.ded-line span {
+  white-space: nowrap;
+}
+
+/* As wide as its longest line and no wider: the story sets the sentence on one line or on two. */
 .ded-closing-board {
-  padding: 1.5cqi 4cqi;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  block-size: auto;
+  padding: var(--ded-closing-pad) 4cqi;
   font-size: var(--story-text-note);
   font-weight: var(--weight-strong);
   line-height: 1.2;
-  text-wrap: balance;
+}
+
+.ded-closing-board span {
+  display: block;
+  white-space: nowrap;
 }

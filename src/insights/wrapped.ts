@@ -145,7 +145,7 @@ export function buildWrapped(
     sinpe,
     people: buildPeople(bankRows, set, toCrc),
     salary: buildSalary(income, toCrc, (dates) => paydayEffect(context, dates)),
-    deductions: buildDeductions(income, toCrc, year),
+    deductions: buildDeductions(income, toCrc),
     bankCosts: buildBankCosts(set, year, isCard, toCrc),
     rewards: buildRewards(set, year, cardSpend(loaded, (date) => converter.rate(date)), toCrc),
     persona: { title: '', reason: '' },

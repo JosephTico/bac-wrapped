@@ -19,6 +19,9 @@ const RAISE_MIN_CHANGE = 0.03
 const RAISE_MIN_PERIODS_AFTER = 2
 /** A median gap between paydays up to this many days means two paydays a month. */
 const BIWEEKLY_MAX_GAP_DAYS = 20
+/** A median gap up to this many days means weekly pay. */
+const WEEKLY_MAX_GAP_DAYS = 10
+const WEEKS_PER_MONTH = 52 / 12
 
 function accountDigits(value: string): string {
   return value.replace(/\D/g, '').replace(/^0+/, '')
@@ -131,7 +134,12 @@ function buildCollection(bankRows: Transaction[], toCrc: ToCrc, set: StatementSe
   return best
 }
 
-/** The credits that make up a salary: regular paydays, and the aguinaldo and FCL apart from them. */
+/**
+ * The credits that make up a salary: regular paydays, and the aguinaldo and
+ * FCL apart from them. The salario escolar is none of them: it is the year's
+ * deferred pay, exempt from renta (Ley 7092 art. 35 f), and would read as one
+ * odd payday.
+ */
 export interface Income {
   paydays: Transaction[]
   aguinaldo: Transaction[]
@@ -145,6 +153,7 @@ export function classifyIncome(bankRows: Transaction[]): Income {
     const text = plainText(tx.description)
     if (/\bAGUINALDO\b/.test(text)) income.aguinaldo.push(tx)
     else if (/\bFCL\b/.test(text)) income.fcl.push(tx)
+    else if (/\bSALARIO ESCOLAR\b/.test(text)) continue
     else if (tx.kind === 'payroll') income.paydays.push(tx)
   }
   return income
@@ -246,27 +255,62 @@ export function buildSalary(
   }
 }
 
-/** Months of salary that `paydays` cover: two paydays a month when they come at most 20 days apart. */
-export function salaryMonths(paydays: Transaction[]): number {
+/** Paydays a month, from the median gap between them: weekly, twice a month or monthly. */
+export function paydaysPerMonth(paydays: Transaction[]): number {
   const days = paydays.map((tx) => dayNumber(tx.date)).sort((a, b) => a - b)
   const gaps = days.slice(1).map((day, i) => day - days[i])
-  const biweekly = gaps.length > 0 && median(gaps) <= BIWEEKLY_MAX_GAP_DAYS
-  return biweekly ? paydays.length / 2 : paydays.length
+  if (!gaps.length) return 1
+  const gap = median(gaps)
+  return gap <= WEEKLY_MAX_GAP_DAYS ? WEEKS_PER_MONTH : gap <= BIWEEKLY_MAX_GAP_DAYS ? 2 : 1
 }
 
-/** Withholdings estimated from the mean monthly net pay, scaled back to the months of salary. */
-export function buildDeductions(income: Income, toCrc: ToCrc, year: number): DeductionsInsight | null {
+/**
+ * Withholdings as the employer computes them: per month of salary, on that
+ * month's own pay and with the table of that month's year, then summed. Renta
+ * is tiered, so the tax of an average month would under-tax a year whose pay
+ * changed. A `II Quincena Diciembre` paid on 2 January is December's pay and
+ * takes December's table (Reglamento art. 60: pay belongs to the month it was
+ * earned).
+ *
+ * Paydays are grouped by pay period (`payPeriod`); weekly paydays each stand
+ * alone. A period with fewer paydays than its frequency (the first or last
+ * month of the set) is scaled up to a full month, estimated, and counted for
+ * its share of the month only. A period with more (an extra payment) is one
+ * month holding all of it. Aguinaldo and FCL are not paydays (see
+ * `classifyIncome`): both are exempt from renta and from the Caja.
+ */
+export function buildDeductions(income: Income, toCrc: ToCrc): DeductionsInsight | null {
   if (!income.paydays.length) return null
-  const months = salaryMonths(income.paydays)
-  const netCrc = income.paydays.reduce((sum, tx) => sum + toCrc(tx), 0)
-  const estimate = estimateFromNet(netCrc / months, year)
-  if (!estimate || estimate.grossCrc <= 0) return null
+  const perMonth = paydaysPerMonth(income.paydays)
+  const periods = new Map<string, Transaction[]>()
+  for (const tx of income.paydays) {
+    const key = perMonth === WEEKS_PER_MONTH ? tx.id : payPeriod(tx)
+    periods.set(key, [...(periods.get(key) ?? []), tx])
+  }
+  let months = 0
+  let grossCrc = 0
+  let cajaCrc = 0
+  let rentaCrc = 0
+  let employerCrc = 0
+  for (const rows of periods.values()) {
+    const part = Math.min(rows.length, perMonth) / perMonth
+    const netCrc = rows.reduce((sum, tx) => sum + toCrc(tx), 0)
+    const year = Number(payPeriod(rows[0]).slice(0, 4))
+    const month = estimateFromNet(netCrc / part, year)
+    if (!month) continue
+    months += part
+    grossCrc += month.grossCrc * part
+    cajaCrc += month.cajaCrc * part
+    rentaCrc += month.rentaCrc * part
+    employerCrc += month.employerCrc * part
+  }
+  if (grossCrc <= 0) return null
   return {
-    months,
-    grossCrc: round2(estimate.grossCrc * months),
-    cajaCrc: round2(estimate.cajaCrc * months),
-    rentaCrc: round2(estimate.rentaCrc * months),
-    share: (estimate.cajaCrc + estimate.rentaCrc) / estimate.grossCrc,
-    employerCrc: round2(estimate.employerCrc * months),
+    months: round2(months),
+    grossCrc: round2(grossCrc),
+    cajaCrc: round2(cajaCrc),
+    rentaCrc: round2(rentaCrc),
+    share: (cajaCrc + rentaCrc) / grossCrc,
+    employerCrc: round2(employerCrc),
   }
 }
