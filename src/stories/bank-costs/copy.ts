@@ -1,5 +1,6 @@
 import { formatColones, pluralNoun } from '../../format'
 import type { BankCostsInsight, WrappedData } from '../../insights/types'
+import { ALL_SHOWN, say, sentences, type Shown } from '../../share/shown'
 
 /**
  * The line that opens the story. The year may mix statements of several
@@ -109,18 +110,23 @@ export function extra(costs: BankCostsInsight, cards: number): string | null {
 
 const list = new Intl.ListFormat('es-CR', { style: 'long', type: 'conjunction' })
 
-export function describe(data: WrappedData): string {
+export function describe(data: WrappedData, shown: Shown = ALL_SHOWN): string {
   const costs = data.bankCosts
   if (!costs) return ''
-  const all = rows(costs)
-  const charged = all.filter((row) => row.kind === 'cost').map((row) => `${formatColones(row.amount)} en ${row.label.charAt(0).toLocaleLowerCase('es-CR')}${row.label.slice(1)}`)
-  const parts: string[] = []
+  // A cost is its sum and its label; where sums are hidden, its label alone.
+  const charged = rows(costs)
+    .filter((row) => row.kind === 'cost')
+    .map((row) => {
+      const label = `${row.label.charAt(0).toLocaleLowerCase('es-CR')}${row.label.slice(1)}`
+      return say`${shown.money(formatColones(row.amount))} en ${label}` ?? label
+    })
   const banks = data.banks.length
-  if (charged.length > 0) parts.push(`${banks > 1 ? 'Los bancos te cobraron' : 'El banco te cobró'} ${list.format(charged)}.`)
-  const line = extra(costs, data.coverage.cards)
-  if (line) parts.push(line)
-  if (costs.interestEarned.totalCrc !== 0) parts.push(`Ganaste ${formatColones(costs.interestEarned.totalCrc)} en intereses con tus cuentas.`)
   const [first, second, amount] = verdictLines(costs, banks)
-  parts.push(`${first} ${second} ${amount}.`)
-  return parts.join(' ')
+  return sentences(
+    charged.length > 0 && `${banks > 1 ? 'Los bancos te cobraron' : 'El banco te cobró'} ${list.format(charged)}.`,
+    extra(costs, data.coverage.cards),
+    costs.interestEarned.totalCrc !== 0 && (say`Ganaste ${shown.money(formatColones(costs.interestEarned.totalCrc))} en intereses con tus cuentas.` ?? 'Ganaste intereses con tus cuentas.'),
+    // As on the poster: without its sum the verdict stays only where its words are a whole sentence.
+    say`${first} ${second} ${shown.money(amount)}.` ?? (net(costs) >= 0 ? `${first} ${second}.` : null),
+  )
 }

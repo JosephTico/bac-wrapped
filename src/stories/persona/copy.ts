@@ -1,4 +1,5 @@
 import type { Persona, WrappedData } from '../../insights/types'
+import { ALL_SHOWN, sentences, type Shown } from '../../share/shown'
 import type { StorySize } from '../kit'
 
 export const TEASER = 'Ya sabemos cómo sos con la plata.'
@@ -51,7 +52,8 @@ export function titleLines(title: string): { lines: string[]; size: StorySize } 
   return { lines, size: longest <= 10 ? 'figure' : 'headline' }
 }
 
-export function describe(data: WrappedData): string {
+export function describe(data: WrappedData, shown: Shown = ALL_SHOWN): string {
   const { title, reason } = persona(data)
-  return `${data.firstName ? `${data.firstName}, sos` : 'Sos'} ${title}. ${reason}`
+  // The engine's reason may name a sum: where sums are hidden the title stands alone, as on the poster.
+  return sentences(`${data.firstName ? `${data.firstName}, sos` : 'Sos'} ${title}.`, shown.prose(reason))
 }

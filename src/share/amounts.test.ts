@@ -4,8 +4,11 @@ import { buildPersona, buildQuiz } from '../insights/persona'
 import type { WrappedData } from '../insights/types'
 import { sampleWrapped } from '../sample/wrapped'
 import { STORY_IDS } from '../stories/ids'
+import { STORIES } from '../stories/registry'
 import { DEFAULT_POSTER_OPTIONS, type PosterOptions } from './options'
-import { Poster, signedNames } from './poster'
+import { Poster } from './poster'
+import { shownWith } from './shown'
+import { signedNames } from './sums'
 
 type Draw = (poster: Poster, data: WrappedData, options: PosterOptions) => void | Promise<void>
 const posters = import.meta.glob<{ poster: Draw }>('../stories/*/poster.ts', { eager: true })
@@ -131,5 +134,45 @@ describe('a poster drawn with amounts hidden', () => {
     expect(quiet.prose('Todo a $5 se repite cada semana.')).not.toBeNull()
     expect(() => quiet.text(`En Todo a $5 gastaste ${formatMoney(512, 'USD')}.`, { y: 0 })).toThrow(/amounts hidden/)
     expect(() => quiet.sticker(formatColones(5), { x: 0, y: 0 })).toThrow(/amounts hidden/)
+  })
+})
+
+describe('the description of a poster', () => {
+  const all: PosterOptions = { hideAmounts: false, hideDescriptions: false, hideNames: false }
+  const stories = STORIES.map((story) => [story.id, story] as const)
+  const money = sums(year)
+
+  it('covers every story', () => {
+    expect(STORIES.map((story) => story.id)).toEqual([...STORY_IDS])
+  })
+
+  // The snapshot is what `describe(data)` returned before descriptions followed the switches.
+  it.each(stories)('%s reads as the story does when everything is shown', (_id, story) => {
+    expect(story.describe(sampleWrapped, shownWith(all, sampleWrapped))).toMatchSnapshot()
+    expect(story.describe(sampleWrapped)).toBe(story.describe(sampleWrapped, shownWith(all, sampleWrapped)))
+  })
+
+  it.each(stories)('%s names no sum when amounts are hidden', (_id, story) => {
+    const text = story.describe(year, shownWith({ ...all, hideAmounts: true }, year)).replace(/[\u00a0\u202f]/g, ' ')
+    expect(text.length).toBeGreaterThan(0)
+    expect(text).not.toMatch(/[₡$]/)
+    expect(money.filter((sum) => text.includes(sum))).toEqual([])
+    // No hole where a sum stood: no stray space or orphaned punctuation, no value printed as `null`.
+    expect(text).not.toMatch(/null|undefined|\s{2}|\s[.,;:]|[:,;]\s*\.|^\s|\s$/)
+  })
+
+  it('leaves out the names and the memos the picture hides, and nothing else', () => {
+    const describeAs = (id: string, options: PosterOptions) => STORIES.find((story) => story.id === id)?.describe(year, shownWith(options, year)) ?? ''
+    const nameless = describeAs('people', { ...all, hideNames: true })
+    const senders = year.people?.senders ?? []
+    expect(senders.length).toBeGreaterThan(0)
+    for (const sender of senders) expect(nameless).not.toContain(sender.name)
+    expect(nameless).toContain(formatColones(senders[0].total.totalCrc))
+
+    const memos = year.sinpe?.memos ?? []
+    expect(memos.length).toBeGreaterThan(0)
+    const unquoted = describeAs('sinpe', { ...all, hideDescriptions: true })
+    for (const memo of memos) expect(unquoted).not.toContain(memo.detail)
+    expect(unquoted).toContain(formatColones(year.sinpe?.sent.totalCrc ?? 0))
   })
 })

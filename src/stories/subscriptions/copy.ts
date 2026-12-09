@@ -1,5 +1,6 @@
 import { formatColones, formatCount, formatMoneyValue, plural } from '../../format'
 import type { SubscriptionsInsight } from '../../insights/types'
+import { ALL_SHOWN, say, type Shown } from '../../share/shown'
 import { devLongName } from '../kit/dev'
 
 export const TEASER = 'Tus suscripciones se cobran solas.'
@@ -56,7 +57,8 @@ export function layout(subscriptions: SubscriptionsInsight): { top: number; row:
   return { top, row, more: bottom + 0.9, figure, line: figure + 9.5 }
 }
 
-export function describe(subscriptions: SubscriptionsInsight): string {
+export function describe(subscriptions: SubscriptionsInsight, shown: Shown = ALL_SHOWN): string {
   const names = list.format(subscriptions.list.slice(0, 3).map((entry) => entry.merchant))
-  return `Pagás ${plural(subscriptions.list.length, 'suscripción', 'suscripciones')} que suman ${formatColones(subscriptions.monthlyCrc)} al mes y ${formatColones(subscriptions.total.totalCrc)} en total. Entre ellas están ${names}.`
+  const sums = say` que suman ${shown.money(formatColones(subscriptions.monthlyCrc))} al mes y ${shown.money(formatColones(subscriptions.total.totalCrc))} en total` ?? ''
+  return `Pagás ${plural(subscriptions.list.length, 'suscripción', 'suscripciones')}${sums}. Entre ellas están ${names}.`
 }

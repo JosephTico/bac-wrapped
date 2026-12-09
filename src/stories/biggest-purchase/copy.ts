@@ -1,5 +1,6 @@
 import { formatLongDate, formatMoneyValue, plural } from '../../format'
 import type { ExtremesInsight } from '../../insights/types'
+import { ALL_SHOWN, say, sentences, type Shown } from '../../share/shown'
 import { devLongName } from '../kit/dev'
 
 export const TEASER = 'Y esta fue tu compra más grande.'
@@ -36,9 +37,9 @@ export function streak(extremes: ExtremesInsight): string | null {
   return days < 2 ? null : `Llegaste a comprar ${plural(days, 'día', 'días')} seguidos.`
 }
 
-export function describe(extremes: ExtremesInsight): string {
+export function describe(extremes: ExtremesInsight, shown: Shown = ALL_SHOWN): string {
   const { biggest } = extremes
-  const base = `Tu compra más grande fue de ${formatMoneyValue(biggest.money)} en ${biggest.merchant}, el ${formatLongDate(biggest.date)}. ${smallest(extremes).join('')}`
-  const run = streak(extremes)
-  return run ? `${base} ${run}` : base
+  const sum = say` de ${shown.money(formatMoneyValue(biggest.money))}` ?? ''
+  const [before, least, after] = smallest(extremes)
+  return sentences(`Tu compra más grande fue${sum} en ${biggest.merchant}, el ${formatLongDate(biggest.date)}.`, say`${before}${shown.money(least)}${after}`, streak(extremes))
 }

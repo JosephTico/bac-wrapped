@@ -25,6 +25,7 @@ import gsap from 'gsap'
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, type ComponentType, type RefObject } from 'react'
 import type { WrappedData } from '../insights/types'
 import type { Poster, PosterOptions } from '../share/poster'
+import type { Shown } from '../share/shown'
 import type { StoryId } from './ids'
 
 gsap.registerPlugin(useGSAP)
@@ -64,11 +65,13 @@ export interface StoryDefinition {
    */
   skip?(data: WrappedData): boolean
   /**
-   * The story's text alternative: plain Spanish sentences with every figure.
-   * Read by assistive tech in place of the visuals and sent as the share
-   * text. Called only when the story plays.
+   * The story's text alternative: plain Spanish sentences with every figure,
+   * read by assistive tech in place of the visuals. Called only when the
+   * story plays. The share sheet passes `shown` to describe the poster it
+   * previews: what its switches hide is left out by the poster's own rules.
+   * Without it the story on screen is described, sums and names included.
    */
-  describe(data: WrappedData): string
+  describe(data: WrappedData, shown?: Shown): string
   Component: ComponentType<StoryProps>
   /**
    * The story has controls of its own (a quiz, a card to turn). When unset,

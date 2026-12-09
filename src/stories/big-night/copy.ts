@@ -1,6 +1,7 @@
 import { formatColones, formatCount, formatLongDate, formatWeekday } from '../../format'
 import { weekdayOf } from '../../insights/dates'
 import type { BigNightInsight } from '../../insights/types'
+import { ALL_SHOWN, say, type Shown } from '../../share/shown'
 import { span } from '../cover/copy'
 
 export const TEASER = 'Hubo una salida que salió cara.'
@@ -91,10 +92,11 @@ export function beats(count: number) {
   return { stops, landed, name: after, tag: after + 0.6, basis: after + 1, times: after + 1.4, line: after + 1.7, settle: after + 2.3 }
 }
 
-export function describe(night: BigNightInsight, months: number): string {
+export function describe(night: BigNightInsight, months: number, shown: Shown = ALL_SHOWN): string {
   const { stops } = night
-  const places = stops.length === 1 ? `Todo fue en ${stops[0].name}.` : `Estuviste en ${stops.map((stop) => `${stop.name}, ${formatColones(stop.crc)}`).join('; ')}.`
+  const places = stops.length === 1 ? `Todo fue en ${stops[0].name}.` : `Estuviste en ${stops.map((stop) => say`${stop.name}, ${shown.money(formatColones(stop.crc))}` ?? stop.name).join('; ')}.`
   const usual = night.multiple >= 1.5 ? ` Fue ${times(night.multiple)} veces lo que te cuesta una salida normal.` : ''
   const word = span(months)
-  return `Tu salida más cara${word ? ` del ${word}` : ''} fue el ${day(night)}: gastaste ${formatColones(night.spentCrc)}. ${basis(night)} ${places}${usual}`
+  const spent = say`: gastaste ${shown.money(formatColones(night.spentCrc))}` ?? ''
+  return `Tu salida más cara${word ? ` del ${word}` : ''} fue el ${day(night)}${spent}. ${basis(night)} ${places}${usual}`
 }

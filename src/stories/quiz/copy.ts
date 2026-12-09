@@ -1,5 +1,6 @@
 import { formatCompactColones, formatPercent } from '../../format'
 import type { WrappedData } from '../../insights/types'
+import { ALL_SHOWN, say, type Shown } from '../../share/shown'
 
 export const TEASER = 'A ver qué tan bien te conocés.'
 export const RIGHT = '¡La pegaste!'
@@ -43,18 +44,19 @@ export function remember(data: WrappedData, index: number): void {
  * What the answer adds to the text alternative. The options are categories,
  * so the sentence is built from the category's own figures.
  */
-export function solution(data: WrappedData): string {
+export function solution(data: WrappedData, shown: Shown = ALL_SHOWN): string {
   const { quiz } = data
   if (!quiz) return ''
   const { label } = quiz.options[quiz.correctIndex]
   const category = data.categories?.find((entry) => entry.label === label)
   if (!category) return `La respuesta era ${label}.`
-  return `La respuesta era ${label}: se te fueron ${formatCompactColones(category.total.totalCrc)}, el ${formatPercent(category.share)} de lo que gastaste.`
+  const sum = say`se te fueron ${shown.money(formatCompactColones(category.total.totalCrc))}, ` ?? ''
+  return `La respuesta era ${label}: ${sum}el ${formatPercent(category.share)} de lo que gastaste.`
 }
 
-export function describe(data: WrappedData): string {
+export function describe(data: WrappedData, shown: Shown = ALL_SHOWN): string {
   const { quiz } = data
   if (!quiz) return ''
   const question = `Pregunta: ${quiz.question} Opciones: ${quiz.options.map((option) => option.label).join(', ')}.`
-  return answerOf(data) === null ? question : `${question} ${solution(data)}`
+  return answerOf(data) === null ? question : `${question} ${solution(data, shown)}`
 }

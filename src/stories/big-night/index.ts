@@ -11,7 +11,7 @@ const story: StoryDefinition = {
   available: (data) => data.bigNight !== null,
   // "The most expensive of the year" needs a few outings to mean anything.
   skip: (data) => (data.bigNight?.outings ?? 0) < MIN_OUTINGS,
-  describe: (data) => (data.bigNight ? describe(data.bigNight, data.coverage.months) : ''),
+  describe: (data, shown) => (data.bigNight ? describe(data.bigNight, data.coverage.months, shown) : ''),
   Component: BigNight,
   poster,
 }

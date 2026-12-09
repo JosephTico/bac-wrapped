@@ -4,6 +4,7 @@ import type { StoryDefinition } from '../stories/types'
 import { DEFAULT_POSTER_OPTIONS, defaultPosterOptions, type PosterOptions } from './options'
 import { renderPoster } from './poster'
 import { canCopyImages, canShareFiles, copyImage, downloadBlob, posterFileName, shareImage, shareText } from './share'
+import { shownWith } from './shown'
 import { cue, silent, type Job } from '../sound'
 import './share.css'
 
@@ -25,7 +26,8 @@ export function ShareSheet({ story, theme, data, onClose }: ShareSheetProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [chosen, setChosen] = useState<{ story: StoryDefinition; options: PosterOptions } | null>(null)
   const [shown, setShown] = useState<{ story: StoryDefinition; theme: string } | null>(null)
-  const [preview, setPreview] = useState<string | null>(null)
+  /** The picture and its text alternative are set together, so the words never describe another picture. */
+  const [preview, setPreview] = useState<{ url: string; alt: string } | null>(null)
   const [status, setStatus] = useState<'idle' | 'shared' | 'saved' | 'copied' | 'failed'>('idle')
   const [shareable] = useState(canShareFiles)
   const [copyable] = useState(canCopyImages)
@@ -58,7 +60,7 @@ export function ShareSheet({ story, theme, data, onClose }: ShareSheetProps) {
       (image) => {
         if (stale) return
         url = URL.createObjectURL(image)
-        setPreview(url)
+        setPreview({ url, alt: story.describe(data, shownWith(options, data)) })
         setStatus('idle')
       },
       (error: unknown) => {
@@ -108,7 +110,7 @@ export function ShareSheet({ story, theme, data, onClose }: ShareSheetProps) {
     >
       <div className="share-sheet-body">
         <div className="share-preview" data-theme={shown?.theme} aria-busy={preview === null}>
-          {preview && <img src={preview} alt={current ? current.describe(data) : ''} width={1080} height={1920} />}
+          {preview && <img src={preview.url} alt={preview.alt} width={1080} height={1920} />}
         </div>
 
         <div className="share-controls">

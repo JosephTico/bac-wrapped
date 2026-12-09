@@ -1,5 +1,6 @@
 import { formatColones, formatMoneyValue, formatMonthName, plural } from '../../format'
 import type { WrappedData } from '../../insights/types'
+import { ALL_SHOWN, say, type Shown } from '../../share/shown'
 import type { RankRow } from '../kit'
 
 export const HEADING = 'TU GASTO, MES A MES'
@@ -48,7 +49,8 @@ export interface MonthRow {
   spoken: string | null
 }
 
-export function rows(data: WrappedData): MonthRow[] {
+/** The rows of the list. `shown` only changes `spoken`: the description of a poster leaves the month's sum out where sums are hidden. */
+export function rows(data: WrappedData, shown: Shown = ALL_SHOWN): MonthRow[] {
   const months = data.months
   if (!months) return []
   const list = months.list.slice(-MAX_ROWS)
@@ -63,7 +65,8 @@ export function rows(data: WrappedData): MonthRow[] {
     const era = hasPurchases ? (nickname ?? entry.topMerchant ?? count) : EMPTY
     const name = formatMonthName(entry.month)
     const amount = formatColones(entry.spent.totalCrc)
-    const spent = entry.topMerchant ? `En ${name} gastaste ${amount}, sobre todo en ${entry.topMerchant}.` : `En ${name} gastaste ${amount}.`
+    const sum = shown.money(amount)
+    const spent = entry.topMerchant ? (say`En ${name} gastaste ${sum}, sobre todo en ${entry.topMerchant}.` ?? `En ${name} compraste sobre todo en ${entry.topMerchant}.`) : say`En ${name} gastaste ${sum}.`
     return {
       month: entry.month,
       short: mon(entry.month),
@@ -81,7 +84,7 @@ export function rows(data: WrappedData): MonthRow[] {
         name: purchase.name,
         amount: formatMoneyValue(purchase.amount),
       })),
-      spoken: !hasPurchases ? null : nickname ? `${name.charAt(0).toLocaleUpperCase('es')}${name.slice(1)}, «${nickname}»: ${amount}.` : spent,
+      spoken: !hasPurchases ? null : nickname ? `${name.charAt(0).toLocaleUpperCase('es')}${name.slice(1)}, «${nickname}»${say`: ${sum}` ?? ''}.` : spent,
     }
   })
 }
@@ -90,10 +93,10 @@ export function purchasesLabel(row: MonthRow): string {
   return `Tus compras más grandes de ${row.name}`
 }
 
-export function describe(data: WrappedData): string {
+export function describe(data: WrappedData, shown: Shown = ALL_SHOWN): string {
   const months = data.months
   if (!months) return ''
-  const list = rows(data)
+  const list = rows(data, shown)
   const compared = list.some((row) => row.sticker !== null)
   const opening = compared ? `Este es tu gasto mes a mes. Gastaste más en ${formatMonthName(months.peak)} y menos en ${formatMonthName(months.quietest)}.` : 'Este es tu gasto del mes.'
   return [opening, ...list.flatMap((row) => row.spoken ?? [])].join(' ')

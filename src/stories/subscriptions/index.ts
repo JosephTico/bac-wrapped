@@ -9,7 +9,7 @@ const subscriptions: StoryDefinition = {
   duration: 10,
   theme: 'guava',
   available: (data) => data.subscriptions !== null,
-  describe: (data) => (data.subscriptions ? describe(data.subscriptions) : ''),
+  describe: (data, shown) => (data.subscriptions ? describe(data.subscriptions, shown) : ''),
   Component: Subscriptions,
   poster,
 }

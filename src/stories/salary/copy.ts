@@ -1,5 +1,6 @@
 import { formatColones, formatDecimal, formatMoney, formatMoneyValue, formatMonthName, formatPercent, plural, pluralNoun } from '../../format'
 import type { Money, SalaryInsight, WrappedData } from '../../insights/types'
+import { ALL_SHOWN, say, sentences, type Shown } from '../../share/shown'
 import { rollDuration } from '../kit'
 
 export const TEASER = 'Hablemos de tus días de pago.'
@@ -109,15 +110,18 @@ export function duration(data: WrappedData): number {
   return data.salary ? timing(data.salary).settle + 3.8 : 19
 }
 
-export function describe(data: WrappedData): string {
+export function describe(data: WrappedData, shown: Shown = ALL_SHOWN): string {
   const { salary } = data
   if (!salary) return ''
-  const parts = [`Tuviste ${plural(salary.paydays, 'día de pago', 'días de pago')}.`, `En un pago normal te llegan ${formatMoneyValue(salary.typical)}.`]
-  if (salary.raise) parts.push(`Desde ${formatMonthName(salary.raise.month)} te llega ${formatPercent(salary.raise.change)} más.`)
-  if (salary.aguinaldo) parts.push(`Te llegaron ${formatMoneyValue(salary.aguinaldo)} de aguinaldo.`)
-  if (salary.fcl) parts.push(`Y ${formatMoneyValue(salary.fcl)} del FCL.`)
   const payday = comparison(salary)
-  if (payday?.bars) parts.push(`Un día normal gastás ${payday.bars.rest.amount} con tarjeta; el día de pago y los dos siguientes, ${payday.bars.payday.amount}.`)
-  if (payday) parts.push(payday.sentence)
-  return parts.join(' ')
+  // Where sums are hidden the sentences about one are left out, as the poster leaves out their rows.
+  return sentences(
+    `Tuviste ${plural(salary.paydays, 'día de pago', 'días de pago')}.`,
+    say`En un pago normal te llegan ${shown.money(formatMoneyValue(salary.typical))}.`,
+    salary.raise && `Desde ${formatMonthName(salary.raise.month)} te llega ${formatPercent(salary.raise.change)} más.`,
+    salary.aguinaldo && say`Te llegaron ${shown.money(formatMoneyValue(salary.aguinaldo))} de aguinaldo.`,
+    salary.fcl && say`Y ${shown.money(formatMoneyValue(salary.fcl))} del FCL.`,
+    payday?.bars && say`Un día normal gastás ${shown.money(payday.bars.rest.amount)} con tarjeta; el día de pago y los dos siguientes, ${shown.money(payday.bars.payday.amount)}.`,
+    payday?.sentence,
+  )
 }

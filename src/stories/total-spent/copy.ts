@@ -1,5 +1,6 @@
 import { formatColones, formatCount, pluralNoun } from '../../format'
 import type { WrappedData } from '../../insights/types'
+import { ALL_SHOWN, say, type Shown } from '../../share/shown'
 import { dateRange } from '../kit'
 
 export const TEASER = 'Ahora sí, el total.'
@@ -43,7 +44,13 @@ export function note(data: WrappedData): string | null {
   return data.fx === 'bccr' ? 'Contamos los dólares al tipo de cambio del BCCR de cada día.' : `Contamos cada dólar a ₡${formatCount(data.crcPerUsd)}.`
 }
 
-export function describe(data: WrappedData): string {
+export function describe(data: WrappedData, shown: Shown = ALL_SHOWN): string {
   const { totals } = data
-  return `Gastaste ${formatColones(totals.spent.totalCrc)} ${unit(data)}: ${formatColones(totals.spentPerDayCrc)} por día y ${formatColones(totals.averageTicketCrc)} por compra en promedio.`
+  const sum = (crc: number) => shown.money(formatColones(crc))
+  const [, purchases, words] = unitParts(data)
+  return (
+    say`Gastaste ${sum(totals.spent.totalCrc)} ${unit(data)}: ${sum(totals.spentPerDayCrc)} por día y ${sum(totals.averageTicketCrc)} por compra en promedio.` ??
+    // Where sums are hidden the poster is the count of purchases and its dates.
+    `${formatCount(purchases)}${words}, ${tag(data)}.`
+  )
 }

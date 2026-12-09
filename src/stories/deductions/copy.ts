@@ -1,5 +1,6 @@
 import { formatColones, formatCount, formatPercent, joinNumberParts, plural } from '../../format'
 import type { DeductionsInsight, WrappedData } from '../../insights/types'
+import { ALL_SHOWN, say, type Shown } from '../../share/shown'
 
 export const TEASER = 'Esto te rebajaron antes de pagarte.'
 export const SLIP_BEFORE = 'TU SALARIO'
@@ -82,8 +83,15 @@ export function closingShare(deductions: DeductionsInsight): Halves {
   return [`Tu patrono puso otro ${formatPercent(share)}`, 'en cargas sociales.']
 }
 
-export function describe(data: WrappedData): string {
+export function describe(data: WrappedData, shown: Shown = ALL_SHOWN): string {
   const { deductions } = data
   if (!deductions) return ''
-  return `Estimado, suponiendo un solo trabajo asalariado, sin créditos fiscales ni otros rebajos: en ${plural(deductions.months, 'mes', 'meses')}, ${formatColones(deductions.cajaCrc)} de tu salario se fueron a la Caja y ${formatColones(deductions.rentaCrc)} a renta antes de llegarte. Son ${formatColones(unseen(deductions))}, ${formatPercent(deductions.share)} de tu salario bruto. Tu patrono pagó además ${formatColones(deductions.employerCrc)} en cargas sociales.`
+  const opening = `Estimado, suponiendo un solo trabajo asalariado, sin créditos fiscales ni otros rebajos: en ${plural(deductions.months, 'mes', 'meses')},`
+  const sum = (crc: number) => shown.money(formatColones(crc))
+  const share = formatPercent(deductions.share)
+  return (
+    say`${opening} ${sum(deductions.cajaCrc)} de tu salario se fueron a la Caja y ${sum(deductions.rentaCrc)} a renta antes de llegarte. Son ${sum(unseen(deductions))}, ${share} de tu salario bruto. Tu patrono pagó además ${sum(deductions.employerCrc)} en cargas sociales.` ??
+    // Where sums are hidden the poster gives shares: its figure and its closing board.
+    `${opening} el ${share} de tu salario bruto se fue a la Caja y a renta antes de llegarte. ${closingShare(deductions).join(' ')}`
+  )
 }

@@ -1,5 +1,6 @@
 import { formatCount, plural } from '../../format'
 import type { WrappedData } from '../../insights/types'
+import { ALL_SHOWN, sentences, type Shown } from '../../share/shown'
 
 export const TEASER = 'Un par de cosas que notamos.'
 
@@ -60,6 +61,9 @@ export function counter(position: number, total: number): string {
   return `${formatCount(position)} de ${formatCount(total)}`
 }
 
-export function describe(data: WrappedData): string {
-  return `Observaciones: ${observations(data).join(' ')} Para ${data.year + 1}: ${forecast(data)}`
+export function describe(data: WrappedData, shown: Shown = ALL_SHOWN): string {
+  // Sentences somebody else wrote: one that names a hidden sum is left out whole.
+  const said = observations(data).flatMap((text) => shown.prose(text) ?? [])
+  const next = shown.prose(forecast(data))
+  return sentences(said.length > 0 && `Observaciones: ${said.join(' ')}`, next !== null && `Para ${data.year + 1}: ${next}`)
 }

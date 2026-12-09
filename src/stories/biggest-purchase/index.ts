@@ -9,7 +9,7 @@ const biggestPurchase: StoryDefinition = {
   duration: 12,
   theme: 'tomato',
   available: (data) => data.extremes !== null,
-  describe: (data) => (data.extremes ? describe(data.extremes) : ''),
+  describe: (data, shown) => (data.extremes ? describe(data.extremes, shown) : ''),
   Component: BiggestPurchase,
   poster,
 }

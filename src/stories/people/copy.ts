@@ -1,5 +1,6 @@
 import { formatColones, formatCount, formatLongDate, plural } from '../../format'
 import type { PeopleInsight, WrappedData } from '../../insights/types'
+import { ALL_SHOWN, say, type Shown } from '../../share/shown'
 import { devLongName } from '../kit/dev'
 import { caps, splitLines } from '../persona/copy'
 
@@ -107,17 +108,24 @@ export function sinpeCount(count: number): string {
   return `${formatCount(count)} SINPE`
 }
 
-export function describe(data: WrappedData): string {
+export function describe(data: WrappedData, shown: Shown = ALL_SHOWN): string {
   const { people } = data
   if (!people) return ''
   const [top, ...others] = people.senders
+  const sum = (crc: number) => shown.money(formatColones(crc))
   const parts: string[] = []
   if (top) {
-    parts.push(`Quien más plata te mandó fue ${top.name}: ${formatColones(top.total.totalCrc)} ${transfers(top)}.`)
-    const after = others.slice(0, 2).map((sender) => `${sender.name}, ${formatColones(sender.total.totalCrc)}`)
+    // A hidden name or sum is left out and the sentence stands on what is left; with both hidden it has nothing to say.
+    const who = say` fue ${shown.name(top.name)}` ?? ''
+    const total = sum(top.total.totalCrc)
+    if (who || total !== null) parts.push(`Quien más plata te mandó${who}${say`: ${total} ` ?? ', '}${transfers(top)}.`)
+    const after = others
+      .slice(0, 2)
+      .map((sender) => [shown.name(sender.name), sum(sender.total.totalCrc)].filter((part) => part !== null).join(', '))
+      .filter((entry) => entry !== '')
     if (after.length > 0) parts.push(`Después: ${after.join('; ')}.`)
   }
   const { collection } = people
-  if (collection) parts.push(`El ${formatLongDate(collection.date)} te cayeron ${formatCount(collection.count)} SINPE por ${formatColones(collection.totalCrc)}.`)
+  if (collection) parts.push(`El ${formatLongDate(collection.date)} te cayeron ${formatCount(collection.count)} SINPE${say` por ${sum(collection.totalCrc)}` ?? ''}.`)
   return parts.join(' ')
 }

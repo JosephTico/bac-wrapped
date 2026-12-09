@@ -1,5 +1,6 @@
 import { formatColones, formatCount, formatMoneyValue, formatPercent, plural } from '../../format'
 import type { MerchantStat, WrappedData } from '../../insights/types'
+import { ALL_SHOWN, say, type Shown } from '../../share/shown'
 import type { RankRow, Tone } from '../kit'
 import { EXPAND } from '../kit/copy'
 import { expandCount } from '../kit/expand-rules'
@@ -70,7 +71,7 @@ export function factList(merchant: MerchantStat): string[] {
   return [count, share, ...(weekday ? [weekday] : []), biggest.join('')]
 }
 
-export function describe(data: WrappedData): string {
-  const clauses = rows(data).map((merchant, index) => `${index + 1}, ${merchant.name}, ${formatColones(merchant.total.totalCrc)}.`)
+export function describe(data: WrappedData, shown: Shown = ALL_SHOWN): string {
+  const clauses = rows(data).map((merchant, index) => `${index + 1}, ${merchant.name}${say`, ${shown.money(formatColones(merchant.total.totalCrc))}` ?? ''}.`)
   return `Los comercios donde más gastaste: ${clauses.join(' ')}`
 }

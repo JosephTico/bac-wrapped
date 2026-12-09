@@ -1,5 +1,6 @@
 import { formatColones, formatCount, formatLongDate, formatPercent, plural } from '../../format'
 import type { SinpeInsight, WrappedData } from '../../insights/types'
+import { ALL_SHOWN, say, sentences, type Shown } from '../../share/shown'
 import { rollDuration } from '../kit'
 
 export const TEASER = 'Ahora, tus SINPE.'
@@ -81,17 +82,18 @@ export function duration(data: WrappedData): number {
   return sinpe.memos.length >= STORY_MEMOS ? Math.max(19, rest) : rest
 }
 
-export function describe(data: WrappedData): string {
+export function describe(data: WrappedData, shown: Shown = ALL_SHOWN): string {
   const { sinpe } = data
   if (!sinpe) return ''
   const { sent, received } = sinpe
-  const parts = [
-    `Mandaste ${formatCount(sent.count)} SINPE Móvil por ${formatColones(sent.totalCrc)} y recibiste ${formatCount(received.count)} por ${formatColones(received.totalCrc)}.`,
-  ]
-  const memos = sinpe.memos.slice(0, POSTER_MEMOS).map((memo) => `"${memo.detail}"`)
-  if (memos.length > 0) parts.push(`Algunas descripciones: ${memos.join(', ')}.`)
+  const by = (crc: number) => say` por ${shown.money(formatColones(crc))}` ?? ''
+  // The memos the poster prints: a hidden one, or one that names a hidden sum, is not quoted.
+  const memos = sinpe.memos.flatMap((memo) => shown.typed(memo.detail) ?? []).slice(0, POSTER_MEMOS)
   const line = favourite(sinpe)
-  if (line) parts.push(line.join(''))
-  parts.push(cash(sinpe))
-  return parts.join(' ')
+  return sentences(
+    `Mandaste ${formatCount(sent.count)} SINPE Móvil${by(sent.totalCrc)} y recibiste ${formatCount(received.count)}${by(received.totalCrc)}.`,
+    memos.length > 0 && `Algunas descripciones: ${memos.map((memo) => `"${memo}"`).join(', ')}.`,
+    line && say`${line[0]}${shown.money(line[1])}${line[2]}`,
+    cash(sinpe),
+  )
 }

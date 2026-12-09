@@ -1,5 +1,6 @@
 import { formatColones, formatCount, formatDecimal, plural } from '../../format'
 import type { RewardsInsight, RewardsPlan, WrappedData } from '../../insights/types'
+import { ALL_SHOWN, sentences, type Shown } from '../../share/shown'
 
 export const TEASER = 'Las tarjetas también te devolvieron algo.'
 /** What a plan earned is worked out from the running balances of the statements: said once, quietly. */
@@ -174,20 +175,23 @@ export function seconds(rewards: RewardsInsight): number {
 
 const BRANDS: Voice = { money: (text) => text, card: (plan) => plan.brand }
 
-export function describe(data: WrappedData): string {
+export function describe(data: WrappedData, shown: Shown = ALL_SHOWN): string {
   const rewards = data.rewards
   if (!rewards) return ''
-  const { lines, figures, redeemed, tag } = claim(rewards)
+  const voice: Voice = { money: shown.money, card: BRANDS.card }
+  const { lines, figures, redeemed, tag } = claim(rewards, shown.amounts)
   const words = lines.join(' ').toLocaleLowerCase('es-CR')
   const total = list.format(figures.map((figure) => figure.format(figure.to).toLocaleLowerCase('es-CR')))
-  const plans = earners(rewards).map((plan) => {
-    const rate = plan.rate === null ? '' : `, el ${percent(plan.rate)} de lo que gastaste con ${plan.brand ? `la ${plan.brand}` : 'ella'}`
-    return `Con el plan ${plan.plan} ganaste ${earned(plan, BRANDS)}${rate}.`
+  const plans = earners(rewards).flatMap((plan) => {
+    const rate = plan.rate === null ? null : `el ${percent(plan.rate)} de lo que gastaste con ${plan.brand ? `la ${plan.brand}` : 'ella'}`
+    // A plan whose earnings are a hidden sum is told by its rate, or not at all.
+    const what = [earned(plan, voice), rate].filter((part) => part !== null).join(', ')
+    return what ? `Con el plan ${plan.plan} ganaste ${what}.` : []
   })
-  return [
-    `${words.charAt(0).toLocaleUpperCase('es-CR')}${words.slice(1)} ${total}${redeemed ? ` ${tag}` : ''}.`,
+  return sentences(
+    figures.length > 0 && `${words.charAt(0).toLocaleUpperCase('es-CR')}${words.slice(1)} ${total}${redeemed ? ` ${tag}` : ''}.`,
     ...plans,
-    ...(plans.length > 0 || !redeemed ? ['Lo que ganaste es un estimado con tus estados de cuenta.'] : []),
-    ...closings(rewards, BRANDS),
-  ].join(' ')
+    (plans.length > 0 || !redeemed) && 'Lo que ganaste es un estimado con tus estados de cuenta.',
+    ...closings(rewards, voice),
+  )
 }

@@ -1,5 +1,6 @@
 import { formatColones, formatCount, formatLongDate, formatMoneyValue, formatPercent, formatWeekday, plural } from '../../format'
 import type { MerchantStat, WrappedData } from '../../insights/types'
+import { ALL_SHOWN, say, type Shown } from '../../share/shown'
 import { dateRange } from '../kit'
 
 export const RANK = 'N.º 1'
@@ -79,9 +80,11 @@ export function detailsText(data: WrappedData, merchant: MerchantStat): string {
   return `Tu compra más grande fue de ${formatMoneyValue(biggest)}, el ${formatLongDate(biggest.date)}.${months ? ` Compraste ahí en ${months}.` : ''}`
 }
 
-export function describe(data: WrappedData): string {
+export function describe(data: WrappedData, shown: Shown = ALL_SHOWN): string {
   const merchant = topMerchant(data)
   if (!merchant) return ''
   const habit = weekdayHabit(merchant)
-  return `Tu comercio número uno fue ${merchant.name}. Dejaste ahí ${formatColones(merchant.total.totalCrc)} en ${plural(merchant.count, 'compra', 'compras')}, el ${formatPercent(merchant.share)} de todo lo que gastaste.${habit ? ` ${habit}.` : ''}`
+  const purchases = plural(merchant.count, 'compra', 'compras')
+  const spent = say`Dejaste ahí ${shown.money(formatColones(merchant.total.totalCrc))} en ${purchases}` ?? `Hiciste ahí ${purchases}`
+  return `Tu comercio número uno fue ${merchant.name}. ${spent}, el ${formatPercent(merchant.share)} de todo lo que gastaste.${habit ? ` ${habit}.` : ''}`
 }

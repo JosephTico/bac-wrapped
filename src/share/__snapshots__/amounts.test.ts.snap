@@ -1,0 +1,49 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the description of a poster > bank-costs reads as the story does when everything is shown 1`] = `"El banco te cobró ₡6 120 en anualidad y ₡4 200 en comisiones por saldo mínimo. No pagaste intereses de tarjeta. Ganaste ₡3 850 en intereses con tus cuentas. El banco te costó ₡6 470."`;
+
+exports[`the description of a poster > big-night reads as the story does when everything is shown 1`] = `"Tu salida más cara del año fue el sábado 18 de julio: gastaste ₡87 400. Fue la más cara de tus 41 salidas a comer o tomar. Estuviste en Sushi To Go, ₡34 400; Hooligans, ₡32 600; Vertigo, ₡20 400. Fue 3,8 veces lo que te cuesta una salida normal."`;
+
+exports[`the description of a poster > biggest-purchase reads as the story does when everything is shown 1`] = `"Tu compra más grande fue de $512,00 en Avianca, el 11 de marzo. Tu compra más pequeña fue de ₡350 en Pali. Llegaste a comprar 23 días seguidos."`;
+
+exports[`the description of a poster > cards reads as the story does when everything is shown 1`] = `"Tu tarjeta más usada es la VISA: pagaste con ella el 71% de lo que gastaste con tarjeta. Después sigue la MASTERCARD con el 29%."`;
+
+exports[`the description of a poster > categories reads as the story does when everything is shown 1`] = `"En qué se te fue: Súper, 19%; Restaurantes, 13%; Transporte, 8%; Viajes, 9%; Delivery, 5%; Bares y fiesta, 5%; Casa, 4%. Y 3 categorías más: 9%."`;
+
+exports[`the description of a poster > cover reads as the story does when everything is shown 1`] = `"BAC Wrapped 2026. Valeria, este es tu año en plata. Se armó con 24 estados de cuenta de 12 meses."`;
+
+exports[`the description of a poster > deductions reads as the story does when everything is shown 1`] = `"Estimado, suponiendo un solo trabajo asalariado, sin créditos fiscales ni otros rebajos: en 12 meses, ₡1 158 760 de tu salario se fueron a la Caja y ₡581 240 a renta antes de llegarte. Son ₡1 740 000, 16% de tu salario bruto. Tu patrono pagó además ₡2 896 362 en cargas sociales."`;
+
+exports[`the description of a poster > months reads as the story does when everything is shown 1`] = `"Este es tu gasto mes a mes. Gastaste más en marzo y menos en octubre. Enero, «Temporada de Súper»: ₡498 000. Febrero, «El mes del Sushi To Go»: ₡452 300. Marzo, «Modo turista en Lima»: ₡1 104 800. Abril, «La era de Hooligans»: ₡517 200. Mayo, «Temporada de El Lagar»: ₡612 900. Junio, «El mes del Taco Bell»: ₡488 100. Julio, «La era de Uber»: ₡571 400. Agosto, «Temporada de Smart Fit»: ₡532 600. Septiembre, «Escapada a Antigua»: ₡793 060. Octubre, «El mes más tranquilo»: ₡419 700. Noviembre, «Temporada de Amazon»: ₡688 500. Diciembre, «La era de los restaurantes»: ₡735 700."`;
+
+exports[`the description of a poster > observations reads as the story does when everything is shown 1`] = `"Observaciones: Starbucks y Uber Eats se repiten tanto que ya parecen parte de tu rutina diaria. El sábado es tu día fuerte: ahí se te va buena parte de las compras de la semana. Casi todos los días hay al menos una compra con tarjeta, ni el domingo se salva. Tus compras en fin de semana son un tercio del total, así que el descanso te sale carito. Los días después del pago se nota que la tarjeta trabaja horas extra. Para 2027: El próximo año tu sábado va a seguir pidiendo delivery y tu tarjeta ya lo sabe."`;
+
+exports[`the description of a poster > people reads as the story does when everything is shown 1`] = `"Quien más plata te mandó fue Mariela Jiménez Rojas: ₡412 000 en 9 transferencias. Después: Diego Araya, ₡236 500; Asociación Solidarista Ejemplo, ₡180 000. El 19 de julio te cayeron 6 SINPE por ₡54 000."`;
+
+exports[`the description of a poster > persona reads as the story does when everything is shown 1`] = `"Valeria, sos Modo sábado eterno. Casi todos los días hay compra con tarjeta, el sábado manda y las salidas caras se te acumulan sin avisar."`;
+
+exports[`the description of a poster > purchases reads as the story does when everything is shown 1`] = `"Pasaste la tarjeta 872 veces entre el 2 de enero y el 6 de diciembre. Compraste en 318 días distintos y en 173 comercios. Tu récord fue de 9 compras en un solo día, el 5 de diciembre."`;
+
+exports[`the description of a poster > quiz reads as the story does when everything is shown 1`] = `"Pregunta: ¿En qué se te fue más plata? Opciones: Delivery, Súper, Bares y fiesta."`;
+
+exports[`the description of a poster > regular reads as the story does when everything is shown 1`] = `"Lo que más veces compraste fue Uber: 142 veces. Casi siempre un viernes, en 12 de 12 meses."`;
+
+exports[`the description of a poster > rewards reads as the story does when everything is shown 1`] = `"Tus tarjetas te devolvieron ₡40 000 en 2 canjes. Con el plan Cash Back ganaste ₡55 512, el 1% de lo que gastaste con la VISA. Con el plan Millas Plus ganaste 2 230 millas. Lo que ganaste es un estimado con tus estados de cuenta. Te quedan ₡27 512 y 3 100 millas sin canjear. Perdiste 40 millas por pagar tarde."`;
+
+exports[`the description of a poster > salary reads as the story does when everything is shown 1`] = `"Tuviste 24 días de pago. En un pago normal te llegan ₡380 000. Desde julio te llega 6% más. Te llegaron ₡742 000 de aguinaldo. Y ₡318 400 del FCL. Un día normal gastás ₡19 556 con tarjeta; el día de pago y los dos siguientes, ₡33 246. Cuando te pagan gastás 1,7 veces lo de un día normal."`;
+
+exports[`the description of a poster > sinpe reads as the story does when everything is shown 1`] = `"Mandaste 214 SINPE Móvil por ₡1 384 000 y recibiste 97 por ₡902 500. Algunas descripciones: "Pizza del viernes", "Las birras que te debía", "Vaca para el regalo de la profe". El monto que más mandaste: ₡5 000, 31 veces. Sacaste efectivo 11 veces."`;
+
+exports[`the description of a poster > subscriptions reads as the story does when everything is shown 1`] = `"Pagás 3 suscripciones que suman ₡14 265 al mes y ₡171 176 en total. Entre ellas están Spotify, Netflix e iCloud."`;
+
+exports[`the description of a poster > summary reads as the story does when everything is shown 1`] = `"Tu 2026 en resumen: Modo sábado eterno. Gastaste ₡7 615 260 con tarjeta en 872 compras. Donde más gastaste: Automercado, Uber, Avianca. En qué se te fue: Súper, Restaurantes, Transporte. Tu mes de más gasto fue marzo."`;
+
+exports[`the description of a poster > top-merchant reads as the story does when everything is shown 1`] = `"Tu comercio número uno fue Automercado. Dejaste ahí ₡912 400 en 61 compras, el 12% de todo lo que gastaste. Casi siempre un sábado."`;
+
+exports[`the description of a poster > top-merchants reads as the story does when everything is shown 1`] = `"Los comercios donde más gastaste: 1, Automercado, ₡912 400. 2, Uber, ₡498 300. 3, Avianca, ₡475 320. 4, Uber Eats, ₡371 800. 5, Más x Menos, ₡344 900."`;
+
+exports[`the description of a poster > total-spent reads as the story does when everything is shown 1`] = `"Gastaste ₡7 615 260 en 872 compras con tarjeta: ₡22 464 por día y ₡8 733 por compra en promedio."`;
+
+exports[`the description of a poster > travel reads as the story does when everything is shown 1`] = `"Usaste tu tarjeta en 3 países: en San Salvador, El Salvador, desde el 12 de marzo; en Lima, Perú, desde el 13 de marzo; en Antigua Guatemala, Guatemala, desde el 18 de septiembre."`;
+
+exports[`the description of a poster > weekdays reads as the story does when everything is shown 1`] = `"El día que más comprás es el sábado. Hiciste el 32% de tus compras en fin de semana."`;

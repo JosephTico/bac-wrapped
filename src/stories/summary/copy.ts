@@ -1,5 +1,6 @@
 import { formatColones, formatCount, formatMonthName, formatPercent, plural, pluralNoun } from '../../format'
 import type { WrappedData } from '../../insights/types'
+import { ALL_SHOWN, say, type Shown } from '../../share/shown'
 import { caps, persona, splitLines } from '../persona/copy'
 
 export const HEADINGS = { merchants: 'Donde más gastaste', categories: 'En qué se te fue' } as const
@@ -55,10 +56,12 @@ export function stats(data: WrappedData): Stat[] {
   return list
 }
 
-export function describe(data: WrappedData): string {
+export function describe(data: WrappedData, shown: Shown = ALL_SHOWN): string {
   const { totals, months } = data
   const parts = [`Tu ${data.year} en resumen: ${persona(data).title}.`]
-  if (totals.purchases > 0) parts.push(`Gastaste ${formatColones(totals.spent.totalCrc)} con tarjeta en ${plural(totals.purchases, 'compra', 'compras')}.`)
+  // Where sums are hidden the ticket keeps the count of purchases.
+  const purchases = plural(totals.purchases, 'compra', 'compras')
+  if (totals.purchases > 0) parts.push(say`Gastaste ${shown.money(formatColones(totals.spent.totalCrc))} con tarjeta en ${purchases}.` ?? `Hiciste ${purchases} con tarjeta.`)
   const names = merchants(data)
   if (names.length > 0) parts.push(`Donde más gastaste: ${names.join(', ')}.`)
   const labels = categories(data).map((category) => category.label)
