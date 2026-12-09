@@ -1,4 +1,4 @@
-import type { CategoryId, DualMoney, WrappedData } from '../insights/types'
+import type { CategoryId, DualMoney, RankedMerchant, RankedPurchase, WrappedData } from '../insights/types'
 
 /**
  * A fully synthetic year for "Ver un ejemplo" and for story development.
@@ -13,6 +13,126 @@ function dual(crc: number, usd = 0): DualMoney {
 }
 
 const SPENT = dual(6_480_000, 1_850)
+
+/** Merchants below the top ten, for the full rankings: name, category, purchases, colones-equivalent spend. */
+const MORE_MERCHANTS: [string, CategoryId, number, number][] = [
+  ['Taco Bar', 'restaurants', 11, 98_700],
+  ['Nube', 'bars', 9, 98_500],
+  ['Netflix', 'streaming', 12, Math.round(167.88 * CRC_PER_USD)],
+  ['Soda Tapia', 'restaurants', 16, 72_300],
+  ['Spotify', 'streaming', 12, Math.round(131.88 * CRC_PER_USD)],
+  ['Hotel Las Américas', 'travel', 1, Math.round(130 * CRC_PER_USD)],
+  ['La Esquina de Buenos Aires', 'restaurants', 6, 64_700],
+  ['Didi', 'transport', 14, 61_200],
+  ['Stiefel Pub', 'bars', 7, 58_300],
+  ['Booking.com', 'travel', 1, Math.round(110 * CRC_PER_USD)],
+  ['Pizzería Il Pomodoro', 'restaurants', 9, 54_200],
+  ['Fresh Market', 'groceries', 3, 52_400],
+  ['Smart Fit', 'fitness', 4, 52_000],
+  ['Copa Airlines', 'travel', 1, Math.round(95 * CRC_PER_USD)],
+  ['El Observatorio', 'bars', 4, 47_900],
+  ['Spoon', 'restaurants', 10, 47_600],
+  ['Antik', 'bars', 3, 44_500],
+  ['KFC', 'restaurants', 12, 43_400],
+  ['Saretto', 'groceries', 2, 41_800],
+  ['Pali', 'groceries', 5, 38_600],
+  ['Simán', 'shopping', 4, 38_500],
+  ['Marea', 'bars', 5, 38_200],
+  ['Restaurante Tin Jo Cocina Asiática', 'restaurants', 3, 36_900],
+  ['Parqueos Multiplaza', 'transport', 8, 32_400],
+  ['Universal', 'shopping', 5, 31_200],
+  ['Farolito', 'bars', 3, 29_900],
+  ['Burger King', 'restaurants', 9, 29_700],
+  ['Café Britt', 'cafes', 8, 26_400],
+  ['Subway', 'restaurants', 8, 24_300],
+  ['Musmanni', 'cafes', 10, 24_100],
+  ['Mega Super', 'groceries', 2, 22_500],
+  ['Lima City Tours', 'travel', 1, Math.round(43 * CRC_PER_USD)],
+  ['Librería Internacional', 'shopping', 4, 21_300],
+  ['Autopistas del Sol', 'transport', 4, 21_000],
+  ['Faro', 'cafes', 6, 20_200],
+  ['Soda La Casona', 'restaurants', 2, 18_600],
+  ['Lubnan', 'bars', 2, 16_300],
+  ['Mr. Pollo', 'restaurants', 3, 15_900],
+  ['Arboleda', 'bars', 2, 12_800],
+  ['Pequeño Mundo', 'home', 4, 11_200],
+  ['La Concha de la Lora', 'bars', 2, 6_000],
+  ['EPA', 'home', 2, 4_400],
+  // The small places a year also holds, so the ranking reaches 100 as it does for 173 merchants.
+  ['Soda Doña Tere', 'restaurants', 1, 4_300],
+  ['Pulpería La Esquina', 'convenience', 2, 4_230],
+  ['Farmacia La Sabana', 'health', 3, 4_160],
+  ['Barbería El Patrón', 'other', 4, 4_090],
+  ['Parqueo Barrio Amón', 'transport', 1, 4_020],
+  ['Veterinaria San Francisco', 'pets', 2, 3_950],
+  ['Panadería La Selecta', 'cafes', 3, 3_880],
+  ['Ferretería El Mar', 'home', 4, 3_810],
+  ['Shein', 'shopping', 1, 3_740],
+  ['Soda El Pulpo', 'restaurants', 2, 3_670],
+  ['Pulpería El Carmen', 'convenience', 3, 3_600],
+  ['Farmacia Santa Lucía', 'health', 4, 3_530],
+  ['Barbería La Navaja', 'other', 1, 3_460],
+  ['Parqueo La Sabana', 'transport', 2, 3_390],
+  ['Veterinaria El Arca', 'pets', 3, 3_320],
+  ['Panadería El Trigal', 'cafes', 4, 3_250],
+  ['Ferretería La Unión', 'home', 1, 3_180],
+  ['Temu', 'shopping', 2, 3_110],
+  ['Soda La Fuente', 'restaurants', 3, 3_040],
+  ['Pulpería San Martín', 'convenience', 4, 2_970],
+  ['Farmacia Sucre', 'health', 1, 2_900],
+  ['Barbería Don Beto', 'other', 2, 2_830],
+  ['Parqueo Hospital Calderón', 'transport', 1, 2_760],
+  ['Veterinaria Escazú', 'pets', 2, 2_690],
+  ['Panadería Schmidt', 'cafes', 1, 2_620],
+  ['Soda Mi Tierra', 'restaurants', 2, 2_550],
+  ['Pulpería La Bendición', 'convenience', 1, 2_480],
+  ['Farmacia La Bomba', 'health', 2, 2_410],
+  ['Lavacar El Chorro', 'other', 1, 2_340],
+  ['Parqueo Mall San Pedro', 'transport', 2, 2_270],
+  ['Pet Shop Huellitas', 'pets', 1, 2_200],
+  ['Repostería Doña Mimí', 'cafes', 2, 2_130],
+  ['Soda Los Almendros', 'restaurants', 1, 2_060],
+  ['Pulpería Los Ángeles', 'convenience', 2, 1_990],
+  ['Farmacia El Roble', 'health', 1, 1_920],
+  ['Cerrajería La Llave', 'other', 2, 1_850],
+  ['Parqueo Avenida Segunda', 'transport', 1, 1_780],
+  ['Soda El Rinconcito', 'restaurants', 2, 1_710],
+  ['Pulpería El Cruce', 'convenience', 1, 1_640],
+  ['Farmacia Moravia', 'health', 2, 1_570],
+  ['Soda Típica La Abuela', 'restaurants', 1, 1_500],
+  ['Pulpería La Fortuna', 'convenience', 2, 1_430],
+  ['Farmacia Paseo Colón', 'health', 1, 1_360],
+  ['Soda Las Palmas', 'restaurants', 2, 1_290],
+  ['Minisúper El Ahorro', 'convenience', 1, 1_220],
+  ['Soda El Trapiche', 'restaurants', 2, 1_150],
+  ['Soda Don Chepe', 'restaurants', 1, 1_080],
+  ['Soda El Puente', 'restaurants', 2, 1_010],
+]
+
+/** Each month's ten biggest purchases: day, merchant, colones or `{ usd }`. */
+const BIGGEST_PURCHASES: Record<string, [string, string, number | { usd: number }][]> = {
+  '2026-01': [['04', 'Automercado', 42_300], ['18', 'Automercado', 38_900], ['10', 'Más x Menos', 21_400], ['24', 'Farmacia Fischel', 18_200], ['30', 'Sushi To Go', 14_600], ['21', 'Spoon', 13_900], ['11', 'Uber', 12_300], ['07', 'Starbucks', 8_400], ['15', 'Uber', 7_800], ['05', 'Spotify', { usd: 10.99 }]],
+  '2026-02': [['07', 'Automercado', 39_800], ['21', 'Automercado', 33_500], ['14', 'Sushi To Go', 24_600], ['27', 'Sushi To Go', 19_800], ['08', 'Uber Eats', 16_900], ['19', 'Uber Eats', 12_700], ['12', 'Farmacia Fischel', 11_300], ['16', 'Uber', 9_700], ['23', 'Starbucks', 7_600], ['05', 'Spotify', { usd: 10.99 }]],
+  '2026-03': [['11', 'Avianca', { usd: 512 }], ['02', 'Avianca', { usd: 230 }], ['14', 'Hotel Las Américas', { usd: 130 }], ['03', 'Booking.com', { usd: 110 }], ['11', 'Copa Airlines', { usd: 95 }], ['26', 'Automercado', 31_400], ['16', 'Lima City Tours', { usd: 43 }], ['28', 'Soda Tapia', 18_700], ['06', 'Uber', 9_600], ['24', 'Starbucks', 6_200]],
+  '2026-04': [['11', 'Automercado', 41_200], ['25', 'Nube', 38_500], ['02', 'Más x Menos', 27_300], ['18', 'Automercado', 26_800], ['10', 'Nube', 19_400], ['17', 'Uber', 14_200], ['24', 'Uber', 13_600], ['20', 'Taco Bar', 12_900], ['08', 'Starbucks', 7_900], ['05', 'Spotify', { usd: 10.99 }]],
+  '2026-05': [['16', 'El Lagar', 96_500], ['30', 'El Lagar', 74_800], ['09', 'Automercado', 44_700], ['23', 'Automercado', 29_600], ['12', 'Farmacia Fischel', 16_800], ['20', 'Uber Eats', 14_300], ['27', 'Sushi To Go', 13_700], ['14', 'Starbucks', 9_200], ['17', 'Pequeño Mundo', 8_300], ['05', 'Spotify', { usd: 10.99 }]],
+  '2026-06': [['13', 'Automercado', 39_600], ['27', 'Automercado', 28_300], ['08', 'Farmacia Fischel', 24_600], ['19', 'Taco Bar', 21_800], ['05', 'Taco Bar', 16_400], ['21', 'Uber', 13_900], ['26', 'KFC', 12_600], ['12', 'Uber', 10_800], ['14', 'Starbucks', 7_300], ['05', 'Spotify', { usd: 10.99 }]],
+  '2026-07': [['24', 'Sushi To Go', 26_300], ['25', 'Nube', 22_400], ['19', 'Uber', 21_700], ['10', 'Sushi To Go', 18_900], ['04', 'Uber', 17_400], ['18', 'Más x Menos', 16_200], ['31', 'Uber', 14_800], ['17', 'Uber Eats', 13_200], ['14', 'Starbucks', 8_100], ['05', 'Spotify', { usd: 10.99 }]],
+  '2026-08': [['08', 'Automercado', 43_100], ['22', 'Automercado', 31_700], ['01', 'Smart Fit', 29_900], ['15', 'Uber Eats', 15_600], ['29', 'Uber Eats', 13_400], ['09', 'Farmacia Fischel', 12_700], ['16', 'Uber', 11_200], ['28', 'Sushi To Go', 10_400], ['22', 'Starbucks', 9_800], ['05', 'Spotify', { usd: 10.99 }]],
+  '2026-09': [['05', 'Automercado', 37_200], ['19', 'Automercado', 24_900], ['14', 'Uber Eats', 18_450], ['21', 'Uber Eats', 16_800], ['28', 'Uber Eats', 15_100], ['26', 'Pizzería Il Pomodoro', 14_500], ['12', 'Farmacia Fischel', 13_800], ['07', 'Uber Eats', 12_600], ['10', 'Starbucks', 8_800], ['05', 'Spotify', { usd: 10.99 }]],
+  '2026-10': [['10', 'Automercado', 33_800], ['24', 'Automercado', 22_600], ['17', 'Uber', 9_400], ['03', 'Uber', 8_700], ['29', 'Uber', 7_200], ['05', 'Spotify', { usd: 10.99 }], ['12', 'Starbucks', 4_900], ['15', 'Uber Eats', 4_200], ['20', 'Musmanni', 3_800], ['26', 'Pali', 2_900]],
+  '2026-11': [['27', 'Amazon', { usd: 129 }], ['13', 'Amazon', { usd: 94 }], ['06', 'Automercado', 41_800], ['20', 'Automercado', 30_500], ['08', 'Amazon', { usd: 48 }], ['28', 'Uber', 15_900], ['21', 'Restaurante Tin Jo Cocina Asiática', 14_800], ['14', 'Uber', 12_400], ['25', 'Starbucks', 7_400], ['05', 'Spotify', { usd: 10.99 }]],
+  '2026-12': [['05', 'Automercado', 48_900], ['05', 'Sushi To Go', 31_200], ['04', 'Automercado', 29_800], ['19', 'Sushi To Go', 26_400], ['12', 'Taco Bar', 17_700], ['13', 'Restaurante Tin Jo Cocina Asiática', 15_300], ['18', 'Taco Bar', 15_200], ['20', 'Uber', 11_800], ['06', 'Starbucks', 8_600], ['05', 'Spotify', { usd: 10.99 }]],
+}
+
+function biggestPurchases(month: string): RankedPurchase[] {
+  return BIGGEST_PURCHASES[month]
+    .map(([day, name, charged]): RankedPurchase => {
+      const amount = typeof charged === 'number' ? { amount: charged, currency: 'CRC' as const } : { amount: charged.usd, currency: 'USD' as const }
+      return { date: `${month}-${day}`, name, amount, totalCrc: typeof charged === 'number' ? charged : Math.round(charged.usd * CRC_PER_USD) }
+    })
+    .sort((a, b) => b.totalCrc - a.totalCrc || a.date.localeCompare(b.date) || a.name.localeCompare(b.name))
+}
 
 export const sampleWrapped: WrappedData = {
   year: 2026,
@@ -124,6 +244,20 @@ export const sampleWrapped: WrappedData = {
         monthsActive: 7,
       },
       {
+        key: 'sushi to go',
+        name: 'Sushi To Go',
+        category: 'restaurants',
+        online: false,
+        count: 14,
+        total: dual(196_400),
+        share: 0.026,
+        first: '2026-01-30',
+        last: '2026-12-19',
+        biggest: { amount: 31_200, currency: 'CRC', date: '2026-12-05' },
+        favouriteWeekday: 4,
+        monthsActive: 8,
+      },
+      {
         key: 'starbucks',
         name: 'Starbucks',
         category: 'cafes',
@@ -165,40 +299,27 @@ export const sampleWrapped: WrappedData = {
         favouriteWeekday: 0,
         monthsActive: 9,
       },
-      {
-        key: 'spotify',
-        name: 'Spotify',
-        category: 'streaming',
-        online: true,
-        count: 12,
-        total: dual(0, 131.88),
-        share: 0.009,
-        first: '2026-01-05',
-        last: '2026-12-05',
-        biggest: { amount: 10.99, currency: 'USD', date: '2026-01-05' },
-        favouriteWeekday: 0,
-        monthsActive: 12,
-      },
     ],
     byVisits: [],
+    ranking: [],
   },
   categories: [
-    { id: 'groceries', label: 'Súper', count: 112, total: dual(1_412_600), share: 0.19, topMerchant: 'Automercado' },
-    { id: 'restaurants', label: 'Restaurantes', count: 131, total: dual(968_300), share: 0.13, topMerchant: 'Sushi To Go' },
-    { id: 'transport', label: 'Transporte', count: 168, total: dual(612_900), share: 0.081, topMerchant: 'Uber' },
-    { id: 'travel', label: 'Viajes', count: 6, total: dual(0, 1_120), share: 0.076, topMerchant: 'Avianca' },
-    { id: 'delivery', label: 'Delivery', count: 58, total: dual(371_800), share: 0.049, topMerchant: 'Uber Eats' },
-    { id: 'bars', label: 'Bares y fiesta', count: 37, total: dual(352_400), share: 0.047, topMerchant: 'Nube' },
-    { id: 'home', label: 'Casa', count: 15, total: dual(301_700), share: 0.04, topMerchant: 'El Lagar' },
-    { id: 'cafes', label: 'Cafés', count: 71, total: dual(244_300), share: 0.032, topMerchant: 'Starbucks' },
-    { id: 'shopping', label: 'Tiendas', count: 19, total: dual(91_000, 318), share: 0.033, topMerchant: 'Amazon' },
-    { id: 'streaming', label: 'Streaming', count: 36, total: dual(0, 302), share: 0.02, topMerchant: 'Spotify' },
+    { id: 'groceries', label: 'Súper', count: 112, total: dual(1_412_600), share: 0.19, topMerchant: 'Automercado', merchants: [] },
+    { id: 'restaurants', label: 'Restaurantes', count: 131, total: dual(968_300), share: 0.13, topMerchant: 'Sushi To Go', merchants: [] },
+    { id: 'transport', label: 'Transporte', count: 175, total: dual(627_120), share: 0.081, topMerchant: 'Uber', merchants: [] },
+    { id: 'travel', label: 'Viajes', count: 6, total: dual(0, 1_120), share: 0.076, topMerchant: 'Avianca', merchants: [] },
+    { id: 'delivery', label: 'Delivery', count: 58, total: dual(371_800), share: 0.049, topMerchant: 'Uber Eats', merchants: [] },
+    { id: 'bars', label: 'Bares y fiesta', count: 37, total: dual(352_400), share: 0.047, topMerchant: 'Nube', merchants: [] },
+    { id: 'home', label: 'Casa', count: 20, total: dual(308_690), share: 0.04, topMerchant: 'El Lagar', merchants: [] },
+    { id: 'cafes', label: 'Cafés', count: 81, total: dual(256_180), share: 0.032, topMerchant: 'Starbucks', merchants: [] },
+    { id: 'shopping', label: 'Tiendas', count: 22, total: dual(97_850, 318), share: 0.033, topMerchant: 'Amazon', merchants: [] },
+    { id: 'streaming', label: 'Streaming', count: 24, total: dual(0, 299.76), share: 0.021, topMerchant: 'Netflix', merchants: [] },
   ],
   months: {
     list: [
       ['2026-01', 64, 498_000, ['Automercado', 'Starbucks', 'Uber'], 'groceries', null],
       ['2026-02', 58, 452_300, ['Automercado', 'Sushi To Go', 'Uber Eats'], 'groceries', null],
-      ['2026-03', 81, 1_104_800, ['Avianca', 'Hotel Las Américas', 'Automercado'], 'travel', { city: 'Lima', country: 'PE' }],
+      ['2026-03', 81, 1_104_800, ['Avianca', 'Hotel Las Américas', 'Booking.com'], 'travel', { city: 'Lima', country: 'PE' }],
       ['2026-04', 69, 517_200, ['Automercado', 'Nube', 'Uber'], 'groceries', null],
       ['2026-05', 74, 612_900, ['El Lagar', 'Automercado', 'Starbucks'], 'home', null],
       ['2026-06', 66, 488_100, ['Automercado', 'Taco Bar', 'Uber'], 'groceries', null],
@@ -216,6 +337,7 @@ export const sampleWrapped: WrappedData = {
       topMerchants: merchants as string[],
       topCategory: topCategory as CategoryId,
       abroad: abroad as { city: string | null; country: string } | null,
+      purchases: biggestPurchases(month as string),
     })),
     peak: '2026-03',
     quietest: '2026-10',
@@ -432,3 +554,15 @@ export const sampleWrapped: WrappedData = {
 }
 
 sampleWrapped.merchants!.byVisits = [...sampleWrapped.merchants!.bySpend].sort((a, b) => b.count - a.count).slice(0, 5)
+
+/** The top ten and the merchants below them, in one order: the full ranking and each category's list come from it. */
+const RANKED: (RankedMerchant & { category: CategoryId })[] = [
+  ...sampleWrapped.merchants!.bySpend.map(({ key, name, count, total, category }) => ({ key, name, count, totalCrc: total.totalCrc, category })),
+  ...MORE_MERCHANTS.map(([name, category, count, totalCrc]) => ({ key: name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), name, count, totalCrc, category })),
+]
+sampleWrapped.merchants!.ranking = RANKED.map(({ key, name, count, totalCrc }) => ({ key, name, count, totalCrc }))
+for (const category of sampleWrapped.categories!) {
+  category.merchants = RANKED.filter((merchant) => merchant.category === category.id)
+    .slice(0, 10)
+    .map(({ key, name, count, totalCrc }) => ({ key, name, count, totalCrc }))
+}

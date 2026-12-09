@@ -24,6 +24,8 @@ import type {
   MonthStat,
   MonthsInsight,
   PurchaseHighlight,
+  RankedMerchant,
+  RankedPurchase,
   SinpeInsight,
   SubscriptionsInsight,
   Totals,
@@ -119,8 +121,9 @@ export function buildWrapped(
   const bankRows = set.transactions.filter((tx) => !isCard(tx))
   const income = classifyIncome(bankRows)
 
-  const merchants = hasPurchases ? buildMerchants(context) : null
-  const categories = hasPurchases ? buildCategories(context) : null
+  const ranked = hasPurchases ? rankMerchants(context) : []
+  const merchants = hasPurchases ? buildMerchants(ranked) : null
+  const categories = hasPurchases ? buildCategories(context, ranked) : null
   const travel = hasPurchases ? buildTravel(context) : null
   const sinpe = buildSinpe(bankRows, toCrc, set)
 
@@ -268,7 +271,8 @@ function share(totalCrc: number, spentCrc: number): number {
   return spentCrc > 0 ? totalCrc / spentCrc : 0
 }
 
-function buildMerchants(context: Context): MerchantsInsight {
+/** Merchants with a purchase and a name to show, by spend: the one order every ranking uses. */
+function rankMerchants(context: Context): MerchantStat[] {
   const byKey = new Map<string, SpendRow[]>()
   for (const row of context.rows) {
     const list = byKey.get(row.merchant.key)
@@ -278,8 +282,8 @@ function buildMerchants(context: Context): MerchantsInsight {
   const stats: MerchantStat[] = []
   for (const [key, rows] of byKey) {
     const purchases = rows.filter((row) => row.tx.kind === 'purchase')
-    if (!purchases.length) continue
     const info = rows[0].merchant
+    if (!purchases.length || !info.name.trim()) continue
     const sum = emptySum()
     for (const row of rows) addRow(sum, row)
     const total = toDual(sum)
@@ -302,9 +306,20 @@ function buildMerchants(context: Context): MerchantsInsight {
       monthsActive: new Set(dates.map((date) => date.slice(0, 7))).size,
     })
   }
-  const bySpend = [...stats].sort((a, b) => b.total.totalCrc - a.total.totalCrc || b.count - a.count || cmp(a.key, b.key))
-  const byVisits = [...stats].sort((a, b) => b.count - a.count || b.total.totalCrc - a.total.totalCrc || cmp(a.key, b.key))
-  return { bySpend: bySpend.slice(0, 10), byVisits: byVisits.slice(0, 5) }
+  return stats.sort((a, b) => b.total.totalCrc - a.total.totalCrc || b.count - a.count || cmp(a.key, b.key))
+}
+
+const RANKING_SIZE = 100
+const CATEGORY_RANKING_SIZE = 10
+const MONTH_RANKING_SIZE = 10
+
+function toRanked(stat: MerchantStat): RankedMerchant {
+  return { key: stat.key, name: stat.name, count: stat.count, totalCrc: stat.total.totalCrc }
+}
+
+function buildMerchants(ranked: MerchantStat[]): MerchantsInsight {
+  const byVisits = [...ranked].sort((a, b) => b.count - a.count || b.total.totalCrc - a.total.totalCrc || cmp(a.key, b.key))
+  return { bySpend: ranked.slice(0, 10), byVisits: byVisits.slice(0, 5), ranking: ranked.slice(0, RANKING_SIZE).map(toRanked) }
 }
 
 function cmp(a: string, b: string): number {
@@ -319,26 +334,24 @@ function mostCommonWeekday(counts: Map<Weekday, number>): Weekday {
   return best
 }
 
-function buildCategories(context: Context): CategoryStat[] {
+function buildCategories(context: Context, ranked: MerchantStat[]): CategoryStat[] {
   const sums = new Map<CategoryId, MoneySum>()
   const counts = new Map<CategoryId, number>()
-  const merchantSpend = new Map<CategoryId, Map<string, number>>()
   for (const row of context.rows) {
     const id = row.merchant.category
     let sum = sums.get(id)
     if (!sum) {
       sum = emptySum()
       sums.set(id, sum)
-      merchantSpend.set(id, new Map())
     }
     addRow(sum, row)
     if (row.tx.kind === 'purchase') bump(counts, id, 1)
-    bump(merchantSpend.get(id)!, row.merchant.name, row.crc)
   }
   const list: CategoryStat[] = []
   for (const [id, sum] of sums) {
     const count = counts.get(id) ?? 0
-    if (!count) continue
+    const merchants = ranked.filter((stat) => stat.category === id)
+    if (!count || !merchants.length) continue
     const total = toDual(sum)
     list.push({
       id,
@@ -346,10 +359,20 @@ function buildCategories(context: Context): CategoryStat[] {
       count,
       total,
       share: share(total.totalCrc, context.spentCrc),
-      topMerchant: argMax(merchantSpend.get(id)!)!,
+      topMerchant: merchants[0].name,
+      merchants: merchants.slice(0, CATEGORY_RANKING_SIZE).map(toRanked),
     })
   }
   return list.sort((a, b) => b.total.totalCrc - a.total.totalCrc || b.count - a.count || cmp(a.id, b.id))
+}
+
+/** A month's biggest purchases: the purchase rows its total is made of, ties by date, then by name. */
+function biggestPurchases(rows: SpendRow[]): RankedPurchase[] {
+  return rows
+    .filter((row) => row.tx.kind === 'purchase' && row.merchant.name.trim())
+    .sort((a, b) => b.crc - a.crc || cmp(a.tx.date, b.tx.date) || cmp(a.merchant.name, b.merchant.name))
+    .slice(0, MONTH_RANKING_SIZE)
+    .map((row) => ({ date: row.tx.date, name: row.merchant.name, amount: { amount: row.tx.amount, currency: row.tx.currency }, totalCrc: round2(row.crc) }))
 }
 
 function buildMonths(context: Context): MonthsInsight {
@@ -358,6 +381,7 @@ function buildMonths(context: Context): MonthsInsight {
   interface MonthSums {
     count: number
     sum: MoneySum
+    rows: SpendRow[]
     merchants: Map<string, number>
     categories: Map<CategoryId, number>
     abroad: Map<string, number>
@@ -365,7 +389,7 @@ function buildMonths(context: Context): MonthsInsight {
   }
   const months = new Map<string, MonthSums>()
   for (const month of monthRange(context.coverage.from, context.coverage.to)) {
-    months.set(month, { count: 0, sum: emptySum(), merchants: new Map(), categories: new Map(), abroad: new Map(), places: new Map() })
+    months.set(month, { count: 0, sum: emptySum(), rows: [], merchants: new Map(), categories: new Map(), abroad: new Map(), places: new Map() })
   }
   for (const row of context.rows) {
     const month = months.get(row.tx.date.slice(0, 7))!
@@ -378,6 +402,7 @@ function buildMonths(context: Context): MonthsInsight {
       }
     }
     addRow(month.sum, row)
+    month.rows.push(row)
     bump(month.merchants, row.merchant.name, row.crc)
     bump(month.categories, row.merchant.category, row.crc)
   }
@@ -396,6 +421,7 @@ function buildMonths(context: Context): MonthsInsight {
         .map(([name]) => name),
       topCategory: m.count ? argMax(m.categories) : null,
       abroad: abroad === null ? null : m.places.get(abroad)!,
+      purchases: biggestPurchases(m.rows),
     }
   })
   // A month the coverage only partly reaches (a card cut on the 6th) would win `quietest` by accident.

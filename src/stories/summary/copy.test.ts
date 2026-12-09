@@ -8,7 +8,7 @@ const money = (totalCrc: number) => ({ crc: totalCrc, usd: 0, totalCrc })
 
 /** An invented category holding `share` of the spend. */
 function category(id: CategoryStat['id'], label: string, share: number): CategoryStat {
-  return { id, label, count: 10, total: money(share * 1_000_000), share, topMerchant: 'Comercio Ejemplo' }
+  return { id, label, count: 10, total: money(share * 1_000_000), share, topMerchant: 'Comercio Ejemplo', merchants: [] }
 }
 
 const withCategories = (list: CategoryStat[] | null): WrappedData => ({ ...sampleWrapped, categories: list, narrative: null })

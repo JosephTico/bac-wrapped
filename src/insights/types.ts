@@ -140,11 +140,39 @@ export interface MerchantStat {
   monthsActive: number
 }
 
+/** One line of a ranking: a merchant and what was spent there. */
+export interface RankedMerchant {
+  /** Normalised key, as `MerchantStat.key`. */
+  key: string
+  name: string
+  /** Purchases. */
+  count: number
+  /** Colones-equivalent spend. */
+  totalCrc: number
+}
+
+/** One purchase in a ranking. */
+export interface RankedPurchase {
+  /** ISO date. */
+  date: string
+  /** The merchant's display name. */
+  name: string
+  /** As charged, in its own currency (the type `biggest` already uses). */
+  amount: Money
+  /** Colones-equivalent: what the list is ordered by. */
+  totalCrc: number
+}
+
 export interface MerchantsInsight {
   /** Top 10 by `total.totalCrc`. */
   bySpend: MerchantStat[]
   /** Top 5 by `count`. */
   byVisits: MerchantStat[]
+  /**
+   * Every merchant by spend, biggest first, at most 100. Its first entries are
+   * `bySpend`'s, in the same order. Shown on the device only, never sent.
+   */
+  ranking: RankedMerchant[]
 }
 
 export interface CategoryStat {
@@ -157,6 +185,8 @@ export interface CategoryStat {
   share: number
   /** Display name of the merchant with the highest spend in this category. */
   topMerchant: string
+  /** The category's merchants by spend, biggest first, at most 10. The first one's name is `topMerchant`. Device only. */
+  merchants: RankedMerchant[]
 }
 
 export interface MonthStat {
@@ -175,6 +205,8 @@ export interface MonthStat {
    * month, among the places `TravelInsight` lists; null when none.
    */
   abroad: { city: string | null; country: string } | null
+  /** The month's biggest purchases, biggest first, at most 10. Device only. */
+  purchases: RankedPurchase[]
 }
 
 export interface MonthsInsight {
