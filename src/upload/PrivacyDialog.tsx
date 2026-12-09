@@ -92,10 +92,13 @@ export function PrivacyDialog({ open, ai, onAiChange, locked, onClose }: Privacy
                   role="switch"
                   checked={ai || locked}
                   disabled={locked}
-                  aria-describedby={locked ? 'privacy-held' : undefined}
+                  aria-describedby={locked ? 'privacy-kept privacy-held' : 'privacy-kept'}
                   onChange={(event) => onAiChange(event.currentTarget.checked)}
                 />
               </label>
+              <p id="privacy-kept" className="privacy-kept">
+                No se almacenan los datos ni se utilizan para entrenar un modelo.
+              </p>
               {locked && (
                 <p id="privacy-held" className="privacy-held">
                   {AI_HELD_NOTE}

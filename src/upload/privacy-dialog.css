@@ -356,6 +356,8 @@
   opacity: 0.55;
 }
 
+/* What is true of the choice whichever way it is set, and what holds it on. */
+.privacy-kept,
 .privacy-held {
   margin: 0;
   padding-block-end: var(--space-xs);
