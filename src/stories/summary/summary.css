@@ -48,6 +48,11 @@
   gap: var(--stat-gap) var(--column-gap);
 }
 
+/* A list on its own takes the ticket's width; two share it. */
+.summary-column:only-child {
+  grid-column: 1 / -1;
+}
+
 /* On a frame too narrow for a heading's one line it takes two; the entries under both still start on the same line. */
 .summary-columns {
   align-items: end;

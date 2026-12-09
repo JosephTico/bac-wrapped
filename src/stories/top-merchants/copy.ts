@@ -1,6 +1,7 @@
-import { formatColones, formatMoneyValue, formatPercent, formatWeekday, plural } from '../../format'
+import { formatColones, formatMoneyValue, formatPercent, plural } from '../../format'
 import type { MerchantStat, WrappedData } from '../../insights/types'
 import type { Tone } from '../kit'
+import { weekdayHabit } from '../top-merchant/copy'
 
 export const TEASER = 'Y estos son los que le siguen.'
 export const HINT = 'Tocá uno para darle vuelta'
@@ -29,19 +30,19 @@ export function buttonLabel(merchant: MerchantStat, rank: number): string {
   return `${merchant.name}, puesto ${rank}`
 }
 
-/** The back of a row. The last entry is an amount. */
-export function facts(merchant: MerchantStat): { count: string; share: string; weekday: string; biggest: [label: string, amount: string] } {
+/** The back of a row. The weekday is there only when it is a habit; the last entry is an amount. */
+export function facts(merchant: MerchantStat): { count: string; share: string; weekday: string | null; biggest: [label: string, amount: string] } {
   return {
     count: plural(merchant.count, 'compra', 'compras'),
     share: `${formatPercent(merchant.share)} del total`,
-    weekday: `Casi siempre un ${formatWeekday(merchant.favouriteWeekday)}`,
+    weekday: weekdayHabit(merchant),
     biggest: ['La más grande: ', formatMoneyValue(merchant.biggest)],
   }
 }
 
 export function factList(merchant: MerchantStat): string[] {
   const { count, share, weekday, biggest } = facts(merchant)
-  return [count, share, weekday, biggest.join('')]
+  return [count, share, ...(weekday ? [weekday] : []), biggest.join('')]
 }
 
 export function describe(data: WrappedData): string {

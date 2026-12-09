@@ -2,7 +2,7 @@ import { formatColones } from '../../format'
 import type { WrappedData } from '../../insights/types'
 import type { Poster } from '../../share/poster'
 import { posterName } from '../kit'
-import { basis, CLAIM, LAYOUT, rowHeight, rows, single, tag, versus } from './copy'
+import { basis, claim, LAYOUT, rowHeight, rows, single, tag, versus } from './copy'
 
 /** The widths a canvas can ask the font for, from the name's 75% down to 50%. */
 const NARROWER: readonly CanvasFontStretch[] = ['condensed', 'extra-condensed', 'ultra-condensed']
@@ -15,7 +15,7 @@ export function poster(poster: Poster, data: WrappedData): void {
     const { ctx } = poster
     const ink = poster.color('--color-fg')
     const upper = { x: poster.gutter, width: poster.cqi(LAYOUT.claim.to - 6) }
-    poster.fitted(CLAIM, { ...upper, y: poster.cqb(LAYOUT.claim.y) })
+    poster.fitted(claim(data.coverage.months), { ...upper, y: poster.cqb(LAYOUT.claim.y) })
     poster.fitted([poster.money(formatColones(night.spentCrc))], { ...upper, y: poster.cqb(LAYOUT.figure.y), size: 'figure' })
     poster.tag(tag(night), { x: upper.x, maxWidth: upper.width, y: poster.cqb(LAYOUT.tag.y) })
     poster.text(basis(night), { x: upper.x, maxWidth: upper.width, y: poster.cqb(LAYOUT.basis.y), size: 'body', maxLines: 2 })

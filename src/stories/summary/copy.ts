@@ -20,8 +20,12 @@ export function merchants(data: WrappedData): string[] {
   return (data.merchants?.bySpend ?? []).slice(0, 3).map((merchant) => merchant.name)
 }
 
+/** The top categories with a name: `Otros` holds what no category claimed and says nothing, so it is left out, as in `categories`. */
 export function categories(data: WrappedData): { label: string; share: string }[] {
-  return (data.categories ?? []).slice(0, 3).map((category) => ({ label: category.label, share: formatPercent(category.share) }))
+  return (data.categories ?? [])
+    .filter((category) => category.id !== 'other')
+    .slice(0, 3)
+    .map((category) => ({ label: category.label, share: formatPercent(category.share) }))
 }
 
 export interface Stat {

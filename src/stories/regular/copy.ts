@@ -1,5 +1,6 @@
-import { formatCount, formatWeekday, plural, pluralNoun } from '../../format'
+import { formatCount, plural, pluralNoun } from '../../format'
 import type { MerchantStat, WrappedData } from '../../insights/types'
+import { weekdayHabit } from '../top-merchant/copy'
 
 /** The punch card: ten spots per row, five rows. */
 export const SPOTS = 50
@@ -35,14 +36,19 @@ export function punches(count: number): { punched: number; more: string | null }
   return count > SPOTS ? { punched: SPOTS - 1, more: `+${formatCount(count - (SPOTS - 1))}` } : { punched: count, more: null }
 }
 
-function when(data: WrappedData, merchant: MerchantStat): string {
-  return `casi siempre fue un ${formatWeekday(merchant.favouriteWeekday)}, en ${formatCount(merchant.monthsActive)} de ${plural(data.coverage.months, 'mes', 'meses')}`
+/** The weekday when it is a habit, the months when there is more than one to count: `Casi siempre un viernes, en 9 de 12 meses`. */
+function when(data: WrappedData, merchant: MerchantStat): string | null {
+  const { months } = data.coverage
+  const active = months > 1 ? `en ${formatCount(merchant.monthsActive)} de ${plural(months, 'mes', 'meses')}` : null
+  const habit = weekdayHabit(merchant)
+  if (habit && active) return `${habit}, ${active}`
+  return habit ?? (active ? `${active.charAt(0).toUpperCase()}${active.slice(1)}` : null)
 }
 
-/** The claim, then when: both lines stay clear of the share bar. */
-export function lines(data: WrappedData, merchant: MerchantStat): [string, string] {
+/** The claim, then when, if there is a when: both lines stay clear of the share bar. */
+export function lines(data: WrappedData, merchant: MerchantStat): string[] {
   const rest = when(data, merchant)
-  return [merchant.online ? 'Es lo que más veces compraste.' : 'Es el lugar al que más fuiste.', `${rest.charAt(0).toUpperCase()}${rest.slice(1)}.`]
+  return [merchant.online ? 'Es lo que más veces compraste.' : 'Es el lugar al que más fuiste.', ...(rest ? [`${rest}.`] : [])]
 }
 
 export function describe(data: WrappedData): string {
@@ -51,5 +57,6 @@ export function describe(data: WrappedData): string {
   const opening = merchant.online
     ? `Lo que más veces compraste fue ${merchant.name}: ${plural(merchant.count, 'vez', 'veces')}`
     : `Tu lugar de siempre fue ${merchant.name}: fuiste ${plural(merchant.count, 'vez', 'veces')}`
-  return `${opening}, ${when(data, merchant)}.`
+  const rest = when(data, merchant)
+  return rest ? `${opening}. ${rest}.` : `${opening}.`
 }

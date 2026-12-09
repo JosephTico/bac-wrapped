@@ -1,3 +1,4 @@
+import { BANK_NAMES, type BankId } from '../../domain/types'
 import { formatColones, formatPercent, plural, pluralNoun } from '../../format'
 import type { CardStat } from '../../insights/types'
 
@@ -5,6 +6,9 @@ export const TEASER = 'Tenés una tarjeta favorita.'
 const MAX_CARDS = 4
 
 const list = new Intl.ListFormat('es', { type: 'conjunction' })
+
+/** A bank after a card, as people say it: acronyms take the article. */
+const OF_BANK: Record<BankId, string> = { bac: 'del BAC', bcr: 'del BCR', promerica: 'de Promerica', davibank: 'de Davibank', davivienda: 'de Davivienda', bn: 'del Banco Nacional' }
 
 /** Board and sticker tones, front card first. */
 export const TONES = [
@@ -18,8 +22,10 @@ export interface Card {
   id: string
   /** Masked label: shown in the story, never on the poster. */
   label: string
-  /** What the poster and the text alternative print in its place. */
-  brand: string
+  /** What the poster prints in its place, with no digits: `MASTERCARD`, `Débito`, `BCR · VISA`. */
+  name: string
+  /** The card inside a sentence of the text alternative: `la MASTERCARD`, `la de débito del BCR`. */
+  spoken: string
   /** The product as the statement prints it: `CASH BACK PREMIUM`. */
   plan: string | null
   share: number
@@ -30,21 +36,31 @@ export interface Card {
   merchant: string | null
 }
 
-/** Up to four cards, the most used first. */
-export function cards(stats: CardStat[]): Card[] {
+/**
+ * Up to four cards, the most used first. `banks` are the banks of the whole
+ * year: with more than one, every card says whose it is, as its label does.
+ */
+export function cards(stats: CardStat[], banks: readonly BankId[]): Card[] {
+  const several = banks.length > 1
   return [...stats]
     .sort((a, b) => b.share - a.share)
     .slice(0, MAX_CARDS)
-    .map((card) => ({
-      id: card.accountId,
-      label: card.label,
-      brand: card.brand ?? 'TARJETA',
-      plan: card.loyaltyPlan ?? null,
-      share: card.share,
-      figure: formatPercent(card.share),
-      count: plural(card.count, 'compra', 'compras'),
-      merchant: card.topMerchant ? `sobre todo en ${card.topMerchant}` : null,
-    }))
+    .map((card) => {
+      // A debit card is a debit card first, whatever network it runs on; many have no brand at all.
+      const name = card.kind === 'debit' ? 'Débito' : (card.brand ?? 'Crédito')
+      const spoken = card.kind === 'debit' ? 'la de débito' : card.brand ? `la ${card.brand}` : 'la de crédito'
+      return {
+        id: card.accountId,
+        label: card.label,
+        name: several ? `${BANK_NAMES[card.bank]} · ${name}` : name,
+        spoken: several ? `${spoken} ${OF_BANK[card.bank]}` : spoken,
+        plan: card.loyaltyPlan ?? null,
+        share: card.share,
+        figure: formatPercent(card.share),
+        count: plural(card.count, 'compra', 'compras'),
+        merchant: card.topMerchant ? `sobre todo en ${card.topMerchant}` : null,
+      }
+    })
 }
 
 /** Where a card's product name goes. */
@@ -90,9 +106,9 @@ export function tilt(slot: number): number {
   return slot === 0 ? 0 : slot % 2 === 1 ? 3 : -3
 }
 
-export function describe(stats: CardStat[]): string {
-  const [first, ...rest] = cards(stats)
-  const opening = `Tu tarjeta más usada es la ${first.brand}: pagaste con ella el ${first.figure} de lo que gastaste con tarjeta.`
+export function describe(stats: CardStat[], banks: readonly BankId[]): string {
+  const [first, ...rest] = cards(stats, banks)
+  const opening = `Tu tarjeta más usada es ${first.spoken}: pagaste con ella el ${first.figure} de lo que gastaste con tarjeta.`
   if (rest.length === 0) return opening
-  return `${opening} Después ${pluralNoun(rest.length, 'sigue', 'siguen')} ${list.format(rest.map((card) => `la ${card.brand} con el ${card.figure}`))}.`
+  return `${opening} Después ${pluralNoun(rest.length, 'sigue', 'siguen')} ${list.format(rest.map((card) => `${card.spoken} con el ${card.figure}`))}.`
 }

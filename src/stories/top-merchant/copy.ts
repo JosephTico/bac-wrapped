@@ -5,6 +5,18 @@ import { dateRange } from '../kit'
 export const RANK = 'N.º 1'
 export const HINT = 'Tocá para darle vuelta'
 
+/**
+ * Purchases a merchant needs before its most frequent weekday is said as a
+ * habit. Under five, that weekday is one or two rows and "casi siempre" is a
+ * coincidence.
+ */
+export const HABIT_FROM = 5
+
+/** `Casi siempre un sábado`, or null when the merchant has too few purchases for a habit. */
+export function weekdayHabit(merchant: MerchantStat): string | null {
+  return merchant.count >= HABIT_FROM ? `Casi siempre un ${formatWeekday(merchant.favouriteWeekday)}` : null
+}
+
 /** The card's accessible name; its pressed state says whether the second face shows. */
 export function flipLabel(merchant: MerchantStat): string {
   return `Más sobre ${merchant.name}`
@@ -36,10 +48,11 @@ export function tag(merchant: MerchantStat): [count: string, dates: string] {
   return [plural(merchant.count, 'compra', 'compras'), merchant.first === merchant.last ? formatLongDate(merchant.first) : dateRange(merchant.first, merchant.last)]
 }
 
-/** What lands on the card's back before it turns: enough to guess the name from. */
+/** What lands on the card's back before it turns: the count, the weekday when it is a habit, the category. */
 export function clues(data: WrappedData, merchant: MerchantStat): string[] {
+  const habit = weekdayHabit(merchant)
   const label = categoryLabel(data, merchant)
-  return [plural(merchant.count, 'compra', 'compras'), `Casi siempre un ${formatWeekday(merchant.favouriteWeekday)}`, ...(label ? [label] : [])]
+  return [plural(merchant.count, 'compra', 'compras'), ...(habit ? [habit] : []), ...(label ? [label] : [])]
 }
 
 /** The claim under the card. The weekday was a clue on the card's back and is not said again. */
@@ -47,22 +60,27 @@ export function lines(merchant: MerchantStat): [string] {
   return [`Ahí dejaste el ${formatPercent(merchant.share)} de todo lo que gastaste.`]
 }
 
+/** `3 de 12 meses`, or null when the statements cover one month and there is nothing to compare. */
+function monthsActive(data: WrappedData, merchant: MerchantStat): string | null {
+  return data.coverage.months > 1 ? `${formatCount(merchant.monthsActive)} de ${plural(data.coverage.months, 'mes', 'meses')}` : null
+}
+
 /** The second face, as what each line says and its value. The first date is on the front's tag. */
 export function details(data: WrappedData, merchant: MerchantStat): [label: string, value: string][] {
-  return [
-    ['Tu compra más grande', `${formatMoneyValue(merchant.biggest)} el ${formatLongDate(merchant.biggest.date)}`],
-    ['Compraste ahí en', `${formatCount(merchant.monthsActive)} de ${plural(data.coverage.months, 'mes', 'meses')}`],
-  ]
+  const months = monthsActive(data, merchant)
+  return [['Tu compra más grande', `${formatMoneyValue(merchant.biggest)} el ${formatLongDate(merchant.biggest.date)}`], ...(months ? [['Compraste ahí en', months] as [string, string]] : [])]
 }
 
 /** The second face read out, as sentences. */
 export function detailsText(data: WrappedData, merchant: MerchantStat): string {
-  const { biggest, monthsActive } = merchant
-  return `Tu compra más grande fue de ${formatMoneyValue(biggest)}, el ${formatLongDate(biggest.date)}. Compraste ahí en ${formatCount(monthsActive)} de ${plural(data.coverage.months, 'mes', 'meses')}.`
+  const { biggest } = merchant
+  const months = monthsActive(data, merchant)
+  return `Tu compra más grande fue de ${formatMoneyValue(biggest)}, el ${formatLongDate(biggest.date)}.${months ? ` Compraste ahí en ${months}.` : ''}`
 }
 
 export function describe(data: WrappedData): string {
   const merchant = topMerchant(data)
   if (!merchant) return ''
-  return `Tu comercio número uno fue ${merchant.name}. Dejaste ahí ${formatColones(merchant.total.totalCrc)} en ${plural(merchant.count, 'compra', 'compras')}, el ${formatPercent(merchant.share)} de todo lo que gastaste. Casi siempre fue un ${formatWeekday(merchant.favouriteWeekday)}.`
+  const habit = weekdayHabit(merchant)
+  return `Tu comercio número uno fue ${merchant.name}. Dejaste ahí ${formatColones(merchant.total.totalCrc)} en ${plural(merchant.count, 'compra', 'compras')}, el ${formatPercent(merchant.share)} de todo lo que gastaste.${habit ? ` ${habit}.` : ''}`
 }

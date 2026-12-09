@@ -55,6 +55,8 @@ export function rows(data: WrappedData): MonthRow[] {
   if (!months) return []
   const list = months.list.slice(-MAX_ROWS)
   const largest = Math.max(1, ...list.map((entry) => entry.spent.totalCrc))
+  // "Peak" and "quietest" compare months: with one month of purchases neither word is true.
+  const compared = list.filter((entry) => entry.count > 0).length > 1
   return list.map((entry) => {
     const hasPurchases = entry.count > 0
     const peak = hasPurchases && entry.month === months.peak
@@ -74,7 +76,7 @@ export function rows(data: WrappedData): MonthRow[] {
       era,
       plain: era === entry.topMerchant,
       peak,
-      sticker: peak ? PEAK : hasPurchases && entry.month === months.quietest ? QUIETEST : null,
+      sticker: !compared ? null : peak ? PEAK : hasPurchases && entry.month === months.quietest ? QUIETEST : null,
       amount,
       count,
       merchant: entry.topMerchant ? `Sobre todo en ${entry.topMerchant}` : null,
@@ -87,6 +89,8 @@ export function rows(data: WrappedData): MonthRow[] {
 export function describe(data: WrappedData): string {
   const months = data.months
   if (!months) return ''
-  const each = rows(data).flatMap((row) => row.spoken ?? [])
-  return [`Este es tu gasto mes a mes. Gastaste más en ${formatMonthName(months.peak)} y menos en ${formatMonthName(months.quietest)}.`, ...each].join(' ')
+  const list = rows(data)
+  const compared = list.some((row) => row.sticker !== null)
+  const opening = compared ? `Este es tu gasto mes a mes. Gastaste más en ${formatMonthName(months.peak)} y menos en ${formatMonthName(months.quietest)}.` : 'Este es tu gasto del mes.'
+  return [opening, ...list.flatMap((row) => row.spoken ?? [])].join(' ')
 }

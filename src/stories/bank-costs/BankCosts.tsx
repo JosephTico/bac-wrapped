@@ -1,22 +1,22 @@
 import { formatColones } from '../../format'
-import type { BankCostsInsight } from '../../insights/types'
+import type { BankCostsInsight, WrappedData } from '../../insights/types'
 import { At, FittedBlock, Line, Sticker, Story, useStoryTimeline } from '../kit'
 import type { StoryProps } from '../types'
-import { beats, END, extra, layout, net, rows, TEASER, verdictLines } from './copy'
+import { beats, END, extra, layout, net, rows, teaser, verdictLines } from './copy'
 import './bank-costs.css'
 
 export function BankCosts({ data }: StoryProps) {
-  return data.bankCosts ? <BankCostsStory costs={data.bankCosts} /> : null
+  return data.bankCosts ? <BankCostsStory data={data} costs={data.bankCosts} /> : null
 }
 
-function BankCostsStory({ costs }: { costs: BankCostsInsight }) {
+function BankCostsStory({ data, costs }: { data: WrappedData; costs: BankCostsInsight }) {
   const list = rows(costs)
   const y = layout(list.length)
   // The sum is ruled off, the words of the verdict land, and the amount lands last.
   const beat = beats(list.length)
-  const [first, second, amount] = verdictLines(costs)
+  const [first, second, amount] = verdictLines(costs, data.banks.length)
   const total = Math.abs(net(costs))
-  const extraLine = extra(costs)
+  const extraLine = extra(costs, data.coverage.cards)
 
   const story = useStoryTimeline({ settle: beat.settle, dependencies: [list.length] }, (tl, at) => {
     const { ease, duration } = at.motion
@@ -49,7 +49,7 @@ function BankCostsStory({ costs }: { costs: BankCostsInsight }) {
   })
 
   return (
-    <Story story={story} livery="arc" teaser={TEASER} className="costs">
+    <Story story={story} livery="arc" teaser={teaser(data.banks.length)} className="costs">
       {list.map((row, index) => (
         <At key={row.id} y={y.rows + index * y.row} h={y.row} to={END} className="costs-row">
           <Line size={y.compact ? 'body' : 'lead'} className="costs-label">

@@ -5,7 +5,7 @@ export const TEASER = 'Las tarjetas también te devolvieron algo.'
 /** What a plan earned is worked out from the running balances of the statements: said once, quietly. */
 export const ESTIMATE = 'estimado con tus estados de cuenta'
 /** Over the plans when the figure above them is what was redeemed, not what was earned. */
-export const HEADING = 'Lo que ganaste este año'
+export const HEADING = 'Lo que ganaste'
 
 /** Everything stops at x 86: the arc livery owns the end edge from y 12 to y 53. */
 export const END = 86
@@ -84,10 +84,11 @@ export function claim(rewards: RewardsInsight): Claim {
       redeemed: true,
     }
   }
-  const valued = rewards.plans.filter((plan) => plan.valueCrc !== null)
+  // Colones only when a plan with a published value earned something. Points with no such value are told in points.
+  const worth = rewards.plans.reduce((sum, plan) => sum + (plan.valueCrc ?? 0), 0)
   const figures: Figure[] =
-    valued.length > 0
-      ? [{ to: valued.reduce((sum, plan) => sum + (plan.valueCrc ?? 0), 0), format: formatColones, money: true }]
+    worth >= 1
+      ? [{ to: worth, format: formatColones, money: true }]
       : byKind(rewards.plans, (plan) => plan.earned)
           .slice(0, 2)
           .map(([kind, count]) => ({ to: count, format: (value) => units(kind, value).toLocaleUpperCase('es-CR'), money: false }))
@@ -113,9 +114,10 @@ export interface PlanRow {
 
 export function planRows(rewards: RewardsInsight, voice: Voice = STORY): PlanRow[] {
   return earners(rewards).map((plan) => {
+    // `tu tarjeta` reads with any label: a brand, a debit card, or one that starts with its bank.
     const card = voice.card(plan)
-    let note: string | null = card ? `Con la ${card}.` : null
-    if (plan.rate !== null) note = `${percent(plan.rate)} de lo que gastaste con ${card ? `la ${card}` : 'ella'}.`
+    let note: string | null = card ? `Con tu tarjeta ${card}.` : null
+    if (plan.rate !== null) note = `${percent(plan.rate)} de lo que gastaste con ${card ? `tu tarjeta ${card}` : 'ella'}.`
     return { key: `${plan.accountId} ${plan.plan}`, name: plan.plan, amount: earned(plan, voice), note }
   })
 }

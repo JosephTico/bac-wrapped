@@ -30,13 +30,13 @@ export function TopMerchant({ data }: StoryProps) {
   const story = useStoryTimeline({ settle: BEAT.settle, waiting: face === 'second' }, (tl, at) => {
     const { ease, duration } = at.motion
     const faced = BEAT.turn + duration.flip
-    // The card arrives on its back; three clues land on it, enough to guess from.
+    // The card arrives on its back; the clues land on it, enough to guess from.
     at.drop('.tm-card', at.reveal)
     at.stretch('.tm-rank [data-fit-line]', at.reveal)
     at.select('.tm-clue').forEach((clue, index) => {
       const time = BEAT.clues[index] ?? BEAT.clues[BEAT.clues.length - 1]
-      at.show(clue, time)
-      tl.fromTo(clue, { y: -at.cqb(3) }, { y: 0, duration: duration.beat, ease: ease.detent }, time)
+      // Each one fades in over a drop no longer than the gap above it, so it never starts on top of the clue before.
+      tl.fromTo(clue, { autoAlpha: 0, y: -at.cqi(2) }, { autoAlpha: 1, y: 0, duration: duration.beat, ease: ease.detent }, time)
     })
 
     // It lifts and hangs, turns on its vertical axis, and sets down with the impact.

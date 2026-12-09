@@ -2,6 +2,8 @@ import { formatCount, formatPercent, formatWeekday } from '../../format'
 import type { WeekdayInsight } from '../../insights/types'
 
 export const TEASER = 'Tenés un día favorito para comprar.'
+/** Under ten purchases a favourite day is one or two rows: the story is skipped. */
+export const MIN_PURCHASES = 10
 /** Under the day name: what the name is the answer to. */
 export const CLAIM = 'el día que más comprás'
 /** Monday first; `K` is how Costa Rican calendars print Tuesday. */

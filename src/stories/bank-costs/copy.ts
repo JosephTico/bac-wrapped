@@ -1,7 +1,11 @@
 import { formatColones, pluralNoun } from '../../format'
 import type { BankCostsInsight, WrappedData } from '../../insights/types'
 
-export const TEASER = 'El banco también cobró su pasaje.'
+/** The year may mix statements of several banks: the costs are summed, and every line then speaks of `los bancos`. */
+export function teaser(banks: number): string {
+  return banks > 1 ? 'Los bancos también cobraron su pasaje.' : 'El banco también cobró su pasaje.'
+}
+
 const EXTRA = 'No pagaste intereses de tarjeta.'
 
 /** Everything stops at x 86: the arc livery owns the end edge from y 12 to y 60. */
@@ -86,14 +90,16 @@ export function net(costs: BankCostsInsight): number {
   return costs.interestEarned.totalCrc - costs.interest.totalCrc - costs.fees.totalCrc
 }
 
-/** The verdict as the fitted block's lines: two of words, then the amount on its own. */
-export function verdictLines(costs: BankCostsInsight): [first: string, second: string, amount: string] {
+/** The verdict as the fitted block's lines: two of words, then the amount on its own. `banks` is how many banks the year has. */
+export function verdictLines(costs: BankCostsInsight, banks: number): [first: string, second: string, amount: string] {
   const balance = net(costs)
-  return balance >= 0 ? ['Con el banco', 'saliste ganando', formatColones(balance)] : ['El banco', 'te costó', formatColones(-balance)]
+  if (balance >= 0) return [banks > 1 ? 'Con los bancos' : 'Con el banco', 'saliste ganando', formatColones(balance)]
+  return banks > 1 ? ['Los bancos', 'te costaron', formatColones(-balance)] : ['El banco', 'te costó', formatColones(-balance)]
 }
 
-export function extra(costs: BankCostsInsight): string | null {
-  return costs.interest.totalCrc === 0 ? EXTRA : null
+/** Said only with a credit card statement loaded: without one, nobody knows what interest the cards charged. */
+export function extra(costs: BankCostsInsight, cards: number): string | null {
+  return cards > 0 && costs.interest.totalCrc === 0 ? EXTRA : null
 }
 
 const list = new Intl.ListFormat('es-CR', { style: 'long', type: 'conjunction' })
@@ -104,10 +110,12 @@ export function describe(data: WrappedData): string {
   const all = rows(costs)
   const charged = all.filter((row) => row.kind === 'cost').map((row) => `${formatColones(row.amount)} en ${row.label.charAt(0).toLocaleLowerCase('es-CR')}${row.label.slice(1)}`)
   const parts: string[] = []
-  if (charged.length > 0) parts.push(`El banco te cobró ${list.format(charged)}.`)
-  if (costs.interest.totalCrc === 0) parts.push(EXTRA)
+  const banks = data.banks.length
+  if (charged.length > 0) parts.push(`${banks > 1 ? 'Los bancos te cobraron' : 'El banco te cobró'} ${list.format(charged)}.`)
+  const line = extra(costs, data.coverage.cards)
+  if (line) parts.push(line)
   if (costs.interestEarned.totalCrc !== 0) parts.push(`Ganaste ${formatColones(costs.interestEarned.totalCrc)} en intereses con tus cuentas.`)
-  const [first, second, amount] = verdictLines(costs)
+  const [first, second, amount] = verdictLines(costs, banks)
   parts.push(`${first} ${second} ${amount}.`)
   return parts.join(' ')
 }

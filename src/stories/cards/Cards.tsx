@@ -11,11 +11,11 @@ const DEAL = 0.25
 const COUNT = 0.8
 
 export function Cards({ data }: StoryProps) {
-  return data.cards && <View stats={data.cards} />
+  return data.cards && <View stats={data.cards} banks={data.banks} />
 }
 
-function View({ stats }: { stats: CardStat[] }) {
-  const list = cards(stats)
+function View({ stats, banks }: { stats: CardStat[]; banks: Parameters<typeof cards>[1] }) {
+  const list = cards(stats, banks)
   // `order[slot]` is the card in that slot; slot 0 is the front.
   const [order, setOrder] = useState(() => list.map((_, index) => index))
   const landed = 2.6 + DEAL * (list.length - 1) + 0.6

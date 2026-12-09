@@ -65,15 +65,17 @@ export function poster(poster: Poster, data: WrappedData): void {
           const entry = { size: 'note', weight: 700, color: INK, maxLines: 1 } as const
           const heading = poster.cqi(TICKET.heading)
           const gap = poster.cqi(1.6)
+          // A list on its own takes the ticket's width; two share it.
+          const width = names.length > 0 && groups.length > 0 ? column : inner.width
           const list = (label: string, x: number, entries: { name: string; end?: string }[]) => {
             // A line of the story sits its type in the middle of its line height: 0.1 and 0.25 of the size above it.
-            poster.text(label, { x, y: y + heading * 0.1, maxWidth: column, size: heading, font: 'mono', weight: 500, color: INK, maxLines: 1 })
+            poster.text(label, { x, y: y + heading * 0.1, maxWidth: width, size: heading, font: 'mono', weight: 500, color: INK, maxLines: 1 })
             entries.forEach(({ name, end }, index) => {
               const top = y + headingBlock + index * step + note * 0.25
               poster.text(String(index + 1), { ...entry, x, y: top, font: 'mono', weight: 500, maxWidth: note })
               const rank = ctx.measureText('0').width + gap
-              const endWidth = end ? poster.text(end, { ...entry, x, y: top, maxWidth: column, align: 'end' }).lines.reduce((_, line) => ctx.measureText(line).width, 0) + gap : 0
-              poster.text(name, { ...entry, x: x + rank, y: top, maxWidth: column - rank - endWidth })
+              const endWidth = end ? poster.text(end, { ...entry, x, y: top, maxWidth: width, align: 'end' }).lines.reduce((_, line) => ctx.measureText(line).width, 0) + gap : 0
+              poster.text(name, { ...entry, x: x + rank, y: top, maxWidth: width - rank - endWidth })
             })
           }
           if (names.length > 0) list(HEADINGS.merchants, inner.x, names.map((name) => ({ name })))

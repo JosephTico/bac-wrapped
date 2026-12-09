@@ -29,9 +29,9 @@ export function poster(poster: Poster, data: WrappedData): void {
 
   poster.ctx.fillStyle = poster.color('--color-fg')
   poster.ctx.fillRect(poster.gutter, poster.cqb(y.rule), end - poster.gutter, 4)
-  const [first, second, amount] = verdictLines(costs)
+  const [first, second, amount] = verdictLines(costs, data.banks.length)
   poster.fitted([first, second, `${poster.money(amount)}.`], { y: poster.cqb(y.verdict), width: end - poster.gutter })
-  const line = extra(costs)
+  const line = extra(costs, data.coverage.cards)
   if (line) poster.text(line, { y: poster.cqb(y.extra), size: 'body', maxWidth: end - poster.gutter })
   poster.footer()
 }

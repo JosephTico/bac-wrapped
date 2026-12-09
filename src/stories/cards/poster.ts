@@ -32,7 +32,7 @@ export function poster(p: Poster, data: WrappedData): void {
   const stats = data.cards
   if (!stats) return
   const { ctx } = p
-  const list = cards(stats)
+  const list = cards(stats, data.banks)
   const behind = list.length - 1
   p.background()
   p.livery('chevron')
@@ -51,11 +51,11 @@ export function poster(p: Poster, data: WrappedData): void {
     ctx.rotate((tilt(slot) * Math.PI) / 180)
     ctx.translate(-(box.x + width / 2), -(box.y + height / 2))
     const { ink } = p.placard(box, tone.board)
-    // The brand stands in for the masked label: a poster carries no card digits.
-    p.text(card.brand, { ...inner, y: box.y + p.cqi(3.6), size: 'note', font: 'mono', weight: 700, color: ink, maxLines: 1 })
+    // Its kind or brand stands in for the masked label: a poster carries no card digits.
+    p.text(card.name, { ...inner, y: box.y + p.cqi(3.6), size: 'note', font: 'mono', weight: 700, color: ink, maxLines: 1 })
     if (card.plan) {
       ctx.font = `700 ${note}px ${p.family('mono')}`
-      const brand = ctx.measureText(card.brand).width
+      const brand = ctx.measureText(card.name).width
       ctx.font = `500 ${note}px ${p.family('mono')}`
       const lineWidth = ctx.measureText(card.plan).width + card.plan.length * note * 0.04
       // Measured off-canvas, as the story measures its hidden rulers.

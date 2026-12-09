@@ -33,9 +33,9 @@ export function more(subscriptions: SubscriptionsInsight): string | null {
   return extra > 0 ? `+${formatCount(extra)} más` : null
 }
 
-/** The year's total inside its sentence, so the poster can mask the amount. */
+/** The total inside its sentence, so the poster can mask the amount. It is what the statements show, a year or less. */
 export function line(subscriptions: SubscriptionsInsight): [before: string, amount: string, after: string] {
-  return ['Pagaste ', formatColones(subscriptions.total.totalCrc), ' en el año.']
+  return ['Pagaste ', formatColones(subscriptions.total.totalCrc), ' en total.']
 }
 
 /**
@@ -54,5 +54,5 @@ export function layout(subscriptions: SubscriptionsInsight): { top: number; row:
 
 export function describe(subscriptions: SubscriptionsInsight): string {
   const names = list.format(subscriptions.list.slice(0, 3).map((entry) => entry.merchant))
-  return `Pagás ${plural(subscriptions.list.length, 'suscripción', 'suscripciones')} que suman ${formatColones(subscriptions.monthlyCrc)} al mes y ${formatColones(subscriptions.total.totalCrc)} en el año. Entre ellas están ${names}.`
+  return `Pagás ${plural(subscriptions.list.length, 'suscripción', 'suscripciones')} que suman ${formatColones(subscriptions.monthlyCrc)} al mes y ${formatColones(subscriptions.total.totalCrc)} en total. Entre ellas están ${names}.`
 }

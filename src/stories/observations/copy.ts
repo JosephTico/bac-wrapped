@@ -16,7 +16,8 @@ export interface Board {
 /** The first three built-in observations whose condition holds. */
 function builtIn(data: WrappedData): string[] {
   const { weekdays, categories, subscriptions, extremes, sinpe, merchants, totals } = data
-  const top = categories?.[0]
+  // The category shown as number one: `Otros`, what no category claimed, is not one.
+  const top = categories?.find((category) => category.id !== 'other')
   const regular = merchants?.byVisits[0]
   const all = [
     weekdays && weekdays.weekendShare >= 0.4 && 'Los fines de semana comprás un montón.',

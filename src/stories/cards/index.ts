@@ -9,7 +9,7 @@ const cards: StoryDefinition = {
   duration: 9,
   theme: 'fluor',
   available: (data) => data.cards !== null && data.cards.length > 0,
-  describe: (data) => (data.cards ? describe(data.cards) : ''),
+  describe: (data) => (data.cards ? describe(data.cards, data.banks) : ''),
   Component: Cards,
   poster,
   // A card behind comes to the front on a tap.

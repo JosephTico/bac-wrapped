@@ -3,7 +3,7 @@ import { formatColones } from '../../format'
 import { At, FittedBlock, Line, Sticker, Story, Tag, useStoryTimeline } from '../kit'
 import { NameBlock } from '../kit'
 import type { StoryProps } from '../types'
-import { basis, beats, CLAIM, LAYOUT, rowHeight, rows, single, tag, TEASER, versus } from './copy'
+import { basis, beats, claim, LAYOUT, rowHeight, rows, single, tag, TEASER, versus } from './copy'
 import { StopName } from './StopName'
 import './big-night.css'
 
@@ -65,7 +65,7 @@ export function BigNight({ data }: StoryProps) {
   return (
     <Story story={story} livery="arc" teaser={TEASER}>
       <At {...LAYOUT.claim} className="night-claim">
-        <FittedBlock lines={CLAIM} />
+        <FittedBlock lines={claim(data.coverage.months)} />
       </At>
       <At {...LAYOUT.figure} className="night-figure">
         <FittedBlock lines={[formatColones(total)]} size="figure" />

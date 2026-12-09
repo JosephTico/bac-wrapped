@@ -1,9 +1,14 @@
 import { formatColones, formatCount, formatLongDate, formatWeekday } from '../../format'
 import { weekdayOf } from '../../insights/dates'
 import type { BigNightInsight } from '../../insights/types'
+import { span } from '../cover/copy'
 
 export const TEASER = 'Hubo una salida que salió cara.'
-export const CLAIM = ['TU SALIDA', 'MÁS CARA', 'DEL AÑO'] as const
+/** `DEL AÑO` only when the statements cover one; `DEL MES` for a single month; two lines in between. */
+export function claim(months: number): string[] {
+  const word = span(months)
+  return ['TU SALIDA', 'MÁS CARA', ...(word ? [`DEL ${word.toLocaleUpperCase('es')}`] : [])]
+}
 /** With fewer outings than this, "the most expensive of the year" says nothing: the story is skipped. */
 export const MIN_OUTINGS = 3
 /** The most rows the route shows; with more stops the last row sums the rest. */
@@ -86,9 +91,10 @@ export function beats(count: number) {
   return { stops, landed, name: after, tag: after + 0.6, basis: after + 1, times: after + 1.4, line: after + 1.7, settle: after + 2.3 }
 }
 
-export function describe(night: BigNightInsight): string {
+export function describe(night: BigNightInsight, months: number): string {
   const { stops } = night
   const places = stops.length === 1 ? `Todo fue en ${stops[0].name}.` : `Estuviste en ${stops.map((stop) => `${stop.name}, ${formatColones(stop.crc)}`).join('; ')}.`
   const usual = night.multiple >= 1.5 ? ` Fue ${times(night.multiple)} veces lo que te cuesta una salida normal.` : ''
-  return `Tu salida más cara del año fue el ${day(night)}: gastaste ${formatColones(night.spentCrc)}. ${basis(night)} ${places}${usual}`
+  const word = span(months)
+  return `Tu salida más cara${word ? ` del ${word}` : ''} fue el ${day(night)}: gastaste ${formatColones(night.spentCrc)}. ${basis(night)} ${places}${usual}`
 }
