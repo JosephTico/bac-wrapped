@@ -207,7 +207,6 @@ const GAZETTEER: Record<string, [name: string, ...printed: string[]][]> = {
   MX: [
     ['Ciudad de México', 'CIUDAD DE MEXICO', 'CIUDAD DE', 'MEXICO', 'MEXICO DF', 'MEXICO D.F.', 'MEXICO CITY', 'CDMX', 'CD DE MEXICO', 'CD MEXICO', 'CUAUHTEMOC', 'CUAUHT', 'MIGUEL HIDALGO', 'BENITO JUAREZ', 'ALVARO OBREGON', 'COYOACAN'],
     ['Cancún', 'CANCUN'],
-    ['Cancún', 'CANCUN'],
     ['Guadalajara', 'GUADALAJARA'],
     ['Monterrey', 'MONTERREY'],
     ['Playa del Carmen', 'PLAYA DEL CARMEN'],

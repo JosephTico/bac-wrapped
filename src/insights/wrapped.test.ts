@@ -693,15 +693,15 @@ describe('trips abroad', () => {
     buildWrapped(statementSet([CARD_A], rows), merchants ? { merchants } : {}).travel!.places.map((p) => [p.city, p.country, p.count])
 
   it('lists a side stop the AI completed only when the gazetteer knows the city', () => {
-    // `CANCUN` cut to `CUN`: the gazetteer recognises it from the statement alone.
-    expect(places([...mexico, abroad('2026-10-02', 'POSADA DEL REY_ CAN', 'CUN _MEX')])).toEqual([
+    // `GUADALAJARA` cut to `DALAJARA`: the gazetteer recognises it from the statement alone.
+    expect(places([...mexico, abroad('2026-10-02', 'POSADA DEL REY_ GUA', 'DALAJARA _MEX')])).toEqual([
       ['Ciudad de México', 'MX', 3],
-      ['Cancún', 'MX', 1],
+      ['Guadalajara', 'MX', 1],
     ])
     // A completed name the gazetteer knows is listed.
-    expect(places([...mexico, cutStop], hotel('Cancún'))).toEqual([
+    expect(places([...mexico, cutStop], hotel('Guadalajara'))).toEqual([
       ['Ciudad de México', 'MX', 3],
-      ['Cancún', 'MX', 1],
+      ['Guadalajara', 'MX', 1],
     ])
   })
 

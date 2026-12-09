@@ -14,6 +14,13 @@
  *
  * `country` is set only for merchants in one country; for multinational
  * brands it stays null and the `Lugar` of the purchase decides.
+ *
+ * What may be listed: brands and chains that operate in Costa Rica or are
+ * used from it (airlines, online services), and Costa Rican merchants.
+ * Nothing that exists only in another country, chain or single place: this
+ * list ships with the app, and a restaurant abroad in it says where whoever
+ * wrote the list has been. Purchases abroad are classified by name and, when
+ * personalisation is on, by the AI, as any unknown merchant is.
  */
 
 import type { MerchantInfo } from './types'
