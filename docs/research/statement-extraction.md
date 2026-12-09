@@ -1,8 +1,145 @@
 # Reading statements from unsupported banks with AI: experiment and recommendation
 
+Two rounds, both run on 8 December 2026 against the 59 statement PDFs in `demo-data/`. Round two tests the pathway the product now runs and searches for a better combination under a price limit. Round one, kept below as history, chose the route and the first models. The harness is in `scripts/compat-lab/`, and the raw outputs are under `artifacts/tmp/compat-lab/` (git-ignored). This report gives structure, counts and scores only.
+
+## The answer (round two)
+
+**Keep what the product runs today.** For a PDF with text, the device builds the masked layout text. DeepSeek V4.1 Flash reads it first, the device checks the answer, and GLM 5.3 Flash reads it a second time only when a check fails. I measured every cheap alternative: other pairs and orders, two models that must agree, Markdown tables, three local converters, and two prompt variants. None beat today's pathway by more than the difference between two runs of the same model, which is about one point of recall.
+
+| Input | Best combination for the price | Measured on | Rows right (recall) | Rows that are real (precision) | Files read perfectly | Cost per file | Seconds per file (worst) |
+|---|---|---|---|---|---|---|---|
+| PDF with text | **today's pathway**: device layout text, DeepSeek V4.1 Flash, GLM 5.3 Flash as second reading | all 59 files, 6 banks, 2,485 movements | **97.5%** | **96.2%** | 33 of 59 | **US$0.0057** | 28.5 (188) |
+| PDF with text, equal alternative | same, with GLM 5.3 Flash first and GPT-6 Luna second | all 59 files | 97.2% | 96.1% | 34 of 59 | US$0.0037 | 28.4 (133) |
+| Scan or image | Gemini 3.1 Flash Lite, then DeepSeek V4.1 Flash (not retested in round two) | 3 of the owner's files, round one | 98.5% at 150 dpi; 89% on phone photos | 98.5%; 89% | | about US$0.007 | 9 to 31 |
+
+A year of 24 statements costs about US$0.14 with today's pathway, or US$0.09 with the alternative. Both are well under the limit of US$0.01 per statement. The alternative is cheaper and its slowest file finishes sooner, but it is not more accurate. Switching to it is optional; the measurements do not require it.
+
+**Against the parser, bank by bank (today's pathway, all 59 files):**
+
+| Bank | Files | Movements right | Extra movements | Files read perfectly | Second reading used | Cost per file | Seconds per file (worst) |
+|---|---|---|---|---|---|---|---|
+| BAC card | 12 | 97.7% | 61 | 1 of 12 | 11 times | US$0.0188 | 107 (188) |
+| BAC account | 12 | 99.3% | 4 | 9 of 12 | 7 times | US$0.0049 | 24 (52) |
+| BCR | 1 | 100% | 0 | 1 of 1 | never | US$0.0017 | 10 |
+| Banco Nacional | 1 | 75.0% (all 36 movements read; 9 dated differently) | 9 | 0 of 1 | never | US$0.0018 | 7 |
+| Promerica | 1 | 94.1% | 2 | 0 of 1 | never | US$0.0033 | 6 |
+| Davibank | 14 (2 movements in all) | 100% | 0 | 14 of 14 | never | US$0.0008 | 1 |
+| Davivienda | 18 | 92.3% | 20 | 8 of 18 | 5 times | US$0.0018 | 4 (10) |
+| **All** | **59** | **97.5%** | **96** | **33 of 59** | **23 times** | **US$0.0057** | **28.5 (188)** |
+
+Almost every difference from the parser falls into two classes. Both appear in every model, with every text and every prompt:
+
+- **Card payments that the bank prints split in two.** The parser records one payment for the sum of the principal and the interest columns. The models return the principal as the payment and the interest part as a separate credit. This class makes up 82 of the 96 extra rows: 52 payments holding only the principal and 30 interest credits. The parser's 45 full payments are the matching missed rows. The device's card checks accept either way of writing these payments, so on 11 files they pass the reading anyway (see the checks below). Of the remaining 16 missed rows, 9 are the Banco Nacional dates below, 4 are SINPE and transfer rows on BAC accounts, and 3 are Davivienda transfers.
+- **Banco Nacional debit-card purchases.** The parser dates each purchase on the date in the statement's date column. Every model took the purchase date printed at the start of the description instead, which is a few days off. This happened on all 9 purchases in the file, with every model, with the Markdown table and its headers, and with a prompt that names the date column. It is a different convention, not a misread amount.
+
+**How the comparison was done, in five lines:**
+
+1. The app's own parsers read all 59 PDFs, and their output is the truth: every movement with its date, amount, currency and direction.
+2. Each PDF also went through the product's AI pathway, using the product's own code. The device built the text, the product's prompt, schema and validation ran, and the device ran its checks and asked for a second reading when a check failed. Only the model calls left the machine.
+3. A movement counts as right when its date, amount to the cent, currency and direction match one of the parser's movements.
+4. To compare other models without paying for every combination, each model read every file once. Pairs and agreement were then put together from those saved readings, using the same rule the device applies. The best pair was then run for real on all 59 files.
+5. The names of the holders and the counterparties in the BCR, Banco Nacional and Promerica statements were replaced with invented ones before sending, and those rows were scored against the invented names.
+
+## Round two in detail
+
+### What was run
+
+- **Production pathway.** `readWithAi` from `src/parser/compat/read.ts` was called on each PDF with the product's device text (`layoutPages` and `maskIdentifiers` in `src/parser/compat/text.ts`). Its extract call was routed to the Worker's own `fetch` handler (`worker/index.ts`), called in the same process with the models in `AI_MODELS.extractText`. So the prompt, schema, answer validation, compact retry, model fallback, checks (`src/parser/compat/checks.ts`) and second-reading rule are exactly the product's. The harness changes only three things. It counts the cost that OpenRouter reports for each call. It replaces names on the three statements that belong to other people. For the variant runs, it swaps the text or the system prompt.
+- **First readings.** Each candidate model read files once, as the first reading. DeepSeek and GLM read all 59, from the production run and from a separate run. GPT-6 Luna read all 59. Gemini 3.1 Flash Lite, GLM a second time, the text variants and the prompt variants read a sample of 12 files that covers every bank: two BAC cards (one is the longest, with 205 movements), two BAC account statements, BCR, Banco Nacional, Promerica, two Davibank statements (one with movements, one without), and three Davivienda files (two that hold a card and two accounts, and one card only).
+- **Models.** OpenRouter's live model list was read again. No model has been added since round one, and the only price changes are on models already ruled out, so the candidates are round one's best four. Every call used `data_collection: 'deny'`, `zdr: true` and `require_parameters: true`. Cost is what OpenRouter's usage accounting reports.
+- **Reference model outside the price rule.** None was run in round two, to stay within the budget. Round one's Gemini 4 Hydrogen, with round one's prompt, read 6 of the owner's files with 100% recall and 99.6% precision at US$0.078 per file and 55 seconds. That is about 14 times the price for about two points.
+
+### Pairs, single models and agreement (all 59 files, put together from first readings)
+
+"A → B" means A reads first and B reads only when a check fails, keeping the reading with fewer failed checks. "A + B agreement" means both read every file in parallel. A reading that passes every check wins; when both fail, the device keeps only the movements both returned.
+
+| Configuration | Recall | Precision | Extra rows | Files perfect | Right readings that passed the checks | Wrong readings the checks caught | Cost per file | Seconds per file (worst) |
+|---|---|---|---|---|---|---|---|---|
+| DeepSeek alone | 88.5% | 94.9% | 119 | 28/59 | 26/28 | 21/31 | 0.0037 | 10.8 (58) |
+| **DeepSeek → GLM (today, put together)** | 97.4% | 96.0% | 100 | 32/59 | 32/32 | 11/27 | 0.0056 | 27.2 (210) |
+| DeepSeek → Luna | 97.4% | 95.7% | 110 | 33/59 | 31/33 | 15/26 | 0.0051 | 20.7 (110) |
+| GLM alone | 92.7% | 96.6% | 80 | 32/59 | 29/32 | 16/27 | 0.0030 | 23.3 (154) |
+| GLM → DeepSeek | 97.7% | 96.5% | 88 | 33/59 | 33/33 | 11/26 | 0.0047 | 28.6 (167) |
+| GLM → Luna | 98.2% | 97.0% | 75 | 35/59 | 33/35 | 13/24 | 0.0040 | 30.2 (155) |
+| Luna alone | 96.9% | 94.8% | 131 | 31/59 | 28/31 | 25/28 | 0.0020 | 13.6 (54) |
+| Luna → DeepSeek | 97.3% | 95.6% | 112 | 33/59 | 31/33 | 15/26 | 0.0049 | 22.0 (110) |
+| Luna → GLM | 98.1% | 96.7% | 83 | 35/59 | 33/35 | 13/24 | 0.0042 | 32.9 (207) |
+| DeepSeek + GLM agreement | 90.5% | 97.1% | 68 | 32/59 | 32/32 | 11/27 | 0.0067 | 23.5 (154) |
+| DeepSeek + Luna agreement | 88.5% | 95.9% | 94 | 31/59 | 31/31 | 17/28 | 0.0057 | 14.5 (58) |
+| GLM + Luna agreement | 92.0% | 97.8% | 52 | 33/59 | 33/33 | 15/26 | 0.0050 | 24.5 (154) |
+| **Run for real: today's pathway** | 97.5% | 96.2% | 96 | 33/59 | 32/33 | 13/26 | 0.0057 | 28.5 (188) |
+| **Run for real: GLM → Luna** | 97.2% | 96.1% | 99 | 34/59 | 34/34 | 9/25 | 0.0037 | 28.4 (133) |
+
+What the table shows:
+
+- **The second reading is what makes a cheap model safe.** On its own, DeepSeek returned an empty answer for 4 of the 44 files that have movements: one statement with no rows, sometimes with no figures at all. Every one of these failed a check and was read again. This is why DeepSeek alone has 88.5% recall while the pair has 97.4%. GLM returned one empty answer in 59 files, and Luna none. The empty answers began after the prompt gained the sentence "a page with no movements is still a statement: return it with an empty `rows` array". Round one, without that sentence, had none, but round two has no clean test of that sentence alone.
+- **Pairs put together from saved readings promise about one point more than a real run delivers.** GLM → Luna looked best when put together (98.2%), but the real run gave 97.2%, the same as today's pathway. GLM read the 12-file sample twice with the same prompt: 96.8% and 96.0% recall, with 6 of 12 files perfect both times. So one point is the noise between runs, and every pair in the table that reads with a second model lands inside that point.
+- **Agreement is worse than a second reading for the same money.** When both readings fail a check, keeping only the rows both returned raises precision by 1 to 2 points and costs 7 to 9 points of recall. A second reading only when a check fails is cheaper and keeps the rows.
+- **Gemini 3.1 Flash Lite is not a text model for this product.** On the sample it got 90.9% recall at three times DeepSeek's cost, and it took the posting date on 27 of the 40 BCR rows.
+
+### The device's text (DeepSeek, first reading only, the 12-file sample)
+
+"Empty answers" are readings with no rows for a file that has movements. The pathway catches every one of them and reads again, so the column without empty answers shows how well each text is read when the model reads it at all.
+
+| Text sent | Recall | Precision | Empty answers | Recall / precision without empty answers | Banco Nacional dates right | BCR rows right | Cost per file | Seconds per file (worst) |
+|---|---|---|---|---|---|---|---|---|
+| **Layout text (today)** | 95.4% | 93.0% | 0 | 95.4% / 93.0% | 27/36 | 40/40 | 0.0047 | 12.4 (56) |
+| Markdown tables rebuilt from the same coordinates, with column headers | 40.2% | 90.6% | 2 | 91.8% / 90.6% | 27/36 | 33/40 | 0.0018 | 5.3 (16) |
+| PyMuPDF4LLM, masked | 92.6% | 94.9% | 1 | 95.7% / 94.9% | 27/36 | 40/40 | 0.0052 | 12.3 (50) |
+| MarkItDown, masked | 94.9% | 93.3% | 0 | 94.9% / 93.3% | 27/36 | 37/40 | 0.0044 | 13.0 (56) |
+| anydoc (local), masked | 89.0% | 92.1% | 1 (could not open Promerica) | 92.0% / 92.1% | 21/36 | 40/40 | 0.0037 | 18.9 (140) |
+
+None of these beats the layout text. The Markdown tables with headers did not fix the Banco Nacional dates, cost 7 BCR rows, and twice drew an empty answer on the long card statements. PyMuPDF4LLM is the only converter level with the layout text, and it needs Python, which neither the browser nor the Worker has.
+
+### The prompt (DeepSeek, first reading only, the 12-file sample)
+
+| Prompt | Recall | Precision | Empty answers | Recall / precision without empty answers | Banco Nacional dates right | BCR rows right | Cost per file |
+|---|---|---|---|---|---|---|---|
+| **Today's** | 95.4% | 93.0% | 0 | 95.4% / 93.0% | 27/36 | 40/40 | 0.0047 |
+| Plus a date rule: use the table's first date column, the movement date and not the posting date, and never a date written inside the description | 95.4% | 94.7% | 0 | 95.4% / 94.7% | 27/36 | 40/40 | 0.0056 |
+| Plus a card rule: return a split payment once with its two parts added, return each interest-section line once, and never return subtotals | 48.0% | 94.1% | **2** | 96.6% / 94.1% | 27/36 | 40/40 | 0.0030 |
+
+The date rule is harmless; the round-one version had broken BCR for Gemini. It changes nothing on Banco Nacional, so it is not worth adding. The card rule reads slightly better when it reads, but it drew empty answers on 2 of the 12 files, including the 205-row card statement. That costs a second reading each time, and 12 files are too few to say whether the rule helps.
+
+### What the checks said against what was true (today's pathway, all 59 files)
+
+| | Checks passed | Checks failed |
+|---|---|---|
+| Reading identical to the parser (33 files) | 32 | 1 |
+| Reading that differs from the parser (26 files) | 13 | 13 |
+
+The checks almost never reject a right reading. They let through half of the readings that differ from the parser. Of those 13, 8 are Davivienda files and 3 are BAC cards where the card payment came back split in two: the money adds up, so the totals pass, as they should. The other 2 are Banco Nacional (dates only) and Promerica (one payment). Out of 23 second readings, 9 left the file better and none left it worse. On the GLM → Luna run, 5 second readings helped and 3 made the file worse.
+
+### Round two's spend
+
+The key's usage went from US$5.536 to US$7.317, so round two spent **US$1.78** of its US$2.00 limit. The key still has US$2.68. About US$0.20 of this went on a first launch that failed on a harness fault (a copied response body that the Worker could not read) before any result was saved.
+
+### What round two did not measure
+
+- Images and scans were not retested; the image choice rests on round one's three files.
+- No dearer model was run in round two. The reference above is round one's Gemini 4 Hydrogen, with the older prompt.
+- Luna → GLM was not run for real; only its put-together estimate exists (98.1%), and put-together estimates ran about one point high.
+- The prompt sentence about pages with no movements was not tested on its own, so its link to the empty answers is a suspicion.
+- The card rule on more than 12 files, and whether a device-side merge of split card payments would make BAC and Davivienda cards match the parser.
+- A seventh bank: every layout here is one the prompt's author had seen.
+- Times were measured with 8 to 10 files read at once in each of up to 11 runs side by side, so they are not the times of one person uploading one year.
+
+### Rerunning round two
+
+```sh
+pnpm exec vitest run --config scripts/compat-lab/vitest.config.ts scripts/compat-lab/truth.test.ts   # pdf.js lines for the text variants
+COMPAT_LAB=1 LAB_RUN=baseline LAB_IDS=all pnpm exec vitest run --config scripts/compat-lab/vitest.config.ts scripts/compat-lab/pipeline.lab.ts   # paid
+COMPAT_LAB=1 LAB_RUN=first-luna LAB_MODE=first LAB_PAIR=openai/gpt-6-luna,deepseek/deepseek-v4.1-flash LAB_IDS=all pnpm exec vitest run --config scripts/compat-lab/vitest.config.ts scripts/compat-lab/pipeline.lab.ts
+LAB_SCORE=1 pnpm exec vitest run --config scripts/compat-lab/vitest.config.ts scripts/compat-lab/score2.lab.ts   # no calls; writes artifacts/tmp/compat-lab/r2-scores.md
+```
+
+`pipeline.lab.ts` stops before a file once round two has spent US$1.97, or once the key would keep less than US$1.53.
+
+## Round one (history): the first experiment, earlier on 8 December 2026
+
 Run on 8 December 2026 against the statements in `demo-data/`. All numbers are from this run. The harness is in `scripts/compat-lab/`, and the raw outputs are under `artifacts/tmp/compat-lab/` (git-ignored). This report gives structure, counts and scores only. The examples are invented.
 
-## Recommendation
+### Recommendation
 
 | Decision | Recommendation |
 |---|---|
@@ -14,13 +151,13 @@ Run on 8 December 2026 against the statements in `demo-data/`. All numbers are f
 | Cost and time | About $0.004 per statement on text, or $0.05 to $0.10 for a year of 12 to 24 statements. Images cost about $0.007 per statement with Gemini. Expect 10 to 30 s per statement, and up to 2.5 min for a card statement with 200 rows on GLM. The calls run in parallel, so a whole year takes about as long as its slowest statement. |
 | Accuracy | On text, 95% to 97% of movements come back exactly right (same date, amount, currency and direction). Account statements are often perfect. Card statements lose a few percent on the interest section and on payments split across columns. The kind of a matched movement is right on about 96% of rows at the coarse level (spending, card payment, charges, transfer, cash, other) and on 87% to 90% exactly. With GLM, 6 of 10 statements came back perfect; with DeepSeek, 4 of 10. The rest need the client checks below before anyone trusts them. |
 
-## How the experiment was run
+### How the experiment was run
 
-### Ground truth
+#### Ground truth
 
 The hand-written parsers read every file in `demo-data/`, and every statement reconciles against its printed totals. `scripts/compat-lab/truth.test.ts` saves the parsers' output for each file as the truth: the statement fields, every movement and the printed totals (`controls`). It also saves the pdf.js lines that the device route starts from. A row counts as right when its date, amount (to the cent), currency and direction all match a truth row. Each truth row can be matched once.
 
-### Sample
+#### Sample
 
 | Id | Bank | Family | Pages | Statements in file | Movements | Currencies | Printed totals | Whose |
 |---|---|---|---|---|---|---|---|---|
@@ -37,7 +174,7 @@ The hand-written parsers read every file in `demo-data/`, and every statement re
 
 The PDF-file and image routes cannot be masked, so they used only the owner's own statements: the 7 marked "owner" for PDFs, and bank-02, davibank-01 and davivienda-06 for images.
 
-### Routes
+#### Routes
 
 | Route | What is sent | Where the conversion runs |
 |---|---|---|
@@ -53,7 +190,7 @@ The PDF-file and image routes cannot be masked, so they used only the owner's ow
 
 All the text routes masked the text before sending it. Masking covered IBANs, card numbers and any run of eight or more digits (the last four were kept), plus e-mail addresses and phone numbers. For this experiment only, every word of the holder's name, the cardholders' names and the names of people named as counterparties was also replaced by an invented word of the same length. Scores were computed against the replaced names.
 
-### Models
+#### Models
 
 Models were taken from OpenRouter's live [`/api/v1/models`](https://openrouter.ai/api/v1/models) list and kept only if they had an endpoint on the [`/api/v1/endpoints/zdr`](https://openrouter.ai/api/v1/endpoints/zdr) list that supports `structured_outputs`. Every call used `provider: { data_collection: 'deny', zdr: true, require_parameters: true }`, a strict JSON schema, and temperature 0 where the endpoint accepts it (OpenAI and Anthropic endpoints do not). Cost is the `usage.cost` that OpenRouter returns with each call.
 
@@ -70,9 +207,9 @@ Models were taken from OpenRouter's live [`/api/v1/models`](https://openrouter.a
 
 The first pass ran every model on one statement (bank-02). Mistral Small was dropped there: it got 85% recall and was the slowest of the cheap models. Qwen got 90% and stayed in only as a price point. After the first pass over the whole sample, the prompt gained three rules, and every table below uses that second prompt (`p2`) unless it says otherwise. The three rules are: include the card interest-section lines, add up a card row whose amount is split into a principal column and an interest column, and use the row's own date column.
 
-## Results
+### Results
 
-### 1. Models on the device route (all 10 statements, layout text, masked)
+#### 1. Models on the device route (all 10 statements, layout text, masked)
 
 | Model | Recall | Precision | Fully right statements | Kind right (coarse / exact) | Statement fields right | Printed totals read right | Counterparty right | $ per statement | Seconds per statement (max) |
 |---|---|---|---|---|---|---|---|---|---|
@@ -90,7 +227,7 @@ Notes on the table:
 - Hydrogen read every statement it finished perfectly except BCR. It was stopped before cc-12 and bn-01 to stay under the budget. With the first prompt it ran out of output tokens on cc-12: it wrote 60,000 characters, the answer was cut off, and the call cost $0.26.
 - Results with the first prompt, for reference: GLM 94.8% / 95.0%, DeepSeek 91.4% / 95.2%, Luna 91.4% / 93.0%, Gemini Flash Lite 90.6% / 95.4%, Qwen 88.9% / 92.8%, Haiku 77.7% / 93.3%. Haiku stopped after 119 of the 205 rows of cc-12 and returned 2 of the 3 statements in a Davivienda file. Hydrogen got 55.0% / 95.0% because of the truncated answer.
 
-### 2. Routes for a text PDF (the 7 owner statements)
+#### 2. Routes for a text PDF (the 7 owner statements)
 
 | Route | Model | Recall | Precision | Fully right | $ per statement | Seconds (max) | Main failures |
 |---|---|---|---|---|---|---|---|
@@ -121,7 +258,7 @@ What this shows:
 - **Sending the PDF to the model is no better and uses 2 to 5 times more input tokens.** Native PDF reading used 7,000 to 37,000 input tokens per statement, against about 7,500 for the device text. Mistral OCR was as accurate as the device text but cost 8 times more, because it charges for each page ($2 per 1,000 pages).
 - The Markdown tables rebuilt on the device were no better than the layout text. Models read column positions in plain text well, so the extra table code buys nothing.
 
-### 3. Images (bank-02, davibank-01, davivienda-06: 66 movements, 5 statements)
+#### 3. Images (bank-02, davibank-01, davivienda-06: 66 movements, 5 statements)
 
 | Model | 150 dpi recall / precision | 72 dpi | Phone photo | $ per statement (150 dpi) | Seconds |
 |---|---|---|---|---|---|
@@ -133,7 +270,7 @@ What this shows:
 
 A clean 150 dpi render is almost as good as the text layer. Phone photos are where the models differ. Haiku and Luna misread 17 to 19 dates on the photos, mostly the day or the year. Gemini Flash Lite was the only model that held up at both low resolution and on photos, so it is the image model. The sample is small (3 statements), so read these numbers as a ranking, not as a rate.
 
-### 4. Output shape and paging (DeepSeek and Gemini Flash Lite, all 10 statements, layout text)
+#### 4. Output shape and paging (DeepSeek and Gemini Flash Lite, all 10 statements, layout text)
 
 | Configuration | Recall | Precision | Fully right | Output tokens on cc-12 (205 rows) | $ per statement | Seconds (max) | Notes |
 |---|---|---|---|---|---|---|---|
@@ -146,7 +283,7 @@ A clean 150 dpi render is almost as good as the text layer. Phone photos are whe
 
 Calling once per page repeats the system prompt and the page-1 header on every call. That makes it cost more, and the merge loses multi-statement structure. No single-call run hit the output limit except Hydrogen, whose reasoning tokens count against the same limit. Use one call, with `max_tokens` around 30,000. If a statement prints more than about 150 movements, or a call stops with `finish_reason: length`, retry with compact rows or split the document into groups of pages that each start with page 1's header.
 
-### 5. Masking and repeatability
+#### 5. Masking and repeatability
 
 | Test | Result |
 |---|---|
@@ -155,7 +292,7 @@ Calling once per page repeats the system prompt and the page-1 header on every c
 | Same configuration twice (DeepSeek, temperature 0) | 95.6% / 93.5% and 95.4% / 94.0%, with 4/10 fully right both times. |
 | GLM | Ran with both prompts (94.8% / 95.0% and 97.1% / 95.3%) but not twice with the same prompt. Repeatability is not measured for GLM. |
 
-## Failure modes
+### Failure modes
 
 | Failure | Where it happened | Can the client catch it? |
 |---|---|---|
@@ -170,7 +307,7 @@ Calling once per page repeats the system prompt and the page-1 header on every c
 | **Refusals** | None. | |
 | **Provider errors** | GLM with `effort: none` returns HTTP 400 (reasoning is mandatory). No other call failed. | |
 
-## What the product must check before it trusts an answer
+### What the product must check before it trusts an answer
 
 1. **Reconcile against the printed totals the way the parsers do, per section and per currency.** For accounts: debits, credits and the closing balance. For cards: purchases and payments per currency, with the interest section treated separately. With the generic check used here (opening ± movements = closing), false passes were rare: 0 to 2 per configuration, all of them statements where only dates were wrong. But it failed every card statement, so it cannot be the gate for cards.
 2. **Check that every date falls within the statement period**, and flag answers where many rows share the cut date or the date written inside the description.
@@ -178,11 +315,11 @@ Calling once per page repeats the system prompt and the page-1 header on every c
 4. **On `finish_reason: length`, or when the rows add up to less than the printed totals,** retry with compact rows or by groups of pages. Do not show a partial year as complete.
 5. **Show the result as "read with AI, check it"** when any check fails, the same way the parsers report failed controls today.
 
-## Cost of this experiment
+### Cost of this experiment
 
 The key's own usage went from $0.895 to $4.684, which is **$3.79 spent** against a cap of $4.00. The `usage.cost` values returned with each call add up to $4.38, more than the key was billed. So the per-statement costs in this report may be slightly high. Gemini 4 Hydrogen took $1.51 of the total. The wave that tested output shape, paging and repeats was stopped when the key reached $3.78, so the Hydrogen run with the second prompt has 8 of its 10 statements.
 
-## What was not tested
+### What was not tested
 
 - **Scanned PDFs.** The sample has none. The image route stands in for them: render the pages on the device and send the images.
 - **Mistral OCR or other OCR on images or photos.** It was tested only on the owner's text PDFs.
@@ -192,7 +329,7 @@ The key's own usage went from $0.895 to $4.684, which is **$3.79 spent** against
 - **GLM run twice with the same prompt**, Hydrogen on cc-12 and bn-01, and compact rows for GLM. These were left out to stay under the budget.
 - **Banks beyond the six.** The prompt was written knowing these layouts, but nothing in it names a bank. A seventh bank's layout is the real test of compatibility mode, and the sample cannot give one.
 
-## How to rerun
+### How to rerun
 
 ```sh
 pnpm exec vitest run --config scripts/compat-lab/vitest.config.ts   # ground truth and pdf.js lines (skips without demo-data/)
@@ -204,7 +341,7 @@ bun scripts/compat-lab/score.ts 'p2' --per-doc                       # tables fr
 
 `run.ts` refuses to start once $3.95 has been spent since the experiment began. Its route, shape and paging options are listed at the top of the file.
 
-## Appendix A: prompt (system message)
+### Appendix A: prompt (system message)
 
 The user message is `Statement file, N pages:` followed by the masked layout text. Each page starts with `=== Page n ===`.
 
@@ -232,7 +369,7 @@ Some numbers are masked as ···1234 (only the last four digits kept) and some 
 
 Before the product uses this prompt, the date rule should name which column to use for each kind of layout, or be dropped. As written, it fixed nothing on BN and broke BCR for the Gemini models.
 
-## Appendix B: schema and an invented example
+### Appendix B: schema and an invented example
 
 The schema is strict JSON Schema, sent as `response_format.json_schema` with `strict: true`. In the compact variant, `rows` is an array of strings in the field order `date|amount|currency|direction|kind|description|counterparty|memo|card_last_digits|place|account_last_digits`.
 
