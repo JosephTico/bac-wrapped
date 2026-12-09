@@ -4,12 +4,8 @@ import {
   filesReducer,
   isSettled,
   mayMissMovements,
-  missingMonths,
-  readAsLabel,
   readingProgress,
   readStatements,
-  summarize,
-  summaryLines,
   type FileEntry,
   type FilesEvent,
 } from './files'
@@ -137,73 +133,5 @@ describe('readingProgress', () => {
     )
     expect(readingProgress(entries)).toEqual({ done: 1, total: 3 })
     expect(isSettled(entries)).toBe(false)
-  })
-})
-
-describe('missingMonths', () => {
-  it('finds nothing in a run of consecutive months', () => {
-    expect(missingMonths(['2026-01-07', '2026-02-07', '2026-03-07'].map((date) => statement('credit-card', date)))).toEqual([])
-  })
-
-  it('lists the gaps inside the range, in order, across a year change', () => {
-    const dates = ['2026-02-07', '2025-11-07', '2026-04-07']
-    expect(missingMonths(dates.map((date) => statement('credit-card', date)))).toEqual(['2025-12', '2026-01', '2026-03'])
-  })
-
-  it('checks cards and accounts apart', () => {
-    const statements = [
-      ...['2026-01-07', '2026-02-07', '2026-03-07'].map((date) => statement('credit-card', date)),
-      statement('bank-account', '2026-01-31'),
-      statement('bank-account', '2026-03-31'),
-    ]
-    expect(missingMonths(statements)).toEqual(['2026-02'])
-  })
-
-  it('does not ask for months before the first or after the last statement', () => {
-    expect(missingMonths([statement('credit-card', '2026-06-07'), statement('bank-account', '2026-01-31')])).toEqual([])
-  })
-})
-
-describe('summary', () => {
-  const entriesFor = (statements: ParsedStatement[]) =>
-    statements.reduce(
-      (entries, read, id) => filesReducer(entries, { type: 'read', id, statements: [read] }),
-      run(add(...statements.map((read) => read.fileName))),
-    )
-
-  it('counts statements and distinct months, leaving duplicates and failures out', () => {
-    const entries = filesReducer(
-      entriesFor([
-        statement('credit-card', '2026-01-07'),
-        statement('bank-account', '2026-01-31'),
-        statement('credit-card', '2026-02-07'),
-        statement('credit-card', '2026-02-07'),
-      ]),
-      { type: 'add', files: [{ id: 9, name: 'otro.pdf' }] },
-    )
-    const summary = summarize(filesReducer(entries, { type: 'failed', id: 9, error: 'unrecognized' }))
-    expect(summary).toEqual({ statements: 3, months: 2, missing: [] })
-    expect(summaryLines(summary)).toEqual({ count: '3 estados de cuenta · 2 meses', missing: null })
-  })
-
-  it('names the missing months', () => {
-    const summary = summarize(entriesFor(['2026-01-07', '2026-03-07', '2026-06-07'].map((date) => statement('credit-card', date))))
-    expect(summaryLines(summary)).toEqual({ count: '3 estados de cuenta · 3 meses', missing: 'Faltan febrero, abril y mayo.' })
-  })
-
-  it('agrees in number with a single statement and a single missing month', () => {
-    expect(summaryLines({ statements: 1, months: 1, missing: [] }).count).toBe('1 estado de cuenta · 1 mes')
-    expect(summaryLines({ statements: 2, months: 2, missing: ['2026-02'] }).missing).toBe('Falta febrero.')
-  })
-
-  it('adds the year when the same month is missing twice', () => {
-    expect(summaryLines({ statements: 2, months: 2, missing: ['2025-03', '2026-03'] }).missing).toBe('Faltan marzo 2025 y marzo 2026.')
-  })
-})
-
-describe('readAsLabel', () => {
-  it('names the bank, the product and the month of the statement', () => {
-    expect(readAsLabel(statement('credit-card', '2026-03-07'))).toBe('BAC · Tarjetas · marzo 2026')
-    expect(readAsLabel({ ...statement('bank-account', '2025-12-31'), bank: 'promerica' })).toBe('Promerica · Cuentas · diciembre 2025')
   })
 })

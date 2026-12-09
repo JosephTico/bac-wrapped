@@ -11,7 +11,7 @@ import { supportedLine } from './banks'
 import { cardholderDetail } from './cardholders'
 import { Choice } from './Choice'
 import { loadDemoStatements } from './demo'
-import { FileList } from './FileList'
+import { Statements } from './Statements'
 import { PrivacyNote } from './PrivacyNote'
 import { preloadParser, type StatementFiles } from './useStatementFiles'
 import './upload.css'
@@ -152,7 +152,7 @@ export function UploadPage({
             Los PDF no salen de este dispositivo.
           </p>
         </div>
-        {files.entries.length > 0 && <FileList entries={files.entries} onRemove={files.remove} />}
+        {files.entries.length > 0 && <Statements entries={files.entries} onRemove={files.remove} />}
       </section>
 
       {cardholders.length >= 2 && (

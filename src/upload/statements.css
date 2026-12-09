@@ -1,0 +1,435 @@
+/*
+ * Statements: a calendar of the year, on its own placard (`upload.css`
+ * gives `.files` the placard's ground and ink).
+ *
+ * One cell per month. A mark per kind of statement, told apart by colour,
+ * by shape and by place: the card is a bar on the left, the account a disc
+ * on the right. Filled: loaded. Half: some of the products of that kind.
+ * Dashed and empty: expected, not loaded.
+ */
+
+.files {
+  --card: var(--vinyl-cobalt);
+  --account: var(--vinyl-tomato);
+  --gap-line: color-mix(in oklch, var(--color-on-surface) 50%, transparent);
+
+  container-type: inline-size;
+  display: grid;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  border-radius: var(--radius-md);
+}
+
+.files-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2xs) var(--space-sm);
+}
+
+.files-year {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-size: var(--text-xl);
+  line-height: 1;
+  letter-spacing: var(--tracking-display);
+}
+
+.files-count {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums slashed-zero;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+.months,
+.months-legend,
+.month-files,
+.files-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.months {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-xs);
+}
+
+/* A wide placard: the year in two rows of six. */
+@container (inline-size >= 34rem) {
+  .months {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+/* A month with nothing loaded is an outline to fill; a loaded one is a solid tile. */
+.month {
+  display: grid;
+  align-content: space-between;
+  justify-items: start;
+  gap: var(--space-xs);
+  inline-size: 100%;
+  min-block-size: 3.5rem;
+  padding: var(--space-xs);
+  border: var(--stroke-hair) dashed var(--gap-line);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
+/* A month that cannot be opened takes the focus only when the file it showed is removed. */
+div.month:focus {
+  outline: none;
+}
+
+button.month {
+  cursor: pointer;
+}
+
+.month[data-loaded] {
+  border-style: solid;
+  border-color: transparent;
+  background: var(--button-wash);
+}
+
+.month[aria-expanded='true'] {
+  border-style: solid;
+  border-color: currentColor;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  button.month:hover {
+    background: var(--button-wash-hover);
+  }
+}
+
+button.month:active {
+  scale: 0.97;
+}
+
+.month-name {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+.month-year {
+  font-weight: var(--weight-body);
+}
+
+.month-marks {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2xs);
+}
+
+.mark {
+  flex: none;
+  box-sizing: border-box;
+  block-size: 0.75rem;
+  border: var(--stroke-rule) solid var(--mark);
+}
+
+.mark[data-kind='card'] {
+  --mark: var(--card);
+
+  inline-size: 1.125rem;
+  border-radius: 0.1875rem;
+}
+
+.mark[data-kind='account'] {
+  --mark: var(--account);
+
+  inline-size: 0.75rem;
+  border-radius: 50%;
+}
+
+.mark[data-state='full'] {
+  background: var(--mark);
+}
+
+.mark[data-state='partial'] {
+  background: linear-gradient(90deg, var(--mark) 50%, transparent 50%);
+}
+
+/* Expected and not loaded: the mark's place, empty, in the placard's own ink. No colour of alarm. */
+.mark[data-state='missing'] {
+  border: var(--stroke-hair) dashed var(--color-on-surface);
+}
+
+.mark[data-state='none'] {
+  visibility: hidden;
+}
+
+.months-outside {
+  display: grid;
+  gap: var(--space-2xs);
+}
+
+/* A month of another year carries its year, so its cell is wider: the name stays on one line. */
+.months-outside .months {
+  grid-template-columns: repeat(auto-fill, minmax(5.75rem, 1fr));
+}
+
+.months-outside .month-name {
+  white-space: nowrap;
+}
+
+.months-outside-label {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.months-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs) var(--space-md);
+  font-size: var(--text-sm);
+}
+
+.months-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+}
+
+/* ── A month, opened ───────────────────────────────────────────── */
+
+.month-detail {
+  display: grid;
+  gap: var(--space-xs);
+  padding-block-start: var(--space-sm);
+  border-block-start: var(--stroke-hair) solid var(--placard-line);
+  font-size: var(--text-sm);
+}
+
+.month-detail-title {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: var(--weight-strong);
+}
+
+.month-detail-title::first-letter {
+  text-transform: uppercase;
+}
+
+.month-files {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.month-file {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-sm);
+}
+
+.month-file-text {
+  display: grid;
+  gap: var(--space-3xs);
+  min-inline-size: 0;
+}
+
+.month-statement,
+.month-note {
+  margin: 0;
+}
+
+.month-statement {
+  font-weight: var(--weight-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.month-statement .month-note {
+  font-weight: var(--weight-body);
+}
+
+.month-gap {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  min-block-size: 1.75rem;
+}
+
+/* ── What needs attention: files that could not be used, statements that may be incomplete ── */
+
+.files-list {
+  border-block-start: var(--stroke-hair) solid var(--placard-line);
+}
+
+/* A message, and its controls at the end: room for one action beside the button that removes the file. */
+.file {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'name controls'
+    'read controls';
+  align-items: center;
+  column-gap: var(--space-sm);
+  padding-block: var(--space-xs);
+  border-block-end: var(--stroke-hair) solid var(--placard-line);
+  font-size: var(--text-sm);
+}
+
+.file:last-child {
+  padding-block-end: 0;
+  border-block-end: 0;
+}
+
+/* The end of the name is plain text after the part that gives way, so the cut falls in the middle. */
+.file-name {
+  grid-area: name;
+  display: flex;
+  min-inline-size: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.month-file .file-name {
+  grid-area: auto;
+}
+
+.file-name-head {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* A statement, not a file: set as text, free to wrap. */
+.file-what {
+  display: block;
+  font-family: inherit;
+  font-size: inherit;
+  white-space: normal;
+}
+
+.file-read {
+  grid-area: read;
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  font-weight: var(--weight-strong);
+}
+
+.file-read .icon {
+  flex: none;
+  inline-size: 1.15em;
+  block-size: 1.15em;
+}
+
+/* On cream the danger red can speak; the icon says it without the colour. */
+.file[data-status='error'] .file-read {
+  color: var(--color-danger);
+}
+
+.file-remove {
+  grid-area: controls;
+  margin-inline-end: calc(var(--space-xs) * -1);
+}
+
+.month-file .file-remove {
+  grid-area: auto;
+}
+
+@media (forced-colors: active) {
+  .files {
+    --card: CanvasText;
+    --account: CanvasText;
+  }
+
+  .mark {
+    forced-color-adjust: none;
+  }
+
+  .month[data-loaded] {
+    border-color: CanvasText;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The calendar rises in under the placard, moving nothing above it. */
+  .files {
+    transition:
+      opacity var(--duration-slow) var(--ease-out),
+      translate var(--duration-slow) var(--ease-out);
+
+    @starting-style {
+      opacity: 0;
+      translate: 0 var(--distance-medium);
+    }
+  }
+
+  .month {
+    transition:
+      background-color var(--duration-fast) var(--ease-out),
+      border-color var(--duration-fast) var(--ease-out),
+      scale var(--duration-micro) var(--ease-out);
+  }
+
+  /* A month filling in is the moment: its mark lands, one month after another when a whole year arrives. */
+  .month .mark:not([data-state='none']) {
+    animation: mark-in var(--duration-medium) var(--ease-bounce) backwards;
+    animation-delay: calc(var(--i, 0) * 25ms);
+  }
+
+  .month-detail,
+  .file {
+    animation: file-in var(--duration-fast) var(--ease-smooth-out) backwards;
+  }
+
+  /* A file that could not be used shakes once. */
+  .file[data-status='error'] {
+    animation: file-shake calc(4 * var(--duration-micro)) linear;
+  }
+}
+
+@keyframes mark-in {
+  from {
+    opacity: 0;
+    scale: 0.3;
+  }
+}
+
+@keyframes file-in {
+  from {
+    opacity: 0;
+    translate: 0 var(--distance-small);
+  }
+}
+
+@keyframes file-shake {
+  0% {
+    translate: 0;
+    animation-timing-function: var(--ease-smooth-out);
+  }
+
+  25% {
+    translate: var(--distance-small);
+    animation-timing-function: var(--ease-smooth-out);
+  }
+
+  50% {
+    translate: calc(-1 * var(--distance-small));
+    animation-timing-function: var(--ease-smooth-out);
+  }
+
+  75% {
+    translate: var(--distance-micro);
+    animation-timing-function: var(--ease-smooth-out);
+  }
+
+  100% {
+    translate: 0;
+  }
+}

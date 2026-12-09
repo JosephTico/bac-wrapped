@@ -1,0 +1,236 @@
+import { useMemo, useState, type CSSProperties } from 'react'
+import { AlertIcon, CloseIcon } from '../app/icons'
+import { formatMonthName } from '../format'
+import {
+  FILE_ERROR_MESSAGES,
+  MISSING_MOVEMENTS_NOTE,
+  mayMissMovements,
+  readingProgress,
+  readStatements,
+  statementKey,
+  type FileEntry,
+} from './files'
+import { KIND_LABELS, buildCalendar, describeMonth, missingSentence, monthTitle, productLine, statementLine, type CalendarMonth } from './months'
+import './statements.css'
+
+/** Characters of a file name that stay visible when it is cut in the middle. */
+const NAME_TAIL = 9
+
+const DETAIL_ID = 'month-detail'
+const cellId = (month: string) => `month-${month}`
+
+interface StatementsProps {
+  entries: readonly FileEntry[]
+  onRemove(id: number): void
+}
+
+/**
+ * What has been loaded, as a calendar of the year: one cell per month, a mark
+ * per kind of statement. A month opens to show its statements and remove a
+ * file. Only what needs attention stays as a list: files that could not be
+ * used, and statements that may be incomplete.
+ */
+export function Statements({ entries, onRemove }: StatementsProps) {
+  const calendar = useMemo(() => buildCalendar(entries), [entries])
+  const [openMonth, setOpenMonth] = useState<string | null>(null)
+  const cells = calendar ? [...calendar.months, ...calendar.outside] : []
+  const open = cells.find((cell) => cell.month === openMonth && canOpen(cell)) ?? null
+
+  const progress = readingProgress(entries)
+  const reading = progress.done < progress.total
+  const total = readStatements(entries).length
+  const count = reading ? `Leyendo ${progress.done} de ${progress.total}…` : `${total} ${total === 1 ? 'estado' : 'estados'} de cuenta`
+
+  const failed = entries.filter((entry) => entry.status === 'error')
+  const cautions = entries.flatMap((entry) =>
+    entry.status === 'read' ? entry.statements!.filter(mayMissMovements).map((statement) => ({ entry, statement })) : [],
+  )
+  const lastError = failed.at(-1)
+
+  /** Removing a file takes its row away: the focus goes back to the month, or to the picker when nothing is left. */
+  function remove(id: number, month?: string) {
+    onRemove(id)
+    requestAnimationFrame(() => ((month && document.getElementById(cellId(month))) || document.querySelector<HTMLElement>('.drop-pick'))?.focus())
+  }
+
+  const grid = (months: readonly CalendarMonth[]) => (
+    <ul className="months" role="list">
+      {months.map((cell, index) => (
+        <li key={cell.month} style={{ '--i': index } as CSSProperties}>
+          <MonthCell
+            cell={cell}
+            year={calendar!.year}
+            open={open?.month === cell.month}
+            onToggle={() => setOpenMonth(open?.month === cell.month ? null : cell.month)}
+          />
+        </li>
+      ))}
+    </ul>
+  )
+
+  return (
+    <div className="files">
+      <div className="files-head">
+        {calendar && <h3 className="files-year">{calendar.year}</h3>}
+        <p className="files-count" role="status">
+          <span key={count}>{count}</span>
+          {calendar && !reading && <span className="visually-hidden"> {missingSentence(calendar)}</span>}
+          {lastError && (
+            <span className="visually-hidden">
+              {' '}
+              {lastError.name}: {FILE_ERROR_MESSAGES[lastError.error!]}
+            </span>
+          )}
+        </p>
+      </div>
+
+      {calendar && (
+        <>
+          {grid(calendar.months)}
+          {[false, true].map((counted) => {
+            const months = calendar.outside.filter((cell) => cell.counted === counted)
+            return (
+              months.length > 0 && (
+                <div key={String(counted)} className="months-outside">
+                  <p className="months-outside-label">
+                    Fuera de {calendar.year}: {counted ? `solo cuentan sus movimientos de ${calendar.year}.` : 'no entran en tu Wrapped.'}
+                  </p>
+                  {grid(months)}
+                </div>
+              )
+            )
+          })}
+          <ul className="months-legend" role="list">
+            <li>
+              <span className="mark" data-kind="card" data-state="full" aria-hidden="true" />
+              {KIND_LABELS['credit-card']}
+            </li>
+            <li>
+              <span className="mark" data-kind="account" data-state="full" aria-hidden="true" />
+              {KIND_LABELS['bank-account']}
+            </li>
+          </ul>
+          {open && <MonthDetail cell={open} year={calendar.year} onRemove={(id) => remove(id, open.month)} />}
+        </>
+      )}
+
+      {(failed.length > 0 || cautions.length > 0) && (
+        <ul className="files-list" role="list">
+          {failed.map((entry) => (
+            <li key={entry.id} className="file" data-status="error">
+              <FileName name={entry.name} />
+              <span className="file-read">
+                <AlertIcon />
+                {FILE_ERROR_MESSAGES[entry.error!]}
+              </span>
+              <RemoveButton name={entry.name} onClick={() => remove(entry.id)} />
+            </li>
+          ))}
+          {cautions.map(({ entry, statement }) => (
+            <li key={statementKey(statement)} className="file" data-status="caution">
+              <span className="file-name file-what">
+                {statementLine(statement)} · {formatMonthName(statement.statementDate)} {statement.statementDate.slice(0, 4)}
+              </span>
+              <span className="file-read">{MISSING_MOVEMENTS_NOTE}</span>
+              <RemoveButton name={entry.name} onClick={() => remove(entry.id)} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+/** A month with nothing loaded and nothing expected has nothing to show. */
+const canOpen = (cell: CalendarMonth) => cell.files.length > 0 || cell.missing.length > 0
+
+function MonthCell({ cell, year, open, onToggle }: { cell: CalendarMonth; year: number; open: boolean; onToggle(): void }) {
+  const label = describeMonth(cell, year)
+  const outside = !cell.month.startsWith(`${year}-`)
+  const face = (
+    <>
+      <span className="month-name" aria-hidden="true">
+        {formatMonthName(cell.month).slice(0, 3)}
+        {outside && <span className="month-year"> {cell.month.slice(0, 4)}</span>}
+      </span>
+      {/* Keyed by state, so a mark that fills in is a new element and arrives. */}
+      <span className="month-marks" aria-hidden="true">
+        <span key={`card ${cell.card}`} className="mark" data-kind="card" data-state={cell.card} />
+        <span key={`account ${cell.account}`} className="mark" data-kind="account" data-state={cell.account} />
+      </span>
+    </>
+  )
+  if (!canOpen(cell)) {
+    return (
+      <div id={cellId(cell.month)} className="month" tabIndex={-1}>
+        <span className="visually-hidden">{label}</span>
+        {face}
+      </div>
+    )
+  }
+  return (
+    <button
+      type="button"
+      id={cellId(cell.month)}
+      className="month"
+      data-loaded={cell.files.length > 0 || undefined}
+      aria-label={label}
+      aria-expanded={open}
+      aria-controls={open ? DETAIL_ID : undefined}
+      onClick={onToggle}
+    >
+      {face}
+    </button>
+  )
+}
+
+function MonthDetail({ cell, year, onRemove }: { cell: CalendarMonth; year: number; onRemove(id: number): void }) {
+  const title = monthTitle(cell.month, year)
+  return (
+    <div id={DETAIL_ID} key={cell.month} className="month-detail" role="group" aria-label={title}>
+      <p className="month-detail-title">{title}</p>
+      <ul className="month-files" role="list">
+        {cell.files.map((file) => (
+          <li key={file.entryId} className="month-file">
+            <div className="month-file-text">
+              {file.statements.map((statement) => (
+                <p key={statementKey(statement)} className="month-statement">
+                  {statementLine(statement)}
+                  {mayMissMovements(statement) && <span className="month-note"> {MISSING_MOVEMENTS_NOTE}</span>}
+                </p>
+              ))}
+              <FileName name={file.name} />
+              {file.total > 1 && <p className="month-note">Este PDF trae {file.total} estados de cuenta. Se quitan juntos.</p>}
+            </div>
+            <RemoveButton name={file.name} onClick={() => onRemove(file.entryId)} />
+          </li>
+        ))}
+        {cell.missing.map((product) => (
+          <li key={product.key} className="month-gap">
+            <span className="mark" data-kind={product.kind === 'credit-card' ? 'card' : 'account'} data-state="missing" aria-hidden="true" />
+            Falta {productLine(product)}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+/** Cut in the middle by CSS; the whole name stays in the DOM. */
+function FileName({ name }: { name: string }) {
+  const cut = name.length > NAME_TAIL * 2 ? name.length - NAME_TAIL : name.length
+  return (
+    <span className="file-name" title={name}>
+      <span className="file-name-head">{name.slice(0, cut)}</span>
+      {name.slice(cut)}
+    </span>
+  )
+}
+
+function RemoveButton({ name, onClick }: { name: string; onClick(): void }) {
+  return (
+    <button type="button" className="icon-button file-remove" aria-label={`Quitar ${name}`} onClick={onClick}>
+      <CloseIcon />
+    </button>
+  )
+}
