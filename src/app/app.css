@@ -145,6 +145,12 @@
   stroke-linejoin: round;
 }
 
+/* A mark that is a filled shape, as its owner draws it. */
+.icon-filled {
+  fill: currentColor;
+  stroke: none;
+}
+
 /* ── Fitted block: every line spans the block (see Fitted.tsx) ─── */
 
 .fitted {

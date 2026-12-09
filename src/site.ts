@@ -9,3 +9,6 @@ export const CONTACT = { label: 'github.com/JosephTico', href: 'https://github.c
 
 /** Who made the site, credited in the home page's footer. */
 export const AUTHOR = { name: 'Joseph Vargas', href: 'https://josvar.com' }
+
+/** The project's code. */
+export const SOURCE_URL = 'https://github.com/JosephTico/bac-wrapped'

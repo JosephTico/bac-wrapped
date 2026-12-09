@@ -3,11 +3,9 @@ import { CloseIcon, FileIcon, LockIcon, SendIcon } from '../app/icons'
 import { openModal, useLightDismiss } from '../app/modal'
 import { RouteLink } from '../app/RouteLink'
 import { cue, silent } from '../sound'
+import { SOURCE_URL } from '../site'
 import { AI_HELD_NOTE } from './compat'
 import './privacy-dialog.css'
-
-/** The project's code. */
-const SOURCE_URL = 'https://github.com/JosephTico/bac-wrapped'
 
 interface PrivacyDialogProps {
   open: boolean

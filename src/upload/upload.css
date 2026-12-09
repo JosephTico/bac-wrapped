@@ -584,9 +584,23 @@
   text-underline-offset: 0.2em;
 }
 
-/* One that stands alone has a full-size hit area; one in a sentence keeps its line's height. */
-.upload-footer-link a {
+/* The site's other addresses, side by side, each with its icon and a full-size hit area. One in a sentence keeps its line's height. */
+.upload-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-lg);
+}
+
+.upload-footer-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
   padding-block: var(--space-sm);
+}
+
+.upload-footer-links .icon {
+  inline-size: 1.15em;
+  block-size: 1.15em;
 }
 
 /* The flag stands in the line as a capital would, with an edge of its own: its red band is the page's red. */

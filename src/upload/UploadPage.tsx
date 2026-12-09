@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { CostaRicaFlag, LockIcon } from '../app/icons'
+import { CostaRicaFlag, GitHubIcon, LockIcon } from '../app/icons'
 import { kickLivery } from '../app/kick'
 import { RouteLink } from '../app/RouteLink'
 import { BankRun, Opening } from './intro/OpeningHand'
@@ -18,7 +18,7 @@ import { PrivacyDialog } from './PrivacyDialog'
 import { AI_HELD_NOTE, waitingToStart } from './compat'
 import { preloadParser, type StatementFiles } from './useStatementFiles'
 import { cue, sound } from '../sound'
-import { AUTHOR, TAGLINE } from '../site'
+import { AUTHOR, SOURCE_URL, TAGLINE } from '../site'
 import { Preview } from './intro/Preview'
 import './upload.css'
 
@@ -282,8 +282,16 @@ export function UploadPage({
           </a>
           : no está afiliado a BAC ni a ningún otro banco. Los nombres y las marcas de los bancos pertenecen a sus dueños.
         </p>
-        <p className="upload-footer-link">
-          <RouteLink to="privacy">Política de privacidad</RouteLink>
+        <p className="upload-footer-links">
+          <RouteLink to="privacy">
+            <LockIcon />
+            Política de privacidad
+          </RouteLink>
+          <a href={SOURCE_URL} target="_blank" rel="noopener">
+            <GitHubIcon />
+            Código fuente
+            <span className="visually-hidden"> (se abre en otra pestaña)</span>
+          </a>
         </p>
       </footer>
       <Opening names={runs ? RUN_NAMES.length : 0} />
