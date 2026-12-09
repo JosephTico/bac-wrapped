@@ -74,9 +74,12 @@ const CATEGORY_PERSONAS: Partial<Record<CategoryId, { threshold: number; title: 
 
 /** A category persona needs at least this many purchases: one coffee is not a habit. */
 const CATEGORY_PERSONA_MIN_PURCHASES = 3
-/** SINPE Móvil sends in the period that make SINPE the persona on its own. */
-const SINPE_PERSONA_SENDS = 60
-/** SINPE Móvil sends below which SINPE volume never makes the persona. */
+/**
+ * SINPE Móvil sends below which SINPE is not worth naming even when it is all
+ * there is to tell. It never competes with the other personas: nearly
+ * everyone in Costa Rica sends SINPE all the time, so a lot of it says
+ * nothing about a person whose card purchases can be read.
+ */
 const SINPE_PERSONA_MIN_SENDS = 10
 /** Card purchases below which the payday comparison is noise. */
 const PAYDAY_PERSONA_MIN_PURCHASES = 30
@@ -87,7 +90,11 @@ const TRAVEL_PERSONA_COUNTRIES = 2
 /** Card spend on paydays, as a multiple of other days, that makes the payday persona. */
 const PAYDAY_PERSONA_MULTIPLIER = 2
 
-/** The local persona, from category shares, travel, payday spend and SINPE volume, quoting only the user's own numbers. */
+/**
+ * The local persona, from category shares, travel and payday spend, quoting
+ * only the user's own numbers. SINPE names it only when there are no card
+ * purchases to read (accounts alone).
+ */
 export function buildPersona(data: WrappedData): Persona {
   const candidates: Candidate[] = []
   for (const category of data.categories ?? []) {
@@ -108,15 +115,6 @@ export function buildPersona(data: WrappedData): Persona {
       title: 'Quincena en llamas',
       strength: multiplier / PAYDAY_PERSONA_MULTIPLIER,
       reason: `El día de pago y los dos siguientes gastás ${formatDecimal(multiplier)} veces lo de un día normal.`,
-    })
-  }
-  if (data.sinpe && data.sinpe.sent.count >= SINPE_PERSONA_MIN_SENDS) {
-    const sinpeReason = `Mandaste ${formatCount(data.sinpe.sent.count)} SINPE Móvil por ${formatColones(data.sinpe.sent.totalCrc)}.`
-    const byVolume = data.totals.spent.totalCrc > 0 ? data.sinpe.sent.totalCrc / data.totals.spent.totalCrc : Infinity
-    candidates.push({
-      title: 'SINPE en las venas',
-      strength: Math.max(data.sinpe.sent.count / SINPE_PERSONA_SENDS, byVolume),
-      reason: sinpeReason,
     })
   }
 
@@ -140,6 +138,12 @@ export function buildPersona(data: WrappedData): Persona {
     return {
       title: 'De todo un poco',
       reason: `Hiciste ${plural(data.totals.purchases, 'compra', 'compras')} en ${plural(data.totals.merchants, 'comercio', 'comercios')}.`,
+    }
+  }
+  if (data.sinpe && data.sinpe.sent.count >= SINPE_PERSONA_MIN_SENDS) {
+    return {
+      title: 'SINPE en las venas',
+      reason: `Mandaste ${formatCount(data.sinpe.sent.count)} SINPE Móvil por ${formatColones(data.sinpe.sent.totalCrc)}.`,
     }
   }
   if (strongest) return { title: strongest.title, reason: strongest.reason }

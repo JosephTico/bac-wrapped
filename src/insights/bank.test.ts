@@ -215,6 +215,23 @@ describe('salary', () => {
   })
 })
 
+describe('persona and SINPE', () => {
+  // Far more SINPE than anyone needs to be called a heavy user, for more money than the card spend.
+  const sends = Array.from({ length: 200 }, (_, i) => sinpe(`2026-${String(1 + (i % 12)).padStart(2, '0')}-10`, 20000, 'out'))
+
+  it('never names the persona for SINPE when there are card purchases to read: nearly everyone sends a lot of it', () => {
+    const card = { id: 'cc:1111', kind: 'credit-card' as const, label: 'VISA ···1111' }
+    const buys = Array.from({ length: 12 }, (_, i) => tx({ date: `2026-${String(1 + i).padStart(2, '0')}-05`, amount: 8000, kind: 'purchase', description: 'TIENDA UNO', accountId: card.id }))
+    const data = buildWrapped(statementSet([...accounts, card], [...sends, ...buys]))
+    expect(data.sinpe!.sent.count).toBe(200)
+    expect(data.persona.title).not.toBe('SINPE en las venas')
+  })
+
+  it('falls back on SINPE when accounts are all there is', () => {
+    expect(buildWrapped(statementSet(accounts, sends)).persona.title).toBe('SINPE en las venas')
+  })
+})
+
 describe('deductions', () => {
   it('sums the months of salary, each estimated on its own net', () => {
     const rows = quincenas([1, 2, 3, 4, 5, 6], () => 425000)
