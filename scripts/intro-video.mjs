@@ -19,8 +19,9 @@
  *   the cover comes forward, and its picture in the hand is a photograph of the board at that
  *   size, taken first (the site's own is made for a board 9rem wide);
  * - the board's pause button is out of the picture: nobody can press it in a video;
- * - the ending card adds two lines that are not on the page as lines of their own: the sentence
- *   under the wordmark, read from the page, and the address.
+ * - the ending card adds two things that are not on the page as such: the sentence under the
+ *   wordmark, read from the page, and the address, in the page's start button with the arrow
+ *   it gives a link that leaves it.
  *
  * The page runs `SLOW` times slower than written while it is filmed, its clock and its CSS
  * animations alike, and the video takes one frame for each of its own from what Chrome drew.
@@ -124,13 +125,19 @@ const FILM_CSS = `
 
 /* The ending card's lines, set behind the board: in the type of the sentence under the wordmark on the page. */
 .film-line { position: fixed; z-index: 29; margin: 0; color: var(--color-fg); font-family: var(--font-body); font-weight: var(--weight-strong); line-height: var(--leading-snug); text-wrap: balance; opacity: 0; }
+/* The address is in the page's start button, sized by its line. A picture of a button: it does not land as one that has just become ready. */
+:root .film-line .button { gap: 0.4em; min-block-size: 0; padding: 0.62em 1.1em; line-height: 1; white-space: nowrap; animation: none; }
+:root .film-line .button .icon { inline-size: 0.9em; block-size: 0.9em; stroke-width: 2.6; }
 
-/* The last story turns away as every story does, with no story behind it: the card is what it leaves. The board is gone before the reel would land on its next. */
+/*
+ * The last story turns away as every story does, with no story behind it: the card is what it leaves. The board is gone before
+ * the reel would land on its next, and gone by its opacity: a turning face is made visible by the page, whatever holds it.
+ */
 :root[data-film-end] :is(.intro-frame, .intro-screen, .reel) { background: none !important; outline-color: transparent; }
 :root[data-film-end] .reel-face[data-role='next'] { visibility: hidden !important; }
 :root[data-film-end] .intro-frame { animation: film-gone 1ms linear ${TURN - 10}ms forwards; }
 :root[data-film-end] .film-line { animation: film-line 450ms ${OUT} calc(${TURN - 50}ms + var(--nth) * 140ms) both; }
-@keyframes film-gone { to { visibility: hidden; } }
+@keyframes film-gone { to { opacity: 0; visibility: hidden; } }
 @keyframes film-line { from { opacity: 0; translate: 0 0.6em; } to { opacity: 1; translate: 0 0; } }
 `
 
@@ -175,23 +182,27 @@ function film(css, host) {
     press: () => document.querySelector('.intro-pause').click(),
     /**
      * Behind the board: the ending card's lines, under the wordmark and from its left edge, as the sentence is on the page.
-     * The sentence is the page's own; the address stands apart from it, lower. Returns where everything stands.
+     * The sentence is the page's own. The address stands apart from it, lower, in the page's start button, with the arrow
+     * the privacy dialog gives its link to the source code. Returns where everything stands.
      */
     card() {
       const mark = document.querySelector('.upload-wordmark').getBoundingClientRect()
       const main = document.querySelector('main.upload')
-      const line = (name, text, top, nth) => {
+      const line = (top, nth, size, ...content) => {
         const element = document.createElement('p')
         element.className = 'film-line'
-        element.setAttribute('data-line', name)
-        element.textContent = text
-        element.style.cssText = `left: ${mark.left}px; top: ${top}px; inline-size: ${mark.width}px; font-size: ${mark.width * 0.076}px; --nth: ${nth}`
+        element.append(...content)
+        element.style.cssText = `left: ${mark.left}px; top: ${top}px; inline-size: ${mark.width}px; font-size: ${mark.width * size}px; --nth: ${nth}`
         main.append(element)
-        return element.getBoundingClientRect()
+        return element
       }
-      const sentence = line('sentence', document.querySelector('.upload-lead').textContent, mark.bottom + mark.height * 0.26, 0)
-      const address = line('address', host, sentence.bottom + mark.height * 0.5, 1)
-      return { mark: [mark.top, mark.bottom], sentence: [sentence.top, sentence.bottom], address: [address.top, address.bottom], height: innerHeight }
+      const sentence = line(mark.bottom + mark.height * 0.26, 0, 0.076, document.querySelector('.upload-lead').textContent).getBoundingClientRect()
+      const button = document.createElement('span')
+      button.className = 'button button-primary'
+      button.append(host, ...[document.querySelector('.privacy-dialog-links .icon')?.cloneNode(true)].filter(Boolean))
+      line(sentence.bottom + mark.height * 0.42, 1, 0.062, button)
+      const address = button.getBoundingClientRect()
+      return { mark: [mark.top, mark.bottom], sentence: [sentence.top, sentence.bottom], address: [address.top, address.bottom], wide: address.width / mark.width, height: innerHeight }
     },
     /** Once round: when the reel turns back to its first story, that turn is the end. The livery surges, as when the page leads on. */
     endOnceRound(first) {
@@ -367,6 +378,9 @@ try {
     last = now
   }
   say(ended, `${last.story} turns away onto the ending card; ${stories} stories`)
+  // Behind the card the reel has landed on its next story: it stops there.
+  await until('the last turn', (now) => now.now >= ended + TURN + 150)
+  await ask('window.__film.press()')
   const end = ended + TURN + CARD_STANDS
   await until('the end', (now) => now.now >= end, (TURN + CARD_STANDS) / 1000 + 5)
   say(end, 'the end')
