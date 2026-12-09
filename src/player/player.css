@@ -347,7 +347,7 @@ html:has(.player) {
   cursor: default;
 }
 
-:is(.player-close, .player-download, .player-nav) svg {
+:is(.player-close, .player-nav) svg {
   inline-size: 1.5rem;
   block-size: 1.5rem;
   fill: none;
@@ -399,14 +399,17 @@ html:has(.player) {
 
 /* ── Share bar: part of its story, arrives when the story settles and turns with it ── */
 
+/*
+ * One pill, centred: 60cqi wide (the middle of the frame, 20cqi in from each
+ * edge), as tall as before. A narrower, centred pill reads as the one action
+ * of the story; a full-width one read as a bar waiting for a second button.
+ */
 .player-share {
   position: absolute;
   inset-block-start: 88cqb;
-  inset-inline: 6cqi;
+  inset-inline: 20cqi;
   block-size: max(7cqb, var(--tap-target));
   display: flex;
-  align-items: stretch;
-  gap: 2cqi;
   opacity: 0;
   isolation: isolate;
 }
@@ -429,49 +432,22 @@ html:has(.player) {
   opacity: 1;
 }
 
-.player-share-button,
-.player-download {
+.player-share-button {
   display: grid;
   place-items: center;
+  flex: 1;
+  padding-inline: var(--space-lg);
   border: 0;
   border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
   font: inherit;
+  font-size: var(--story-text-body);
+  font-weight: var(--weight-strong);
   cursor: pointer;
 }
 
-.player-share-button {
-  flex: 1;
-  padding-inline: var(--space-lg);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-  font-size: var(--story-text-body);
-  font-weight: var(--weight-strong);
-}
-
-.player-download {
-  flex: none;
-  aspect-ratio: 1;
-  min-inline-size: var(--tap-target);
-  padding: 0;
-  /*
-   * A tint of the ink cut against the board. Mixed in oklab: in oklch the hue
-   * travels between the two and a navy ink on fluor comes out green.
-   */
-  background: color-mix(in oklab, var(--color-fg) 16%, var(--color-bg));
-  color: var(--color-fg);
-}
-
-.player-share-error {
-  position: absolute;
-  inset-block-end: calc(100% + var(--space-xs));
-  inset-inline: 0;
-  margin: 0;
-  font-size: var(--story-text-note);
-  font-weight: var(--weight-strong);
-  text-align: center;
-}
-
-:is(.player-close, .player-key, .player-share-button, .player-download, .player-nav):focus-visible {
+:is(.player-close, .player-key, .player-share-button, .player-nav):focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 3px;
 }
@@ -484,10 +460,6 @@ html:has(.player) {
   .player-share-button:hover {
     background: var(--color-accent-hover);
   }
-
-  .player-download:hover {
-    background: color-mix(in oklab, var(--color-fg) 24%, var(--color-bg));
-  }
 }
 
 .player-share-button:active {
@@ -495,12 +467,12 @@ html:has(.player) {
   scale: var(--scale-medium);
 }
 
-:is(.player-close, .player-download, .player-key, .player-nav:not(:disabled)):active {
+:is(.player-close, .player-key, .player-nav:not(:disabled)):active {
   scale: var(--scale-large);
 }
 
 .player:not([data-reduced-motion]) {
-  :is(.player-close, .player-download, .player-key, .player-share-button, .player-nav) {
+  :is(.player-close, .player-key, .player-share-button, .player-nav) {
     transition: scale var(--duration-micro) var(--ease-out);
   }
 

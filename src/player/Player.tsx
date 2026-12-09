@@ -1,7 +1,5 @@
 import { memo, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import type { WrappedData } from '../insights/types'
-import { renderPoster } from '../share/poster'
-import { downloadBlob, posterFileName } from '../share/share'
 import { ShareSheet } from '../share/ShareSheet'
 import type { StoryId } from '../stories/ids'
 import { STORIES } from '../stories/registry'
@@ -93,7 +91,6 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
   const [waiting, setWaiting] = useState(false)
   const [heldVisit, setHeldVisit] = useState<VisitHold>(null)
   const [settledEpoch, setSettledEpoch] = useState(-1)
-  const [downloadFailed, setDownloadFailed] = useState(false)
   const hidden = usePageHidden()
   const reducedMotion = useReducedMotion()
 
@@ -125,7 +122,6 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
     setPosition(next)
     setLeaving(leavingRef.current)
     setWaiting(false)
-    setDownloadFailed(false)
   }, [])
 
   /**
@@ -384,7 +380,8 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
       press.current.held = true
       setHeld(true)
     }, HOLD_MS)
-    press.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, timer, held: false, moved: false }
+    // A press that starts mid-turn (on a panel turning away, whose buttons are inert) only stops the turn, even if the turn lands first.
+    press.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, timer, held: false, moved: !landedRef.current }
   }
   function onPointerMove(event: PointerEvent<HTMLDivElement>) {
     const started = press.current
@@ -395,22 +392,11 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
     const started = press.current
     if (!started || started.pointerId !== event.pointerId) return
     endPress()
-    // A tap that stops a turn only stops it.
-    if (started.moved || started.held || !landedRef.current) return
+    // A tap that stops a turn only stops it, and one released on a control belongs to the control.
+    if (started.moved || started.held || !landedRef.current || isControl(event.target)) return
     const box = event.currentTarget.getBoundingClientRect()
     const direction = tapMove(event.clientX - box.left, event.clientY - box.top, box.width, box.height)
     if (direction) go(direction)
-  }
-
-  async function download() {
-    if (!current) return
-    setDownloadFailed(false)
-    try {
-      downloadBlob(await renderPoster(current, data, { theme }), posterFileName(current, data))
-    } catch (error) {
-      console.error(error)
-      setDownloadFailed(true)
-    }
   }
 
   const onSettled = useCallback((epoch: number) => setSettledEpoch(epoch), [])
@@ -458,12 +444,10 @@ export function Player({ data, sample = false, initialStory, initialPaused = fal
                 reducedMotion={reducedMotion}
                 epoch={epoch}
                 barShown={state !== 'idle' && settledEpoch === epoch}
-                downloadFailed={state === 'active' && downloadFailed}
                 setWaiting={setWaiting}
                 onControl={onControl}
                 onSettled={onSettled}
                 setStepHandler={setStepHandler}
-                onDownload={download}
                 actions={actions}
               />
             )
@@ -537,19 +521,17 @@ interface PanelProps {
   epoch: number
   /** The story has settled: its share bar is there. */
   barShown: boolean
-  downloadFailed: boolean
   setWaiting(waiting: boolean): void
   /** A control inside the story was activated: the visit stops auto-advancing. */
   onControl(): void
   onSettled(epoch: number): void
   setStepHandler: StorySlotState['setStepHandler']
-  onDownload(): void
   actions: StoryActions
 }
 
 const Panel = memo(function Panel(props: PanelProps) {
-  const { index, story, theme, data, label, mounted, state, playing, reducedMotion, epoch, barShown, downloadFailed } = props
-  const { setWaiting, onControl, onSettled, setStepHandler, onDownload, actions } = props
+  const { index, story, theme, data, label, mounted, state, playing, reducedMotion, epoch, barShown } = props
+  const { setWaiting, onControl, onSettled, setStepHandler, actions } = props
   const active = state === 'active'
   // A leaving story keeps its visit and stops in place; only the playing one talks to the player.
   const slot = useMemo<StorySlotState>(
@@ -601,18 +583,8 @@ const Panel = memo(function Panel(props: PanelProps) {
             </StorySlotContext>
             {shareBar && (
               <div className="player-share" data-shown={barShown || undefined} inert={!barShown || !active}>
-                {downloadFailed && (
-                  <p className="player-share-error" role="alert">
-                    No se pudo crear la imagen. Probá de nuevo.
-                  </p>
-                )}
                 <button type="button" className="player-share-button" onClick={actions.share}>
                   Compartir
-                </button>
-                <button type="button" className="player-download" aria-label="Descargar imagen" onClick={onDownload}>
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" />
-                  </svg>
                 </button>
               </div>
             )}
