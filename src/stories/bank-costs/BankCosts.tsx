@@ -49,7 +49,7 @@ function BankCostsStory({ data, costs }: { data: WrappedData; costs: BankCostsIn
   })
 
   return (
-    <Story story={story} livery="arc" teaser={teaser(data.banks.length)} className="costs">
+    <Story story={story} livery="arc" teaser={teaser(costs, data.banks.length)} className="costs">
       {list.map((row, index) => (
         <At key={row.id} y={y.rows + index * y.row} h={y.row} to={END} className="costs-row">
           <Line size={y.compact ? 'body' : 'lead'} className="costs-label">

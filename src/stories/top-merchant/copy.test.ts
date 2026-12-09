@@ -1,7 +1,7 @@
 import { describe as suite, expect, it } from 'vitest'
 import type { MerchantStat, WrappedData } from '../../insights/types'
 import { claim } from '../big-night/copy'
-import { blockLines } from '../cover/copy'
+import { blockLines, line as coverLine } from '../cover/copy'
 import { lines as regularLines } from '../regular/copy'
 import { factList } from '../top-merchants/copy'
 import { clues, describe, details, HABIT_FROM } from './copy'
@@ -74,5 +74,14 @@ suite('one month of statements', () => {
     expect(claim(1)).toEqual(['TU SALIDA', 'MÁS CARA', 'DEL MES'])
     expect(claim(4)).toEqual(['TU SALIDA', 'MÁS CARA'])
     expect(claim(12)).toEqual(['TU SALIDA', 'MÁS CARA', 'DEL AÑO'])
+  })
+
+  it('says so in the cover line, with or without a name', () => {
+    const top = merchant({})
+    expect(coverLine(loaded(top, 1))).toBe('Este es tu mes.')
+    expect(coverLine(loaded(top, 4))).toBe('Estos son tus 4 meses.')
+    expect(coverLine(loaded(top, 11))).toBe('Este es tu año.')
+    expect(coverLine({ ...loaded(top, 11), firstName: 'Valeria' })).toBe('Valeria, este es tu año.')
+    expect(coverLine({ ...loaded(top, 4), firstName: 'Valeria' })).toBe('Valeria, estos son tus 4 meses.')
   })
 })

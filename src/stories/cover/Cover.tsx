@@ -24,7 +24,8 @@ export function Cover({ data }: StoryProps) {
         <Line className="cover-line">{line(data)}</Line>
         <Tag className="cover-tag">{tag(data)}</Tag>
       </At>
-      <At y={89} className="cover-hint">
+      {/* Under the sweep, where the ground is wide enough for the longer of its two wordings. */}
+      <At y={91} className="cover-hint">
         {/* A line of the story, so it moves clear of the livery as any other text does. */}
         <Line size="note">
           <TouchLabel story="cover" gesture="start" place="flow" />

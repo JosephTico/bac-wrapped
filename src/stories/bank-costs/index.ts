@@ -5,7 +5,7 @@ import { poster } from './poster'
 
 const bankCosts: StoryDefinition = {
   id: 'bank-costs',
-  title: 'Lo que cobró el banco',
+  title: 'Costos del banco',
   // Two seconds over the storyboard: the verdict's amount counts up and lands last. A row past the third adds 0.4 s.
   duration: (data) => (data.bankCosts ? seconds(data.bankCosts) : 10),
   theme: 'night',

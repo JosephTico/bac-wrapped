@@ -15,8 +15,13 @@ export const TOUCH = {
   open: 'Tocá para ver',
   /** One of several is the answer. */
   choose: 'Tocá tu respuesta',
-  /** The whole screen: the only label that does not point at an element. */
-  start: 'Tocá para empezar',
+  /** `cover`, the only label that points at no element: the way to the next story. An arrow is drawn before it, pointing the way the finger moves. */
+  start: 'Deslizá para empezar',
 } as const
 
 export type TouchGesture = keyof typeof TOUCH
+
+/** What a label says instead to a person with a mouse and no touch screen, where its own words would not be true. */
+export const TOUCH_WITH_MOUSE: Partial<Record<TouchGesture, string>> = {
+  start: 'Hacé clic para empezar',
+}

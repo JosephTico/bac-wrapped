@@ -14,6 +14,7 @@ const MEASURES = {
   '--hole': `${TICKET.hole}cqi`,
   '--pad': `${TICKET.pad}cqi`,
   '--column-gap': `${TICKET.columnGap}cqi`,
+  '--route': `${TICKET.route}cqi`,
   '--heading': `${TICKET.heading}cqi`,
   '--heading-block': `${TICKET.headingBlock}cqi`,
   '--stat-unit-gap': `${TICKET.statUnitGap}cqi`,

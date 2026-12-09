@@ -29,6 +29,11 @@
   border-block-start: var(--hole) dotted var(--color-bg);
 }
 
+/* The title is fitted at the ticket's own size, between two steps of the story scale. */
+.summary-route [data-size] {
+  --kit-size: var(--route);
+}
+
 .summary-route {
   display: grid;
   align-content: center;

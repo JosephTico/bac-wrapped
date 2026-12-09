@@ -3,7 +3,7 @@ import { CATEGORY_LABELS } from '../../insights/labels'
 import type { WrappedData } from '../../insights/types'
 
 export const HEADING = 'TU GASTO, MES A MES'
-export const PEAK = 'pico'
+export const PEAK = 'más gasto'
 export const QUIETEST = 'el más tranquilo'
 export const EMPTY = 'sin compras'
 /** With a longer coverage only the last twelve months show. */

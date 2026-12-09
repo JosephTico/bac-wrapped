@@ -1,9 +1,14 @@
 import { formatColones, pluralNoun } from '../../format'
 import type { BankCostsInsight, WrappedData } from '../../insights/types'
 
-/** The year may mix statements of several banks: the costs are summed, and every line then speaks of `los bancos`. */
-export function teaser(banks: number): string {
-  return banks > 1 ? 'Los bancos también cobraron su pasaje.' : 'El banco también cobró su pasaje.'
+/**
+ * The line that opens the story. The year may mix statements of several
+ * banks, and the story also shows when nothing was charged and the accounts
+ * only earned interest.
+ */
+export function teaser(costs: BankCostsInsight, banks: number): string {
+  if (costs.interest.totalCrc + costs.fees.totalCrc > 0) return banks > 1 ? 'Los bancos también te cobraron.' : 'El banco también te cobró.'
+  return banks > 1 ? 'Los bancos te pagaron intereses.' : 'El banco te pagó intereses.'
 }
 
 const EXTRA = 'No pagaste intereses de tarjeta.'

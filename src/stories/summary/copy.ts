@@ -7,7 +7,7 @@ export const BUTTONS = { share: 'Compartir', again: 'Ver de nuevo', startOver: '
 export const FOOT = 'BAC Wrapped'
 
 export function route(data: WrappedData): string {
-  return `RUTA ${data.year}`
+  return `RESUMEN ${data.year}`
 }
 
 /** The persona title in caps: one line, or two when it is long. */
@@ -48,7 +48,7 @@ export function stats(data: WrappedData): Stat[] {
     list.push({ id: 'spent', figure: formatColones(totals.spent.totalCrc), unit: 'con tarjeta', count: { to: totals.spent.totalCrc, format: formatColones }, money: true })
     list.push(counted('purchases', totals.purchases, 'compra', 'compras'))
   }
-  if (months) list.push({ id: 'peak', figure: formatMonthName(months.peak), unit: 'mes pico' })
+  if (months) list.push({ id: 'peak', figure: formatMonthName(months.peak), unit: 'mes de más gasto' })
   if (travel) list.push(counted('countries', travel.countries, 'país', 'países'))
   else if (sinpe) list.push(counted('sinpe', sinpe.sent.count, 'SINPE enviado', 'SINPE enviados'))
   else if (salary) list.push(counted('paydays', salary.paydays, 'día de pago', 'días de pago'))
@@ -63,6 +63,6 @@ export function describe(data: WrappedData): string {
   if (names.length > 0) parts.push(`Donde más gastaste: ${names.join(', ')}.`)
   const labels = categories(data).map((category) => category.label)
   if (labels.length > 0) parts.push(`En qué se te fue: ${labels.join(', ')}.`)
-  if (months) parts.push(`Tu mes pico fue ${formatMonthName(months.peak)}.`)
+  if (months) parts.push(`Tu mes de más gasto fue ${formatMonthName(months.peak)}.`)
   return parts.join(' ')
 }

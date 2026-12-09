@@ -16,9 +16,12 @@ export function blockLines(data: WrappedData): [string, string, string] {
   return [word ? `TU ${word.toLocaleUpperCase('es')}` : `TUS ${months} MESES`, 'EN PLATA', String(data.year)]
 }
 
-/** The line under the year. The route is one of the few places the theme shows in the words. */
+/** The line under the year: `Valeria, este es tu año.`, a month or the months the statements cover. */
 export function line(data: WrappedData): string {
-  return data.firstName ? `${data.firstName}, esta es tu ruta.` : 'Esta es tu ruta.'
+  const { months } = data.coverage
+  const word = span(months)
+  const what = word ? `este es tu ${word}.` : `estos son tus ${months} meses.`
+  return data.firstName ? `${data.firstName}, ${what}` : `${what.charAt(0).toUpperCase()}${what.slice(1)}`
 }
 
 /** How much was read: `12 estados de cuenta · 12 meses`. */

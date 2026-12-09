@@ -37,7 +37,7 @@ export function poster(poster: Poster, data: WrappedData): void {
       }
     }
 
-    const head = { ...inner, size: 'figure', color: INK } as const
+    const head = { ...inner, size: poster.cqi(TICKET.route), color: INK } as const
     const headHeight = poster.fitted([route(data)], { ...head, x: OFF, y: 0 }).bottom
     poster.fitted([route(data)], { ...head, y: box.y + (first - box.y - headHeight) / 2 })
 

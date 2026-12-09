@@ -412,15 +412,67 @@
   cursor: inherit;
 }
 
+/*
+ * A label with other words for a mouse shows one of the two. The primary
+ * pointer decides: a mouse that can hover gets the mouse's words, everything
+ * else (a finger, a pen, a remote) the touch ones.
+ */
+.kit-touch-words[data-input='mouse'] {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kit-touch-words[data-input='touch'] {
+    display: none;
+  }
+
+  .kit-touch-words[data-input='mouse'] {
+    display: inline;
+  }
+}
+
+/* The cover's arrow: drawn in the hand of the player's icons, as tall as 1.7 capitals and centred on them. */
+.kit-touch-arrow {
+  /* The page's reset makes every svg a block. */
+  display: inline-block;
+  inline-size: 1.2em;
+  inline-size: 1.7cap;
+  block-size: 1.2em;
+  block-size: 1.7cap;
+  margin-inline-end: 0.6em;
+  vertical-align: -0.25em;
+  vertical-align: -0.35cap;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 @keyframes kit-touch-breathe {
   to {
     opacity: 0.4;
   }
 }
 
-/* The words breathe in opacity, slowly, while the story plays; nothing moves. */
+@keyframes kit-touch-drift {
+  to {
+    translate: -0.3em 0;
+  }
+}
+
+/*
+ * The words breathe in opacity, slowly, while the story plays; they do not
+ * move. The cover's arrow drifts the way the finger goes, in step with the
+ * breathing: one rhythm, not two.
+ */
 @media (prefers-reduced-motion: no-preference) {
   [data-playing] [data-active] .kit-touch-words {
     animation: kit-touch-breathe 2.4s var(--ease-in-out) infinite alternate;
+  }
+
+  [data-playing] [data-active] .kit-touch-arrow {
+    animation: kit-touch-drift 2.4s var(--ease-in-out) infinite alternate;
   }
 }

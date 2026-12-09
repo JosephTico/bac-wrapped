@@ -23,6 +23,8 @@ export const TICKET = {
   hole: 1.4,
   pad: 4,
   columnGap: 4,
+  /** The title's type size: the largest at which `RESUMEN {year}` is one fitted line across the ticket, near 56% of its width axis. */
+  route: 15,
   /** A column heading: its type size, and the block it takes before the first entry. */
   heading: 3,
   headingBlock: 6.4,

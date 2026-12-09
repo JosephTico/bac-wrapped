@@ -19,10 +19,18 @@ const words = (text: string) => text.replace(/\s+/g, ' ')
 
 suite('bank-costs copy with several banks', () => {
   it('speaks of one bank in the singular and of several in the plural', () => {
-    expect(teaser(1)).toBe('El banco también cobró su pasaje.')
-    expect(teaser(2)).toBe('Los bancos también cobraron su pasaje.')
+    expect(teaser(costs(), 1)).toBe('El banco también te cobró.')
+    expect(teaser(costs(), 2)).toBe('Los bancos también te cobraron.')
+    expect(teaser(costs({ fees: crc(0), feeLines: [], interest: crc(1_500) }), 1)).toBe('El banco también te cobró.')
     expect(verdictLines(costs(), 1).slice(0, 2)).toEqual(['El banco', 'te costó'])
     expect(verdictLines(costs(), 3).slice(0, 2)).toEqual(['Los bancos', 'te costaron'])
+  })
+
+  it('opens on the interest earned when nothing was charged', () => {
+    const earnedOnly = costs({ fees: crc(0), feeLines: [], interestEarned: crc(3_850) })
+    expect(teaser(earnedOnly, 1)).toBe('El banco te pagó intereses.')
+    expect(teaser(earnedOnly, 2)).toBe('Los bancos te pagaron intereses.')
+    expect(rows(earnedOnly).map((row) => row.kind)).toEqual(['earned'])
   })
 
   it('keeps the plural when the accounts earned more than the banks charged', () => {

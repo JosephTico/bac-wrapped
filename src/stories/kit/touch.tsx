@@ -1,6 +1,6 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import type { StoryId } from '../ids'
-import { TOUCH, type TouchGesture } from './copy'
+import { TOUCH, TOUCH_WITH_MOUSE, type TouchGesture } from './copy'
 
 const CONTROLS = 'a[href], button, input, select, textarea, label, summary, [role="button"], [data-interactive]'
 
@@ -47,12 +47,17 @@ export interface TouchLabelProps {
  * It leaves the moment the person taps any control in the story and does not
  * come back on a replay. It is decoration for assistive tech (the button's
  * own name says what it does) and is not part of any poster.
+ *
+ * `start` is the cover's: a swipe, with an arrow drawn before the words that
+ * points the way the finger moves and drifts that way a little. With a mouse
+ * and no touch screen it says what is true there, without the arrow.
  */
 export function TouchLabel({ story, gesture, place = 'under-start', onTap }: TouchLabelProps) {
   const element = useRef<HTMLSpanElement>(null)
   const done = useSyncExternalStore(subscribe, () => touched.has(story))
   const pointsAtElement = gesture !== 'start'
   const shown = !(done && pointsAtElement)
+  const mouse = TOUCH_WITH_MOUSE[gesture]
 
   useEffect(() => {
     const root = element.current?.closest('.kit-story')
@@ -77,8 +82,20 @@ export function TouchLabel({ story, gesture, place = 'under-start', onTap }: Tou
       onClick={onTap}
       aria-hidden="true"
     >
-      {/* The label's own opacity is the timeline's fade-in; the breathing is this span's. */}
-      <span className="kit-touch-words">{TOUCH[gesture]}</span>
+      {/* The label's own opacity is the timeline's fade-in; the breathing is these spans'. */}
+      <span className="kit-touch-words" data-input={mouse ? 'touch' : undefined}>
+        {gesture === 'start' && (
+          <svg className="kit-touch-arrow" viewBox="0 0 24 24">
+            <path d="M21 12H3M9 6l-6 6 6 6" />
+          </svg>
+        )}
+        {TOUCH[gesture]}
+      </span>
+      {mouse && (
+        <span className="kit-touch-words" data-input="mouse">
+          {mouse}
+        </span>
+      )}
     </span>
   )
 }
