@@ -44,6 +44,15 @@ export function SendIcon() {
   )
 }
 
+/** The way back. */
+export function BackIcon() {
+  return (
+    <Icon>
+      <path d="M19 12H5M11 6l-6 6 6 6" />
+    </Icon>
+  )
+}
+
 /** Something that stays on the device. */
 export function LockIcon() {
   return (

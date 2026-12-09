@@ -1,5 +1,5 @@
 import { Fitted } from '../app/Fitted'
-import { CloseIcon } from '../app/icons'
+import { BackIcon } from '../app/icons'
 import { RouteLink } from '../app/RouteLink'
 import { BANK_NAMES } from '../domain/types'
 // The registry, not the parser's index: that one brings pdf.js with it.
@@ -43,8 +43,9 @@ export function PrivacyPage({ arrived }: PrivacyPageProps) {
         <RouteLink to="home" className="policy-home" aria-label="Volver a BAC Wrapped">
           <Fitted as="p" className="policy-mark" lines={['BAC', 'WRAPPED']} />
         </RouteLink>
-        <RouteLink to="home" className="icon-button policy-close" aria-label="Cerrar">
-          <CloseIcon />
+        <RouteLink to="home" className="button button-quiet policy-leave">
+          <BackIcon />
+          Volver al inicio
         </RouteLink>
       </div>
 
@@ -189,7 +190,7 @@ export function PrivacyPage({ arrived }: PrivacyPageProps) {
         </section>
 
         <p className="policy-back">
-          <RouteLink to="home">Volver a BAC Wrapped</RouteLink>
+          <RouteLink to="home">Volver al inicio</RouteLink>
         </p>
       </article>
     </main>

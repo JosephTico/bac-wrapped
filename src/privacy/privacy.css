@@ -6,41 +6,41 @@
   --sheet-width: min(100%, 68ch + 2 * var(--sheet-pad));
 }
 
-/* The top of the page, as wide as the sheet: the product's name at one end and the way out at the other, over the sheet's corner. */
+/*
+ * The top of the page, as wide as the sheet: the product's name at one end and the way back at the
+ * other, over the sheet's corner. On a screen too narrow for both, the button takes a row of its own.
+ */
 .policy-bar {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  align-items: start;
-  gap: var(--space-md);
+  align-items: center;
+  gap: var(--space-sm);
   inline-size: var(--sheet-width);
   /* The sheet's own size, so `ch` measures the same in both. */
   font-size: var(--text-base);
 }
 
-/* The product's name, smaller than at home, is the way back. */
+/* The product's name, smaller than at home, is a way back too. It gives its room to the button before the button moves down. */
 .policy-home {
-  inline-size: min(50%, 17rem);
+  flex: 1 1 7rem;
+  max-inline-size: min(50%, 17rem);
   color: inherit;
   text-decoration: none;
 }
 
-/*
- * The way out: a big X at the top of the page. Its strokes fill the middle half of its box, so
- * the box is twice the X and is all target. The margins pull the X itself, not its target, to
- * the sheet's edge and to the top of the name.
- */
-.policy-bar .policy-close {
-  --close-box: clamp(3.5rem, 2.75rem + 3.2vw, 5rem);
+/* The way back, said in words. */
+.policy-bar .policy-leave {
   flex: none;
-  inline-size: var(--close-box);
-  block-size: var(--close-box);
-  margin-block-start: calc(var(--close-box) * -0.22);
-  margin-inline-end: calc(var(--close-box) * -0.22);
+  gap: var(--space-xs);
+  margin-inline-start: auto;
+  padding-inline: var(--space-md) var(--space-lg);
+  text-decoration: none;
 }
 
-.policy-bar .policy-close .icon {
-  inline-size: 100%;
-  block-size: 100%;
+.policy-bar .policy-leave .icon {
+  inline-size: 1.25em;
+  block-size: 1.25em;
 }
 
 .policy-mark {
@@ -256,7 +256,7 @@
   }
 
   :root:has(.policy) .livery,
-  .policy-bar .policy-close,
+  .policy-bar .policy-leave,
   .policy-back {
     display: none;
   }
