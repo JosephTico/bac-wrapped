@@ -8,6 +8,18 @@ export const MARQUEE_GROUP = 'data-marquee-group'
 export const SETTLED = 'kit:settled'
 
 const COPY = 'kit-marquee-copy'
+/** The sizes of the two soft edges: registered lengths (`marquee.css`), so they can be eased. */
+const FADE_START = '--kit-marquee-start'
+const FADE_END = '--kit-marquee-end'
+const FADE = `${MARQUEE.fade}em`
+/**
+ * Where `@property` is not supported a custom property cannot be eased: the fades switch there, by `data-run`
+ * alone. Its rule interface says so; `CSS.registerProperty` is supported a little more widely than the at-rule.
+ */
+const EASES_FADES = typeof CSSPropertyRule !== 'undefined'
+/** An even gain and an even loss of speed (`y = x²` and its mirror): they meet the cruise at its own speed. */
+const GATHER = 'cubic-bezier(0.3333, 0, 0.6667, 0.3333)'
+const SLOW = 'cubic-bezier(0.3333, 0.6667, 0.6667, 1)'
 
 interface Clock {
   root: HTMLElement
@@ -52,10 +64,12 @@ function copyOf(line: HTMLElement, text: Element): void {
  * travel, and there is no timer per line.
  *
  * A run touches the line and nothing above it: the line gains `data-run`
- * (`rest` or `go`) and its copy, its text and copy gain an animation. The
- * row, the list and the group get no attribute, class, style or animation
- * (a rest is an animation without a target), so the layers above a list
- * being scrolled do not change when a run starts, lands or pauses.
+ * (`rest` or `go`), the size of its fades and its copy; its text and copy
+ * gain an animation of `translate`, and the line itself one of its leading
+ * fade, all of the same length, so a pause holds them together. The row, the
+ * list and the group get no attribute, class, style or animation (a rest is
+ * an animation without a target), so the layers above a list being scrolled
+ * do not change when a run starts, lands or pauses.
  */
 function createClock(root: HTMLElement): Clock {
   const visible = new Set<HTMLElement>()
@@ -86,21 +100,49 @@ function createClock(root: HTMLElement): Clock {
       timer.play()
       return step([timer])
     },
-    travel(line, distance, ms) {
-      // Text and copy move as one. At the end the offset is gone and the copy is out of view again:
-      // the text sits where the copy had just arrived, so the frame does not change.
-      const frames = { translate: ['0px 0px', `${-distance}px 0px`] }
-      const runs = Array.from(line.children, (part) => part.animate(frames, { duration: ms, easing: 'linear' }))
+    travel(line, { distance, duration, lead, settle, clear }) {
+      const at = (ms: number) => ms / duration
+      // Text and copy move as one: they gather speed, cruise, and slow into the rest. At the end the offset is
+      // gone and the copy is out of view again: the text sits where the copy had just arrived, so the frame does not change.
+      const way = [
+        { translate: '0px 0px', offset: 0, easing: GATHER },
+        { translate: `${-lead.px}px 0px`, offset: at(lead.ms), easing: 'linear' },
+        { translate: `${settle.px - distance}px 0px`, offset: at(duration - settle.ms), easing: SLOW },
+        { translate: `${-distance}px 0px`, offset: 1 },
+      ]
+      const runs = Array.from(line.children, (part) => part.animate(way, { duration }))
       if (runs[0]) runs[0].onfinish = () => void (line.dataset.run === 'go' && (line.dataset.run = 'rest'))
+      // The leading fade comes in while the text gathers speed, and leaves while only the gap is under it:
+      // none is left when the copy lands.
+      if (EASES_FADES) {
+        runs.push(
+          line.animate(
+            [
+              { [FADE_START]: '0px', offset: 0 },
+              { [FADE_START]: FADE, offset: at(lead.ms) },
+              { [FADE_START]: FADE, offset: at(clear.from) },
+              { [FADE_START]: '0px', offset: at(clear.to) },
+              { [FADE_START]: '0px', offset: 1 },
+            ],
+            { duration },
+          ),
+        )
+      }
       return step(runs)
     },
     show(phase, lines) {
       for (const line of shown) {
         if (lines.includes(line)) continue
         line.removeAttribute('data-run')
+        line.style.removeProperty('--kit-marquee-fade')
         if (line.lastElementChild?.classList.contains(COPY)) line.lastElementChild.remove()
       }
       for (const line of lines) {
+        if (phase && line.dataset.run === undefined) {
+          line.style.setProperty('--kit-marquee-fade', FADE)
+          // Its ellipsis gives way to a soft edge that grows in, instead of being swapped for one.
+          if (EASES_FADES) line.animate({ [FADE_END]: ['0px', FADE] }, { duration: MARQUEE.leadIn, easing: 'ease-out' })
+        }
         if (phase && line.dataset.run !== phase) line.dataset.run = phase
         if (line.firstElementChild) copyOf(line, line.firstElementChild)
       }

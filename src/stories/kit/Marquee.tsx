@@ -16,8 +16,11 @@ export interface MarqueeProps {
  * then travels at a steady reading speed while the same text follows it in
  * after a gap (`MARQUEE.gap`); when that copy reaches the start the line
  * looks exactly as it did at rest, stops there, and after the rest goes
- * again. It never stops at its far end and never jumps back. The edge where
- * text remains fades softly: the end edge at rest, both on the way.
+ * again. It never stops at its far end and never jumps back: it gathers
+ * speed as it leaves and settles into its rest. The edge where text remains
+ * fades softly: the end edge always; the start edge comes in as the text
+ * leaves and is taken off while only the gap is under it, so none is left
+ * to disappear when the copy lands.
  *
  * The clock belongs to the group the line is in: the story (`Story`), the
  * sheet of an `ExpandStory`, the panel of an `ExpandNode`. All overflowing

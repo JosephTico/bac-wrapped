@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { distanceOf, MARQUEE, marqueeSequence, overflowOf, passPlan, travelMs, type MarqueeStep } from './marquee-rules'
+import { distanceOf, MARQUEE, marqueeSequence, overflowOf, passPlan, travelCurve, type MarqueeCurve, type MarqueeStep } from './marquee-rules'
+
+/** Where a line is on its way at `ms`, px, as its curve says: an even gain of speed, the cruise, an even loss. */
+function offsetAt(curve: MarqueeCurve, ms: number): number {
+  const { distance, duration, lead, settle } = curve
+  if (ms <= lead.ms) return lead.px * (ms / lead.ms) ** 2
+  if (ms >= duration - settle.ms) return distance - settle.px * ((duration - ms) / settle.ms) ** 2
+  const cruise = (distance - lead.px - settle.px) / (duration - lead.ms - settle.ms)
+  return lead.px + cruise * (ms - lead.ms)
+}
+
+/** Speed around `ms`, px per second. */
+const speedAt = (curve: MarqueeCurve, ms: number) => (offsetAt(curve, ms + 0.5) - offsetAt(curve, ms - 0.5)) * 1000
 
 describe('a marquee line', () => {
   it('does not run when its text fits, or misses by a rounding pixel', () => {
@@ -13,34 +25,66 @@ describe('a marquee line', () => {
     expect(distanceOf(260, 200, 16)).toBe(260 + MARQUEE.gap * 16)
   })
 
-  it('travels at the same reading speed whatever its length', () => {
-    const short = travelMs(60, 16)
-    const long = travelMs(240, 16)
-    expect(long).toBeCloseTo(short * 4, 6)
-    expect(60 / (short / 1000)).toBeCloseTo(16 * MARQUEE.speed, 6)
+  it('cruises at the same reading speed whatever its length', () => {
+    for (const distance of [288, 336, 1200]) {
+      const curve = travelCurve(distance, 16)
+      expect(speedAt(curve, curve.duration / 2)).toBeCloseTo(16 * MARQUEE.speed, 6)
+    }
   })
 
   it('reads larger type faster in pixels and the same in characters', () => {
-    expect(travelMs(120, 32)).toBeCloseTo(travelMs(60, 16), 6)
+    expect(travelCurve(576, 32).duration).toBeCloseTo(travelCurve(288, 16).duration, 6)
+  })
+
+  it('picks its speed up from rest and settles into rest, without a jolt where either meets the cruise', () => {
+    const curve = travelCurve(336, 16)
+    const cruise = 16 * MARQUEE.speed
+    expect(speedAt(curve, 0.5)).toBeLessThan(cruise * 0.01)
+    expect(speedAt(curve, curve.duration - 0.5)).toBeLessThan(cruise * 0.01)
+    expect(speedAt(curve, MARQUEE.leadIn / 2)).toBeCloseTo(cruise / 2, 0)
+    expect(speedAt(curve, curve.duration - MARQUEE.leadOut / 2)).toBeCloseTo(cruise / 2, 0)
+    expect(speedAt(curve, curve.lead.ms)).toBeCloseTo(cruise, 0)
+    expect(speedAt(curve, curve.duration - curve.settle.ms)).toBeCloseTo(cruise, 0)
+  })
+
+  it('lands exactly on its distance, where the copy is at the start', () => {
+    const curve = travelCurve(336, 16)
+    expect(offsetAt(curve, curve.duration)).toBe(336)
+  })
+
+  it('keeps a gap that leaves empty ground under the leading fade', () => {
+    expect(MARQUEE.gap).toBeGreaterThanOrEqual(MARQUEE.fade + MARQUEE.margin)
+  })
+
+  it('takes its leading fade off while only the gap is under it, before the copy comes near', () => {
+    for (const [distance, fontSize] of [
+      [336, 16],
+      [140, 11],
+      [2400, 31],
+    ]) {
+      const curve = travelCurve(distance, fontSize)
+      const text = distance - MARQUEE.gap * fontSize
+      const fade = MARQUEE.fade * fontSize
+      // The end of the text has left the line when the fade starts to go.
+      expect(text - offsetAt(curve, curve.clear.from)).toBeLessThanOrEqual(1e-6)
+      // The copy's first letter has not reached the fade when it is gone.
+      expect(distance - offsetAt(curve, curve.clear.to)).toBeGreaterThanOrEqual(fade - 1e-6)
+      // It has the whole stretch to go in, and is gone before the line starts to settle.
+      expect(curve.clear.to - curve.clear.from).toBeGreaterThanOrEqual((MARQUEE.margin / MARQUEE.speed) * 1000)
+      expect(curve.clear.to).toBeLessThanOrEqual(curve.duration - curve.settle.ms)
+      expect(curve.clear.from).toBeGreaterThanOrEqual(curve.lead.ms)
+    }
   })
 })
 
 describe('a pass of a group', () => {
-  const lines = [
-    { distance: 288, fontSize: 16 },
-    { distance: 0, fontSize: 16 },
-    { distance: 336, fontSize: 16 },
-  ]
-
   it('rests three seconds, lets every line leave together, and is over when the longest has landed', () => {
-    const plan = passPlan(lines)
+    const plan = passPlan([travelCurve(288, 16), travelCurve(336, 16)])
     expect(plan?.leave).toBe(3000)
-    expect(plan?.landed).toBeCloseTo(3000 + travelMs(336, 16), 6)
-    expect(plan?.travel[0]).toBeLessThan(plan?.travel[2] ?? 0)
+    expect(plan?.landed).toBeCloseTo(3000 + travelCurve(336, 16).duration, 6)
   })
 
-  it('does not happen when nothing overflows', () => {
-    expect(passPlan([{ distance: 0, fontSize: 16 }])).toBeNull()
+  it('does not happen when no line runs', () => {
     expect(passPlan([])).toBeNull()
   })
 })
@@ -86,7 +130,7 @@ function page(widths: Record<string, number>) {
   const sequence = marqueeSequence<string>({
     measure: () => Object.entries(widths).map(([line, width]) => ({ line, distance: distanceOf(width, BOX, FONT), fontSize: FONT })),
     rest: (ms, done) => (log.rests++, add(ms, { done })),
-    travel: (line, _distance, ms) => (log.left.push([line, now]), add(ms, { line })),
+    travel: (line, curve) => (log.left.push([line, now]), add(curve.duration, { line })),
     show: (phase, lines) => {
       log.phase = phase
       log.copies = lines
@@ -118,10 +162,13 @@ function page(widths: Record<string, number>) {
   return { sequence, log, tick, hear, moving: () => steps.some((step) => step.line && !step.paused && step.left > 0) }
 }
 
-/** `short` travels 288px in 6 s and `long` 336px in 7 s; `fits` is narrower than the box. */
+/**
+ * `short` travels 288px and `long` 336px: 6 s and 7 s at the cruise, and 450 ms more for gathering and
+ * losing speed (half of 400 ms and of 500 ms); `fits` is narrower than the box.
+ */
 const LIST = { short: 248, fits: 150, long: 296 }
-const SHORT = 6000
-const LONG = 7000
+const SHORT = 6450
+const LONG = 7450
 
 describe('the passes of a group', () => {
   it('gives a name that fits no copy and no distance', () => {

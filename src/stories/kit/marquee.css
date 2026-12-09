@@ -6,6 +6,19 @@
  * following; the box itself never moves or changes size.
  */
 
+/* The sizes of the two soft edges, as lengths: registered, so the clock can ease them. */
+@property --kit-marquee-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --kit-marquee-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
 .kit-marquee {
   display: block;
   min-inline-size: 0;
@@ -17,36 +30,39 @@
 /*
  * Running: no ellipsis, and a soft edge on each side where text remains. An
  * opaque layer minus a band at each end, so only the bands fade; a band is 0
- * wide until its side has text beyond it.
- * The bands are switched, not eased: easing them repaints the mask of every
- * running line on each frame, which a slow phone cannot do while a list
- * scrolls (frames of 100–300 ms at a quarter of the CPU, none without it).
+ * wide until its side has text beyond it. The clock sets `--kit-marquee-fade`
+ * (`MARQUEE.fade`) with `data-run`.
  */
 .kit-marquee[data-run] {
-  --kit-marquee-fade: 1.4em;
-
   text-overflow: clip;
   mask:
     linear-gradient(black, black) no-clip subtract,
-    linear-gradient(to right, black, transparent) 0 0 / var(--kit-marquee-start, 0px) 100% no-repeat no-clip,
-    linear-gradient(to right, transparent, black) 100% 0 / var(--kit-marquee-end, 0px) 100% no-repeat no-clip;
-}
-
-/* At its start: text remains past the end edge only. */
-.kit-marquee[data-run='rest'] {
+    linear-gradient(to right, black, transparent) 0 0 / var(--kit-marquee-start) 100% no-repeat no-clip,
+    linear-gradient(to right, transparent, black) 100% 0 / var(--kit-marquee-end) 100% no-repeat no-clip;
+  /* Text remains past the end edge at rest and on the way alike: this edge never changes. */
   --kit-marquee-end: var(--kit-marquee-fade);
 }
 
-/* On the way: text leaves under the start edge and arrives under the end edge. */
+/*
+ * On the way text leaves under the start edge too. The clock eases that fade
+ * in as the text gathers speed and takes it off while only the gap between
+ * the text and its copy is under it; this value is what a browser that cannot
+ * ease a custom property shows instead.
+ */
 .kit-marquee[data-run='go'] {
   --kit-marquee-start: var(--kit-marquee-fade);
-  --kit-marquee-end: var(--kit-marquee-fade);
 }
 
-/* The text becomes a box only while it runs: an ellipsis cannot cut into a box, and an inline cannot be moved. */
+/*
+ * The text becomes a box only while it runs: an ellipsis cannot cut into a box, and an inline cannot be moved.
+ * It and its copy are layers from the rest on, not from the moment they leave: becoming one costs the
+ * list a layout, and paid as eight lines leave together that was the one long frame of a pass
+ * (133 ms at a quarter of the CPU; none when it is paid at rest).
+ */
 .kit-marquee[data-run] > .kit-marquee-text,
 .kit-marquee-copy {
   display: inline-block;
+  will-change: translate;
 }
 
 /*
