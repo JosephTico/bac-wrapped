@@ -27,6 +27,8 @@
   border-radius: inherit;
   background: none;
   cursor: pointer;
+  /* The line under the stack starts close: the touch label stays mostly on the card. */
+  --touch-hang: 20%;
 }
 
 .cards-hit[aria-disabled] {

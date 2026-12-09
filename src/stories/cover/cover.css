@@ -3,20 +3,7 @@
   gap: 2cqi;
 }
 
+/* The label that says a tap anywhere starts: the kit's touch label, centred on its line. */
 .cover-hint {
   text-align: center;
-  font-weight: var(--weight-strong);
-}
-
-@keyframes cover-hint {
-  to {
-    opacity: 0.5;
-  }
-}
-
-/* The hint breathes between 1 and 0.5 every 1.6 s while the story plays. */
-@media (prefers-reduced-motion: no-preference) {
-  [data-playing] [data-active] .cover-hint p {
-    animation: cover-hint 1.6s var(--ease-in-out) infinite alternate;
-  }
 }

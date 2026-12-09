@@ -1,36 +1,35 @@
-/* Everything drawn is hidden from assistive tech; the button and the live line sit above it. */
+/* What is drawn around the card is hidden from assistive tech; the card is a button, and the live line reads its back. */
 .tm-visual {
   position: absolute;
   inset: 0;
 }
 
-/* ── The card: lift → turn → faces ───────────────────────────────── */
+/* ── The card: lift → turn → the button and its faces ────────────── */
 
+.tm-stage,
 .tm-lift {
   block-size: 100%;
+}
+
+.tm-lift {
   perspective: 260cqi;
 }
 
-.tm-turn,
-.tm-flip {
+.tm-turn {
   position: relative;
   block-size: 100%;
   transform-style: preserve-3d;
 }
 
-.tm-face {
-  position: absolute;
-  inset: 0;
-  -webkit-backface-visibility: hidden;
-  backface-visibility: hidden;
+/* The lift gives the perspective, so the timeline's turn and the tap's turn share one. */
+.tm-flip {
+  inline-size: 100%;
+  block-size: 100%;
+  --flip-perspective: none;
 }
 
-.tm-face-back {
-  rotate: y 180deg;
-}
-
-.tm-visual[data-face='second'] .tm-flip {
-  rotate: y 180deg;
+.tm-flip .kit-placard {
+  block-size: 100%;
 }
 
 /* The contact shadow: on only while the card is off its holder. */
@@ -133,26 +132,7 @@
   text-wrap: balance;
 }
 
-.tm-hint {
-  font-weight: var(--weight-strong);
-}
-
-/* ── The control over the card ───────────────────────────────────── */
-
-.tm-button {
-  display: block;
-  inline-size: 100%;
-  block-size: 100%;
-  padding: 0;
-  border: 0;
-  border-radius: var(--story-radius-board);
-  background: transparent;
-  cursor: pointer;
-}
-
-.kit-story:has(.tm-button:active) .tm-lift {
-  scale: var(--scale-small);
-}
+/* ── The tap: the card lifts, turns and sets down ────────────────── */
 
 @keyframes tm-hop {
   30%,
@@ -184,23 +164,15 @@
 
 /* A tap lifts the card, turns it and sets it down; each face has its own run of the lift. */
 @media (prefers-reduced-motion: no-preference) {
-  .tm-flip {
-    transition: rotate var(--duration-flip) var(--ease-in-out);
-  }
-
-  .tm-lift {
-    transition: scale var(--duration-micro) var(--ease-out);
-  }
-
-  .tm-visual[data-face='second'] .tm-lift {
+  .tm-stage[data-face='second'] .tm-lift {
     animation: tm-hop var(--duration-flip) var(--ease-in-out);
   }
 
-  .tm-visual[data-face='front'] .tm-lift {
+  .tm-stage[data-face='front'] .tm-lift {
     animation: tm-hop-back var(--duration-flip) var(--ease-in-out);
   }
 
-  .tm-visual[data-face='second'] .tm-shadow {
+  .tm-stage[data-face='second'] .tm-shadow {
     animation: tm-shadow var(--duration-flip) var(--ease-in-out);
   }
 

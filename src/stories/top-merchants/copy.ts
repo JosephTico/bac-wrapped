@@ -4,7 +4,6 @@ import type { Tone } from '../kit'
 import { weekdayHabit } from '../top-merchant/copy'
 
 export const TEASER = 'Y estos son los que le siguen.'
-export const HINT = 'Tocá uno para darle vuelta'
 
 /** Board colours from the top row down. */
 export const TONES = ['cream', 'fluor', 'mandarin', 'guava', 'sky'] as const satisfies readonly Tone[]

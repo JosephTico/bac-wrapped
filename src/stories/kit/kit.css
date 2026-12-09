@@ -306,3 +306,166 @@
   inline-size: 0;
   block-size: 0;
 }
+
+/* ── Flip: a button whose two faces turn inside it ───────────────── */
+
+/* The button stays put and owns the hit area. It passes a turn of its parents through to the faces. */
+.kit-flip {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: var(--story-radius-board);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  perspective: var(--flip-perspective, 260cqi);
+  transform-style: preserve-3d;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.kit-flip:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.kit-flip-turn {
+  position: relative;
+  display: block;
+  block-size: 100%;
+  transform-style: preserve-3d;
+}
+
+.kit-flip-face {
+  position: absolute;
+  inset: 0;
+  display: block;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+.kit-flip-back,
+.kit-flip[aria-pressed='true'] > .kit-flip-turn {
+  rotate: y 180deg;
+}
+
+.kit-flip[data-axis='x'] .kit-flip-back,
+.kit-flip[data-axis='x'][aria-pressed='true'] > .kit-flip-turn {
+  rotate: x 180deg;
+}
+
+/* Pressed, it gives a little; the turn itself is spatial and stays off under reduced motion. */
+.kit-flip:active > .kit-flip-turn {
+  scale: var(--scale-small);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kit-flip-turn {
+    transition:
+      rotate var(--duration-flip) var(--ease-in-out),
+      scale var(--duration-micro) var(--ease-out);
+  }
+}
+
+/* ── Touch label: says an element can be tapped ──────────────────── */
+
+/* A sticker half over an edge of the element it is a child of. Cream with an ink rim, so it reads on any board and any ground. */
+.kit-touch {
+  position: absolute;
+  z-index: 12;
+  display: inline-flex;
+  align-items: center;
+  gap: 1.3cqi;
+  padding: 1.3cqi 2.4cqi 1.3cqi 1.5cqi;
+  border-radius: var(--radius-pill);
+  background: var(--vinyl-cream);
+  box-shadow: 0 0 0 0.5cqi var(--vinyl-ink);
+  color: var(--vinyl-ink);
+  font-family: var(--font-body);
+  font-size: var(--story-text-note);
+  font-stretch: normal;
+  font-weight: var(--weight-strong);
+  letter-spacing: normal;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.kit-touch[data-quiet] {
+  padding: 1.3cqi;
+}
+
+.kit-touch[data-corner='top-end'] {
+  inset-block-start: 0;
+  inset-inline-end: 3cqi;
+  translate: 0 -55%;
+}
+
+/* Under an element there is usually a line of text: the label hangs less far over a bottom edge. */
+.kit-touch[data-corner='bottom-end'] {
+  inset-block-end: 0;
+  inset-inline-end: 3cqi;
+  translate: 0 var(--touch-hang, 40%);
+}
+
+.kit-touch[data-corner='bottom-start'] {
+  inset-block-end: 0;
+  inset-inline-start: 3cqi;
+  translate: 0 var(--touch-hang, 40%);
+}
+
+/* The one label that points at no element stays where it is written. */
+.kit-touch[data-corner='flow'] {
+  position: relative;
+  cursor: inherit;
+}
+
+/* The mark: an ink dot with a ring that opens out of it. */
+.kit-touch-mark {
+  position: relative;
+  flex: none;
+  inline-size: 2cqi;
+  block-size: 2cqi;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.kit-touch-mark::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 0.4cqi currentColor;
+  opacity: 0;
+}
+
+@keyframes kit-touch-breathe {
+  to {
+    scale: 1.05;
+  }
+}
+
+@keyframes kit-touch-ring {
+  from {
+    scale: 1;
+    opacity: 0.6;
+  }
+
+  to {
+    scale: 2.1;
+    opacity: 0;
+  }
+}
+
+/* It breathes while the story plays: a hold or `Pausar` stops it with everything else. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-playing] [data-active] .kit-touch {
+    animation: kit-touch-breathe 1.4s var(--ease-in-out) infinite alternate;
+  }
+
+  [data-playing] [data-active] .kit-touch-mark::after {
+    animation: kit-touch-ring 1.4s var(--ease-out) infinite;
+  }
+}

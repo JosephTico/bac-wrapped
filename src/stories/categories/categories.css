@@ -93,6 +93,8 @@
 /* ── Controls: one button over each board ────────────────────────── */
 
 .cat-button {
+  /* The touch label rides on the first one. */
+  position: relative;
   padding: 0;
   border: 0;
   border-radius: var(--story-radius-board);

@@ -1,6 +1,6 @@
-import { At, FittedBlock, Line, Story, Tag, useStoryTimeline } from '../kit'
+import { At, FittedBlock, Line, Story, Tag, TouchLabel, useStoryTimeline } from '../kit'
 import type { StoryProps } from '../types'
-import { blockLines, HINT, line, tag } from './copy'
+import { blockLines, line, tag } from './copy'
 import './cover.css'
 
 export function Cover({ data }: StoryProps) {
@@ -25,7 +25,7 @@ export function Cover({ data }: StoryProps) {
         <Tag className="cover-tag">{tag(data)}</Tag>
       </At>
       <At y={89} className="cover-hint">
-        <Line size="body">{HINT}</Line>
+        <TouchLabel story="cover" gesture="start" corner="flow" />
       </At>
     </Story>
   )

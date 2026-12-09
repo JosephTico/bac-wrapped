@@ -45,7 +45,7 @@ function chromeBoxes(width: number, height: number, shareBar: boolean): ChromeBo
     // A 44px target centred on y 7%, its icon ending at the gutter.
     { name: 'close button', left: 94 * u - 34, right: 94 * u + 10, top: 7 * v - 22, bottom: 7 * v + 22 },
   ]
-  if (shareBar) boxes.push({ name: 'share bar', left: 6 * u, right: 94 * u, top: 88 * v, bottom: 88 * v + Math.max(7 * v, 44) })
+  if (shareBar) boxes.push({ name: 'share bar', left: 20 * u, right: 80 * u, top: 88 * v, bottom: 88 * v + Math.max(7 * v, 44) })
   return boxes
 }
 

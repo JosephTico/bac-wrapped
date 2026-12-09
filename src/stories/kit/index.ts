@@ -21,8 +21,9 @@
  */
 import './kit.css'
 
-export { dateRange } from './copy'
+export { dateRange, TOUCH, type TouchGesture } from './copy'
 export { FittedBlock, type FittedBlockProps, type FittedLineSpec, type StorySize } from './FittedBlock'
+export { Flip, type FlipProps } from './Flip'
 export { Livery, type LiveryProps } from './Livery'
 export type { LiveryPattern } from './livery-paths'
 export { motion, type MotionTokens } from './motion'
@@ -30,4 +31,5 @@ export { At, Counter, Line, Placard, Sticker, Story, Tag, Teaser, type AtProps, 
 export { kickLivery, rollDuration, useStoryTimeline, type Beats, type CountOptions, type RollOptions, type StoryTimelineOptions } from './timeline'
 export { NameBlock, type NameBlockProps } from './NameBlock'
 export { posterAmount, posterHoles, posterName } from './poster-parts'
+export { TouchLabel, type TouchLabelProps } from './touch'
 export { useVisitState } from './visit'

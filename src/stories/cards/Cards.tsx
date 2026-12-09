@@ -1,7 +1,7 @@
 import { useLayoutEffect, useState, type CSSProperties, type RefObject } from 'react'
 import { formatPercent } from '../../format'
 import type { CardStat } from '../../insights/types'
-import { At, FittedBlock, kickLivery, Line, Sticker, Story, Tag, Teaser, useStoryTimeline } from '../kit'
+import { At, FittedBlock, kickLivery, Line, Sticker, Story, Tag, Teaser, TouchLabel, useStoryTimeline } from '../kit'
 import type { StoryProps } from '../types'
 import { cards, line, LINE_GAP, placePlan, STACK_TOP, STRIP, TEASER, tilt, TONES, type PlanPlace } from './copy'
 import './cards.css'
@@ -40,6 +40,7 @@ function View({ stats, banks }: { stats: CardStat[]; banks: Parameters<typeof ca
     if (names.length > 0) at.fadeUp(names, landed + COUNT)
     at.fadeUp(dealt[0].querySelectorAll('.cards-foot :is(.kit-tag, .cards-where)'), landed + COUNT + 0.1)
     at.fadeUp('.cards-line', closing)
+    at.touch(closing + 0.4)
   })
   const plans = usePlans(story.scope, list.map((card) => `${card.label}|${card.plan}`).join('\n'))
   const front = list[order[0]]
@@ -69,7 +70,10 @@ function View({ stats, banks }: { stats: CardStat[]; banks: Parameters<typeof ca
                     setOrder((old) => [index, ...old.filter((other) => other !== index)])
                     if (!story.reducedMotion) kickLivery(story.scope.current)
                   }}
-                />
+                >
+                  {/* On the first card behind: the front one is already showing. */}
+                  {slot === 1 && <TouchLabel story="cards" gesture="open" />}
+                </button>
                 <div
                   className="cards-face"
                   aria-hidden="true"

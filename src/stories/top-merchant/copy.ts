@@ -3,7 +3,6 @@ import type { MerchantStat, WrappedData } from '../../insights/types'
 import { dateRange } from '../kit'
 
 export const RANK = 'N.º 1'
-export const HINT = 'Tocá para darle vuelta'
 
 /**
  * Purchases a merchant needs before its most frequent weekday is said as a
@@ -22,8 +21,8 @@ export function flipLabel(merchant: MerchantStat): string {
   return `Más sobre ${merchant.name}`
 }
 
-/** The card, the line under it and the hint, in % of the frame: everything ends at x 86, clear of the `rail` livery. */
-export const CARD = { x: 6, to: 86, y: 22, h: 38, lines: [64], hint: 72 } as const
+/** The card and the line under it, in % of the frame: everything ends at x 86, clear of the `rail` livery. */
+export const CARD = { x: 6, to: 86, y: 22, h: 38, lines: [64] } as const
 
 export function teaser(data: WrappedData): string {
   const { merchants } = data.totals

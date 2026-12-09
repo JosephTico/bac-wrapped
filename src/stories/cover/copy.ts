@@ -1,8 +1,6 @@
 import { plural } from '../../format'
 import type { WrappedData } from '../../insights/types'
 
-export const HINT = 'Tocá para empezar'
-
 /**
  * What the statements span, as the stories may call it: a year from ten
  * months up (a Wrapped made in December is short of one or two), a month for

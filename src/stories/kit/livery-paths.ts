@@ -191,7 +191,8 @@ export function shareBarPlate(width: number, height: number): Zone {
   const margin = 0.015 * width
   const top = 0.88 * height
   const bottom = top + Math.max(0.07 * height, TAP_TARGET)
-  return { left: 0.06 * width - margin, top: top - margin, right: 0.94 * width + margin, bottom: bottom + margin, radius: (bottom - top) / 2 + margin }
+  // The bar is one pill, 60% of the frame wide and centred.
+  return { left: 0.2 * width - margin, top: top - margin, right: 0.8 * width + margin, bottom: bottom + margin, radius: (bottom - top) / 2 + margin }
 }
 
 /** True when the point lies in a zone, its rounded corners respected. */

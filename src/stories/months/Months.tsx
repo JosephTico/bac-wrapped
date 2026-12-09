@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
-import { At, FittedBlock, Line, Sticker, Story, Tag, Teaser, useStoryTimeline } from '../kit'
+import { At, FittedBlock, Line, Sticker, Story, Tag, Teaser, TouchLabel, useStoryTimeline } from '../kit'
 import type { StoryProps } from '../types'
 import { HEADING, rows, teaser, type MonthRow } from './copy'
 import { BAR_FLOOR, BAR_PAD, GAP, HEADING_TOP, LIST_END, LIST_HEIGHT, LIST_TOP, MAX_REST, OPEN, TALL, TRACK, barLength, eraFits, place, type Placement } from './layout'
@@ -33,6 +33,7 @@ export function Months({ data }: StoryProps) {
     }
     const quietest = at.select('.months-row:not([data-peak]) .months-pin')
     if (quietest.length > 0) at.pop(quietest, PEAK + 0.3)
+    at.touch(PEAK + 0.9)
   })
 
   return (
@@ -68,6 +69,8 @@ export function Months({ data }: StoryProps) {
               placement={placements[index] ?? { era: 'out', lines: [row.era], pin: row.sticker ? 'out' : null, stack: false, tall: false, cut: false }}
               open={open === row.month}
               onToggle={() => setOpen((old) => (old === row.month ? null : row.month))}
+              // One label for the list, on the first month that opens.
+              hint={index === list.findIndex((item) => item.hasPurchases)}
             />
           ))}
         </ol>
@@ -76,7 +79,7 @@ export function Months({ data }: StoryProps) {
   )
 }
 
-function Row({ row, placement, open, onToggle }: { row: MonthRow; placement: Placement; open: boolean; onToggle(): void }) {
+function Row({ row, placement, open, hint, onToggle }: { row: MonthRow; placement: Placement; open: boolean; hint: boolean; onToggle(): void }) {
   const detail = useId()
   // One span per line; a squeezed or open row runs them together on one line.
   const era = (
@@ -102,7 +105,11 @@ function Row({ row, placement, open, onToggle }: { row: MonthRow; placement: Pla
       data-tall={placement.tall || undefined}
       style={{ '--share': row.share } as CSSProperties}
     >
-      {row.hasPurchases && <button type="button" className="months-toggle" aria-expanded={open} aria-controls={detail} aria-label={`${row.name}: ${row.era}`} onClick={onToggle} />}
+      {row.hasPurchases && (
+        <button type="button" className="months-toggle" aria-expanded={open} aria-controls={detail} aria-label={`${row.name}: ${row.era}`} onClick={onToggle}>
+          {hint && <TouchLabel story="months" gesture="open" corner="top-end" />}
+        </button>
+      )}
       <span className="months-mon" aria-hidden="true">
         {row.short}
       </span>

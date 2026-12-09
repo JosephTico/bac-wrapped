@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import { formatColones, formatPercent } from '../../format'
-import { At, FittedBlock, Line, Placard, Sticker, Story, Teaser, useStoryTimeline } from '../kit'
+import { At, FittedBlock, Line, Placard, Sticker, Story, Teaser, TouchLabel, useStoryTimeline } from '../kit'
 import { NameBlock } from '../kit'
 import { useVisitState } from '../kit'
 import type { StoryProps } from '../types'
@@ -31,6 +31,7 @@ export function Categories({ data }: StoryProps) {
     at.show('.cat-controls', built)
     at.kick(built + 0.3)
     at.fadeUp('.cat-closing', built + 0.3)
+    at.touch(built + 0.6)
   })
   const expanded = typeof open === 'number'
   const now = heights(list, expanded ? open : null)
@@ -97,7 +98,9 @@ export function Categories({ data }: StoryProps) {
             aria-label={`${board.name}, ${formatPercent(board.share)}, ${formatColones(board.totalCrc)}`}
             aria-expanded={open === index}
             onClick={() => setOpen(open === index ? null : index)}
-          />
+          >
+            {index === 0 && <TouchLabel story="categories" gesture="open" corner="top-end" />}
+          </button>
         ))}
       </At>
       <p className="visually-hidden" aria-live="polite">

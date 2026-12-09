@@ -1,10 +1,10 @@
 import type { CSSProperties } from 'react'
 import { formatColones } from '../../format'
-import { At, FittedBlock, Line, Sticker, Story, Teaser, useStoryTimeline } from '../kit'
+import { At, FittedBlock, Flip, Sticker, Story, Teaser, TouchLabel, useStoryTimeline } from '../kit'
 import { NameBlock } from '../kit'
 import { useVisitState } from '../kit'
 import type { StoryProps } from '../types'
-import { buttonLabel, factList, HEADING, HINT, rowBox, rows, STACK_TOP, TEASER, TONES } from './copy'
+import { buttonLabel, factList, HEADING, rowBox, rows, STACK_TOP, TEASER, TONES } from './copy'
 import './top-merchants.css'
 
 /** The heading is in at 2.6; rows land from here, one every `GAP` seconds. */
@@ -32,8 +32,9 @@ export function TopMerchants({ data }: StoryProps) {
     // The first place lands with the impact, and its name stretches last.
     at.stretch('.tms-row:first-child [data-fit-line]', complete + 0.1)
     at.impact('.tms-row:first-child', complete + 0.3)
-    at.show('.tms-controls', complete + 0.5)
-    at.fadeUp('.tms-hint', complete + 1.2)
+    // The rows take taps once the stack is complete; the label points at the first one.
+    at.arm('.tms-row', complete + 0.5)
+    at.touch(complete + 1.2)
   })
   const stack = rowBox(count - 1)
   const box = (index: number) => {
@@ -48,44 +49,36 @@ export function TopMerchants({ data }: StoryProps) {
         <At y={13} className="tms-heading">
           <FittedBlock lines={[HEADING]} />
         </At>
-        <At y={STACK_TOP} h={stack.top + stack.height}>
-          {list.map((merchant, index) => (
-            <div key={merchant.key} className="tms-row" data-open={open === index || undefined} style={box(index)}>
-              <div className="tms-flip" data-tone={TONES[index]}>
-                <div className="tms-face tms-front">
-                  <Sticker tone="ink" size={index === 0 ? 'lead' : 'body'}>
-                    {index + 1}
-                  </Sticker>
-                  <div className="tms-name">
-                    <NameBlock text={merchant.name.toLocaleUpperCase('es')} sizes={index === 0 ? ['headline', 'title', 'lead'] : ['title', 'lead', 'body']} />
-                  </div>
-                  <span className="tms-amount">{formatColones(merchant.total.totalCrc)}</span>
-                </div>
-                <div className="tms-face tms-back">
-                  {factList(merchant).map((fact) => (
-                    <span key={fact}>{fact}</span>
-                  ))}
-                </div>
-              </div>
-            </div>
-          ))}
-        </At>
-        <At y={83} className="tms-hint">
-          <Line size="body">{HINT}</Line>
-        </At>
       </div>
-
-      <At y={STACK_TOP} h={stack.top + stack.height} className="tms-controls">
+      <At y={STACK_TOP} h={stack.top + stack.height}>
         {list.map((merchant, index) => (
-          <button
+          <Flip
             key={merchant.key}
-            type="button"
-            className="tms-button"
+            className="tms-row"
+            axis="x"
+            tone={TONES[index]}
             style={box(index)}
-            aria-label={buttonLabel(merchant, index + 1)}
-            aria-pressed={open === index}
-            onClick={() => setOpen(open === index ? null : index)}
-          />
+            label={buttonLabel(merchant, index + 1)}
+            turned={open === index}
+            // One row shows its back at a time: another row's tap turns this one back, its own tap too.
+            onTurn={() => setOpen(open === index ? null : index)}
+            front={
+              <>
+                <Sticker tone="ink" size={index === 0 ? 'lead' : 'body'}>
+                  {index + 1}
+                </Sticker>
+                <span className="tms-name">
+                  <NameBlock text={merchant.name.toLocaleUpperCase('es')} sizes={index === 0 ? ['headline', 'title', 'lead'] : ['title', 'lead', 'body']} />
+                </span>
+                <span className="tms-amount">{formatColones(merchant.total.totalCrc)}</span>
+              </>
+            }
+            back={factList(merchant).map((fact) => (
+              <span key={fact}>{fact}</span>
+            ))}
+          >
+            {index === 0 && <TouchLabel story="top-merchants" gesture="turn" corner="top-end" />}
+          </Flip>
         ))}
       </At>
       <p className="visually-hidden" aria-live="polite">

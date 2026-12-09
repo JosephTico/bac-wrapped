@@ -1,7 +1,7 @@
 import { formatColones } from '../../format'
-import { At, FittedBlock, Line, Placard, Sticker, Story, Tag, Teaser, useStoryTimeline } from '../kit'
+import { At, FittedBlock, Flip, Line, Placard, Sticker, Story, Tag, Teaser, TouchLabel, useStoryTimeline } from '../kit'
 import type { StoryProps } from '../types'
-import { CARD, categoryLabel, clues, details, detailsText, flipLabel, HINT, lines, name, RANK, tag, teaser, topMerchant } from './copy'
+import { CARD, categoryLabel, clues, details, detailsText, flipLabel, lines, name, RANK, tag, teaser, topMerchant } from './copy'
 import { NameBlock } from '../kit'
 import { useVisitState } from '../kit'
 import './top-merchant.css'
@@ -19,7 +19,7 @@ const BEAT = {
   tag: 10.2,
   line: 10.7,
   settle: 11.6,
-  hint: 12,
+  touch: 12,
 } as const
 
 export function TopMerchant({ data }: StoryProps) {
@@ -47,10 +47,10 @@ export function TopMerchant({ data }: StoryProps) {
     tl.to('.tm-lift', { y: 0, duration: 0.25, ease: ease.detent }, faced - 0.1)
     tl.to('.tm-shadow', { opacity: 0, duration: 0.2, ease: 'none' }, faced - 0.1)
     at.impact('.tm-card', faced, 1.7)
-    // Facing forward, its back stops being the rank and becomes the second face.
+    // Facing forward, its back stops being the rank and becomes the second face, and the card takes taps.
     tl.set('.tm-first', { autoAlpha: 0 }, faced)
     at.show('.tm-details', faced)
-    at.show('.tm-control', faced)
+    at.arm('.tm-flip', faced)
 
     // The figure waits at zero, runs, crawls, hangs one step short and lands.
     const figure = at.select('.tm-figure [data-fit-line]')[0]
@@ -64,7 +64,7 @@ export function TopMerchant({ data }: StoryProps) {
     }
     at.fadeUp('.tm-tags', BEAT.tag)
     at.fadeUp('.tm-line', BEAT.line)
-    at.fadeUp('.tm-hint', BEAT.hint)
+    at.touch(BEAT.touch)
   })
   if (!merchant) return null
 
@@ -75,14 +75,27 @@ export function TopMerchant({ data }: StoryProps) {
 
   return (
     <Story story={story} livery="rail">
-      <div className="tm-visual" data-face={face ?? undefined} aria-hidden="true">
+      <div className="tm-visual" aria-hidden="true">
         <Teaser>{teaser(data)}</Teaser>
-        <At y={CARD.y} h={CARD.h} x={CARD.x} to={CARD.to} className="tm-card">
+        {lines(merchant).map((line, index) => (
+          <At key={line} y={CARD.lines[index]} to={CARD.to} className="tm-line">
+            <Line>{line}</Line>
+          </At>
+        ))}
+      </div>
+
+      <At y={CARD.y} h={CARD.h} x={CARD.x} to={CARD.to} className="tm-card">
+        <div className="tm-stage" data-face={face ?? undefined}>
           <div className="tm-shadow" />
           <div className="tm-lift">
+            {/* The timeline turns this once to reveal the name; after that the card turns inside its own button. */}
             <div className="tm-turn">
-              <div className="tm-flip">
-                <div className="tm-face">
+              <Flip
+                className="tm-flip"
+                label={flipLabel(merchant)}
+                turned={turned}
+                onTurn={() => setFace(turned ? 'front' : 'second')}
+                front={
                   <Placard holes className="tm-front">
                     {/* The claim stays on the front: this is the number one. */}
                     <Sticker tone="ground" className="tm-first-place">
@@ -101,8 +114,8 @@ export function TopMerchant({ data }: StoryProps) {
                       <Tag>{dates}</Tag>
                     </div>
                   </Placard>
-                </div>
-                <div className="tm-face tm-face-back">
+                }
+                back={
                   <Placard holes className="tm-back">
                     <div className="tm-first">
                       <div className="tm-rank">
@@ -125,23 +138,13 @@ export function TopMerchant({ data }: StoryProps) {
                       ))}
                     </div>
                   </Placard>
-                </div>
-              </div>
+                }
+              >
+                <TouchLabel story="top-merchant" gesture="turn" />
+              </Flip>
             </div>
           </div>
-        </At>
-        {lines(merchant).map((line, index) => (
-          <At key={line} y={CARD.lines[index]} to={CARD.to} className="tm-line">
-            <Line>{line}</Line>
-          </At>
-        ))}
-        <At y={CARD.hint} to={CARD.to} className="tm-hint">
-          <Line size="body">{HINT}</Line>
-        </At>
-      </div>
-
-      <At y={CARD.y} h={CARD.h} x={CARD.x} to={CARD.to} className="tm-control">
-        <button type="button" className="tm-button" aria-label={flipLabel(merchant)} aria-pressed={turned} onClick={() => setFace(turned ? 'front' : 'second')} />
+        </div>
       </At>
       <p className="visually-hidden" aria-live="polite">
         {turned && detailsText(data, merchant)}

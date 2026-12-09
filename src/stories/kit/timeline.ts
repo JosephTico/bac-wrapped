@@ -42,6 +42,14 @@ export interface Beats {
   /** A sticker popping from 0.25 to 1 with `--ease-bounce`. */
   pop(targets: Targets, at: number, vars?: gsap.TweenVars): void
   /**
+   * Keeps controls out of reach until `at`: no taps (they pass through to
+   * the player, as anywhere else on the frame) and no focus. For a `<Flip>`
+   * or a button that is on screen before its story is ready to be touched.
+   */
+  arm(targets: Targets, at: number): void
+  /** The story's `<TouchLabel>` fades in: call it for when the element it points at has finished arriving. */
+  touch(at: number): void
+  /**
    * Counts a figure, writing `format(value)` into the element. A count of
    * 1.2 s or more builds up: it runs to 96%, crawls, and lands its last
    * stretch in one step at `at + duration`, followed by `impact`. The count
@@ -237,6 +245,22 @@ export function useStoryTimeline(options: StoryTimelineOptions, build: (timeline
           if (found.length === 0) return
           tl.fromTo(found, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.001, stagger: vars?.stagger }, time)
           tl.fromTo(found, { scale: 0.25 }, { scale: 1, duration: duration.fast * 2, ease: ease.bounce, ...vars }, time)
+        },
+        arm(targets, time) {
+          const found = pick(targets)
+          if (found.length === 0) return
+          // `inert` is a property of the element, not a style: set from a counter the timeline moves both ways.
+          const state = { armed: 0 }
+          const apply = () => {
+            for (const element of found) (element as HTMLElement).inert = state.armed < 1
+          }
+          apply()
+          tl.fromTo(state, { armed: 0 }, { armed: 1, duration: 0.001, ease: 'none', onUpdate: apply }, time)
+        },
+        touch(time) {
+          // Opacity alone: the label's place and its breathing are CSS `translate` and `scale`.
+          const found = select('[data-touch]')
+          if (found.length > 0) tl.fromTo(found, { autoAlpha: 0 }, { autoAlpha: 1, duration: duration.fast * 2, ease: 'none' }, time)
         },
         count(target, time, { from = 0, to, format, duration: seconds = duration.count, ease: curve = ease.count, buildUp = true, impact = true }) {
           const element = typeof target === 'string' ? select(target)[0] : target

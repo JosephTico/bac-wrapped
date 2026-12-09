@@ -1,6 +1,6 @@
 import gsap from 'gsap'
 import { useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
-import { At, kickLivery, Placard, Story, Teaser, useStoryTimeline } from '../kit'
+import { At, kickLivery, Placard, Story, Teaser, TouchLabel, useStoryTimeline } from '../kit'
 import { NameBlock } from '../kit'
 import { useVisitState } from '../kit'
 import { StorySlotContext, type StoryProps } from '../types'
@@ -52,6 +52,7 @@ function QuizStory({ data, onVerdict }: StoryProps & { onVerdict(): void }) {
     at.kick(3.3)
     at.show('.quiz-verdict', 3.3)
     tl.call(() => setAsking(true), [], WAIT_AT)
+    at.touch(WAIT_AT)
   })
   if (!quiz) return null
   const correct = quiz.correctIndex
@@ -138,7 +139,9 @@ function QuizStory({ data, onVerdict }: StoryProps & { onVerdict(): void }) {
                 onClick={() => choose(index)}
                 onFocus={() => setCursor(index)}
                 onKeyDown={onKeyDown}
-              />
+              >
+                {index === 0 && <TouchLabel story="quiz" gesture="choose" corner="top-end" />}
+              </button>
             </div>
           ))}
         </div>
