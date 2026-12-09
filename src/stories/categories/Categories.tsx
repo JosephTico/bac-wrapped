@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { formatColones, formatPercent } from '../../format'
 import { At, FittedBlock, Line, Placard, Sticker, Story, Teaser, TouchLabel, useStoryTimeline } from '../kit'
 import { NameBlock } from '../kit'
@@ -10,6 +10,39 @@ import './categories.css'
 /** The heading is in at 2.6; the column grows from here, one board every `GAP` seconds. */
 const FIRST = 2.9
 const GAP = 0.35
+
+/** The sizes an open board's lines may take, largest first. */
+const MORE_SIZES = ['title', 'lead', 'body', 'note'] as const
+
+/**
+ * What an open board adds under its row, at the largest size at which all of
+ * it fits the room the board leaves: the room is a share of the frame's
+ * height and the type a share of its width, so a long merchant name or a
+ * short screen would otherwise push the last line under the board's edge.
+ */
+function More({ lines }: { lines: readonly string[] }) {
+  const box = useRef<HTMLDivElement>(null)
+  const [step, setStep] = useState(0)
+  useLayoutEffect(() => {
+    const element = box.current
+    if (!element) return
+    // One pixel of slack: the lines land on fractions of a pixel.
+    const check = () => {
+      if (step < MORE_SIZES.length - 1 && element.scrollHeight > element.clientHeight + 1) setStep(step + 1)
+    }
+    check()
+    const observer = new ResizeObserver(check)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [step])
+  return (
+    <div ref={box} className="cat-more" data-size={MORE_SIZES[step]}>
+      {lines.map((line) => (
+        <p key={line}>{line}</p>
+      ))}
+    </div>
+  )
+}
 
 export function Categories({ data }: StoryProps) {
   const list = boards(data)
@@ -68,13 +101,7 @@ export function Categories({ data }: StoryProps) {
                       {formatPercent(board.share)}
                     </Sticker>
                   </div>
-                  {isOpen && (
-                    <div className="cat-more">
-                      {more(board).map((line) => (
-                        <p key={line}>{line}</p>
-                      ))}
-                    </div>
-                  )}
+                  {isOpen && <More lines={more(board)} />}
                 </Placard>
               </div>
             )

@@ -62,22 +62,33 @@
   padding-block-start: 0.12em;
 }
 
-/* An open board hangs its row from the top and adds what it bought under it. */
+/* An open board hangs its row from the top and adds what it bought under it, in the room that is left. */
 .cat-board[data-open] .cat-face {
-  align-content: start;
+  grid-template-rows: auto minmax(0, 1fr);
+  align-content: stretch;
   padding-block: 2.5cqi;
 }
 
+/*
+ * As large as fits that room: a long merchant name, or a short screen, steps
+ * the lines down the type scale (`data-size`, set by the story) instead of
+ * leaving the last one under the board's edge.
+ */
 .cat-more {
   display: grid;
-  gap: 2cqi;
+  align-content: start;
+  gap: 0.25em;
+  min-block-size: 0;
+  /* Room for the last line's descenders, which hang below a line box as tall as its type. */
+  padding-block-end: 0.12em;
+  overflow: hidden;
+  font-size: var(--kit-size);
 }
 
 .cat-more p {
   font-family: var(--font-display);
   font-weight: var(--weight-display);
   font-stretch: var(--wdth-narrow);
-  font-size: var(--story-text-title);
   font-variant-numeric: tabular-nums;
   line-height: 1;
   text-wrap: balance;
