@@ -185,7 +185,7 @@ export interface CategoryStat {
   share: number
   /** Display name of the merchant with the highest spend in this category. */
   topMerchant: string
-  /** The category's merchants by spend, biggest first, at most 10. The first one's name is `topMerchant`. Device only. */
+  /** The category's merchants by spend, biggest first, all of them up to 100. The first one's name is `topMerchant`. Device only. */
   merchants: RankedMerchant[]
 }
 

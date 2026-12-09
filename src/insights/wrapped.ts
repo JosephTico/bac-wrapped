@@ -309,8 +309,8 @@ function rankMerchants(context: Context): MerchantStat[] {
   return stats.sort((a, b) => b.total.totalCrc - a.total.totalCrc || b.count - a.count || cmp(a.key, b.key))
 }
 
+/** How many rows a ranking keeps: the whole list for nearly everyone, and a bound for a list nobody would read to its end. */
 const RANKING_SIZE = 100
-const CATEGORY_RANKING_SIZE = 10
 const MONTH_RANKING_SIZE = 10
 
 function toRanked(stat: MerchantStat): RankedMerchant {
@@ -360,7 +360,7 @@ function buildCategories(context: Context, ranked: MerchantStat[]): CategoryStat
       total,
       share: share(total.totalCrc, context.spentCrc),
       topMerchant: merchants[0].name,
-      merchants: merchants.slice(0, CATEGORY_RANKING_SIZE).map(toRanked),
+      merchants: merchants.slice(0, RANKING_SIZE).map(toRanked),
     })
   }
   return list.sort((a, b) => b.total.totalCrc - a.total.totalCrc || b.count - a.count || cmp(a.id, b.id))

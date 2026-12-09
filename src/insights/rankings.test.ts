@@ -67,11 +67,18 @@ describe('category merchants', () => {
   ]
   const data = build(rows)
 
-  it('lists at most ten per category, by spend, led by the top merchant', () => {
+  it('lists every merchant of a category, by spend, led by the top merchant', () => {
     const groceries = data.categories!.find((c) => c.id === 'groceries')!
-    expect(groceries.merchants).toHaveLength(10)
+    expect(groceries.merchants).toHaveLength(11)
     expect(groceries.merchants[0].name).toBe(groceries.topMerchant)
-    expect(groceries.merchants.map((m) => m.totalCrc)).toEqual(Array.from({ length: 10 }, (_, i) => 20_000 - i * 1000))
+    expect(groceries.merchants.map((m) => m.totalCrc)).toEqual(Array.from({ length: 11 }, (_, i) => 20_000 - i * 1000))
+  })
+
+  it('stops at 100 in a category with more', () => {
+    const many = build(Array.from({ length: 104 }, (_, i) => buy('2026-04-02', `SUPERMERCADO ${letters(i)}`, 200_000 - i * 1000)))
+    const groceries = many.categories!.find((c) => c.id === 'groceries')!
+    expect(groceries.merchants).toHaveLength(100)
+    expect(groceries.merchants.at(-1)!.totalCrc).toBe(200_000 - 99 * 1000)
   })
 
   it('lists every merchant of a smaller category, the catch-all included', () => {

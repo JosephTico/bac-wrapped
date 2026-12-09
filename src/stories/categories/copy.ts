@@ -40,7 +40,7 @@ export interface Board {
   totalCrc: number
   count: number
   topMerchant: string
-  /** The category's merchants by spend, at most ten: what the board opens into. */
+  /** The category's merchants by spend, all of them up to 100: what the board opens into. */
   merchants: readonly RankedMerchant[]
   tone: Tone
   /** The sticker's tone on that board. */
