@@ -183,6 +183,20 @@ const ISO3_TO_ISO2: Record<string, string> = {
   DOM: 'DO', ECU: 'EC', URY: 'UY', CUB: 'CU', SGP: 'SG', HKG: 'HK', CHN: 'CN', KOR: 'KR', AUS: 'AU',
 }
 
+const ISO2 = new Set(Object.values(ISO3_TO_ISO2))
+
+/**
+ * A two-letter country code, as some banks print the place: alone (`US`) or
+ * after a slash (`MIAMI / US`). Never read from the end of a longer place,
+ * where two letters are a three-letter code cut short or a state. A lone `EC`
+ * is the e-commerce mark, not Ecuador.
+ */
+function shortCode(place: string): { country: string; stub: string } | null {
+  if (/^[A-Z]{2}$/.test(place)) return place !== 'EC' && ISO2.has(place) ? { country: place, stub: '' } : null
+  const slashed = /^(.*?)\s*\/\s*([A-Z]{2})$/.exec(place)
+  return slashed && ISO2.has(slashed[2]) ? { country: slashed[2], stub: slashed[1].trim() } : null
+}
+
 /**
  * Cities Costa Ricans travel to, by country: the Spanish name, then every way
  * the `Lugar` prints it (accents stripped, upper case), boroughs and airports'
@@ -303,6 +317,8 @@ export function guessPlace(place: string | null, hint: string | null = null): { 
   const code = / ([A-Z]{3})$/.exec(` ${p}`)?.[1]
   const printed = code && ISO3_TO_ISO2[code] ? ISO3_TO_ISO2[code] : null
   if (printed) return findCity(p.slice(0, -3).trim(), printed) ?? { country: printed, city: null }
+  const short = shortCode(p)
+  if (short) return (short.stub ? findCity(short.stub, short.country) : null) ?? { country: short.country, city: null }
   return (hint ? findCity(p, hint) : null) ?? findCity(p, null) ?? { country: null, city: null }
 }
 

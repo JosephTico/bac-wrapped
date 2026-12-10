@@ -304,6 +304,7 @@ export const MERCHANT_RULES: MerchantRule[] = [
   { pattern: 'maxipali', match: 'prefix', key: 'MAXI PALI', name: 'Maxi Palí', category: 'groceries', online: false, country: 'CR', city: null },
   { pattern: 'mayca autoservicio', match: 'prefix', key: 'MAYCA AUTOSERVICIO', name: 'Mayca Autoservicio', category: 'groceries', online: false, country: 'CR', city: null },
   { pattern: 'mc donald', match: 'prefix', key: 'MCDONALDS', name: 'McDonald\'s', category: 'restaurants', online: false, country: null, city: null },
+  { pattern: 'mc donalds', match: 'prefix', key: 'MCDONALDS', name: 'McDonald\'s', category: 'restaurants', online: false, country: null, city: null },
   { pattern: 'mcdonald', match: 'prefix', key: 'MCDONALDS', name: 'McDonald\'s', category: 'restaurants', online: false, country: null, city: null },
   { pattern: 'mcdonald\'s', match: 'prefix', key: 'MCDONALDS', name: 'McDonald\'s', category: 'restaurants', online: false, country: null, city: null },
   { pattern: 'mcdonalds', match: 'prefix', key: 'MCDONALDS', name: 'McDonald\'s', category: 'restaurants', online: false, country: null, city: null },

@@ -266,6 +266,24 @@ describe('guessPlace', () => {
     expect(city('SANTIAGO')).toEqual({ country: null, city: null })
     expect(city('SANTIAGO_ CHL')).toEqual({ country: 'CL', city: 'Santiago' })
   })
+
+  it('reads a two-letter country code printed alone or after a slash', () => {
+    expect(city('US')).toEqual({ country: 'US', city: null })
+    expect(city('CR')).toEqual({ country: 'CR', city: null })
+    expect(city('MIAMI / US')).toEqual({ country: 'US', city: 'Miami' })
+    expect(city('SAN JOSE / CR')).toEqual({ country: 'CR', city: null })
+    expect(city('XYZW / MX')).toEqual({ country: 'MX', city: null })
+  })
+
+  it('never reads two letters at the end of a longer place as a country', () => {
+    // A three-letter code cut short, a state, a word, and the e-commerce mark.
+    expect(city('XYZW_ ME')).toEqual({ country: null, city: null })
+    expect(city('XYZW FL')).toEqual({ country: null, city: null })
+    expect(city('XYZW CA')).toEqual({ country: null, city: null })
+    expect(city('EC')).toEqual({ country: null, city: null })
+    expect(city('ZZ')).toEqual({ country: null, city: null })
+    expect(city('XYZW / ZZ')).toEqual({ country: null, city: null })
+  })
 })
 
 describe('canonicalCity', () => {
