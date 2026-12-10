@@ -13,7 +13,7 @@ export type CardBrand = 'VISA' | 'MASTERCARD' | 'AMEX'
  * Issuing bank of a statement. `other`: a bank the app has no parser for,
  * read with AI; its name is `ParsedStatement.bankName`.
  */
-export type BankId = 'bac' | 'bcr' | 'promerica' | 'davibank' | 'davivienda' | 'bn' | 'other'
+export type BankId = 'bac' | 'bcr' | 'promerica' | 'davibank' | 'davivienda' | 'bn' | 'credisiman' | 'other'
 
 /** Name of each bank in prose (`Funciona con BAC, BCR y Banco Nacional.`). For `other`, prefer the statement's `bankName`. */
 export const BANK_NAMES: Record<BankId, string> = {
@@ -23,6 +23,7 @@ export const BANK_NAMES: Record<BankId, string> = {
   davibank: 'Davibank',
   davivienda: 'Davivienda',
   bn: 'Banco Nacional',
+  credisiman: 'Credisiman',
   other: 'Otro banco',
 }
 
@@ -34,6 +35,7 @@ export const BANK_MARKS: Record<BankId, string> = {
   davibank: 'Davibank',
   davivienda: 'Davivienda',
   bn: 'BN',
+  credisiman: 'Credisiman',
   other: 'Otro banco',
 }
 
@@ -216,13 +218,15 @@ export interface Cardholder {
  * same rows. `expected !== actual` means rows were missed or misread; such a
  * statement must be reported to the person, not silently accepted.
  * `balance`: the printed closing balance against the printed opening balance
- * plus the credits read minus the debits read. Statements read with AI add
+ * plus the credits read minus the debits read. `interest` and `charges`: a
+ * card's printed interest total, and its other charges, voluntary products and
+ * collection charges together, against the section rows. Statements read with AI add
  * `dates` (expected: the rows; actual: the rows dated inside the period) and
  * `rows` (expected: 0; actual: rows or totals the server had to drop).
  */
 export interface ControlTotal {
   accountId: string
-  label: 'purchases' | 'payments' | 'debits' | 'credits' | 'balance' | 'dates' | 'rows'
+  label: 'purchases' | 'payments' | 'interest' | 'charges' | 'debits' | 'credits' | 'balance' | 'dates' | 'rows'
   currency: Currency
   expected: number
   actual: number

@@ -8,7 +8,7 @@ import { failedControls, mergeStatements, parseStatementFile, SUPPORTED_BANKS } 
 // Local only: `demo-data/` holds real statements and is git-ignored. Output is counts only.
 const ROOT = join(import.meta.dirname, '../../demo-data')
 /** `demo-data/<folder>` → the bank it holds; BAC's predate the per-bank folders. */
-const FOLDERS: Record<string, BankId> = { cc: 'bac', bank: 'bac', bcr: 'bcr', promerica: 'promerica', davibank: 'davibank', davivienda: 'davivienda', bn: 'bn' }
+const FOLDERS: Record<string, BankId> = { cc: 'bac', bank: 'bac', bcr: 'bcr', promerica: 'promerica', davibank: 'davibank', davivienda: 'davivienda', bn: 'bn', credisiman: 'credisiman' }
 
 const banks = SUPPORTED_BANKS.map((bank) => ({
   bank,

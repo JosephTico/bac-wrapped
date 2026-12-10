@@ -17,6 +17,7 @@ const KNOWN_BANKS: [RegExp, BankId][] = [
   [/PROMERICA/, 'promerica'],
   [/DAVIBANK|SCOTIA/, 'davibank'],
   [/DAVIVIENDA/, 'davivienda'],
+  [/CREDISIMAN/, 'credisiman'],
 ]
 
 export function bankOf(printed: string): BankId {

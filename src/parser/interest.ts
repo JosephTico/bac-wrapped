@@ -3,7 +3,7 @@ import { plain } from './fees'
 
 /**
  * Card interest lines as Costa Rican statements word them (the SUGEF layout
- * BAC, Promerica, Davibank and Davivienda share), matched upper case without accents. First match
+ * BAC, Promerica, Davibank, Davivienda and Credisiman share), matched upper case without accents. First match
  * wins: the reversals come before the lines they reverse.
  */
 const CONCEPTS: [RegExp, InterestConcept][] = [
@@ -12,7 +12,7 @@ const CONCEPTS: [RegExp, InterestConcept][] = [
   [/CORRIENTES DEL PERIODO\b|DEL PERIODO ACTUAL/, 'provisional'],
   [/MORATORIOS/, 'late'],
   [/VENCIDOS/, 'overdue'],
-  [/^MONTO POR INTERESES (?:CORRIENTES|NO BONIFICABLES|OTRAS LINEAS)/, 'charged'],
+  [/^MONTO (?:POR|DE) INTERESES (?:CORRIENTES|NO BONIFICABLES|OTRAS LINEAS)/, 'charged'],
 ]
 
 export function interestConcept(description: string): InterestConcept {

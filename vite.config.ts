@@ -6,7 +6,7 @@ import { defineConfig } from 'vitest/config'
 
 const DEMO_DIR = join(import.meta.dirname, 'demo-data')
 /** The folders of each set the page can ask for: BAC's cards and accounts, or the other banks. */
-const DEMO_SETS = { bac: ['cc', 'bank'], others: ['bcr', 'promerica', 'davibank', 'davivienda', 'bn'] }
+const DEMO_SETS = { bac: ['cc', 'bank'], others: ['bcr', 'promerica', 'davibank', 'davivienda', 'bn', 'credisiman'] }
 /** This machine and private-network addresses, IPv4 (also when mapped into IPv6) and IPv6. */
 const LOCAL_NETWORK = /^(?:::ffff:)?(?:127\.|10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)|^::1$|^f[cd][0-9a-f]{2}:|^fe80:/i
 

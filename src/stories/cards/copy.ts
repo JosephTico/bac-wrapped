@@ -8,7 +8,7 @@ const MAX_CARDS = 4
 const list = new Intl.ListFormat('es', { type: 'conjunction' })
 
 /** A known bank after a card, as people say it: acronyms take the article. */
-const OF_BANK: Record<Exclude<BankId, 'other'>, string> = { bac: 'del BAC', bcr: 'del BCR', promerica: 'de Promerica', davibank: 'de Davibank', davivienda: 'de Davivienda', bn: 'del Banco Nacional' }
+const OF_BANK: Record<Exclude<BankId, 'other'>, string> = { bac: 'del BAC', bcr: 'del BCR', promerica: 'de Promerica', davibank: 'de Davibank', davivienda: 'de Davivienda', bn: 'del Banco Nacional', credisiman: 'de Credisiman' }
 
 /** The card's bank by name: a bank read with AI goes by the name its statement prints. */
 function bankName(card: CardStat): string {

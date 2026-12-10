@@ -5,8 +5,10 @@ import { bcrAccount } from './bcr'
 import { bcrAccountStatement } from './bcr.fixtures'
 import { bnAccount } from './bn'
 import { bnAccountStatement } from './bn.fixtures'
+import { credisimanCardStatement } from './credisiman.fixtures'
 import { davibankCardStatement } from './davibank.fixtures'
-import { bankOldGeneration, sheet } from './fixtures'
+import { daviviendaStatement } from './davivienda.fixtures'
+import { bankOldGeneration, cardNewGeneration, sheet } from './fixtures'
 import { promericaCard } from './promerica'
 import { promericaCardStatement } from './promerica.fixtures'
 import { FORMATS, SUPPORTED_BANKS } from './registry'
@@ -18,11 +20,20 @@ function reconciled(statement: ParsedStatement) {
 
 describe('registry', () => {
   test('lists the banks with a format, in display order', () => {
-    expect(SUPPORTED_BANKS).toEqual(['bac', 'bcr', 'promerica', 'davibank', 'davivienda', 'bn'])
+    expect(SUPPORTED_BANKS).toEqual(['bac', 'bcr', 'promerica', 'davibank', 'davivienda', 'bn', 'credisiman'])
   })
 
   test('exactly one format claims each fixture', () => {
-    for (const [lines, bank] of [[bcrAccountStatement, 'bcr'], [promericaCardStatement, 'promerica'], [bankOldGeneration, 'bac'], [davibankCardStatement('DAVIbank (Costa Rica) S.A.'), 'davibank'], [bnAccountStatement, 'bn']] as const) {
+    for (const [lines, bank] of [
+      [bcrAccountStatement, 'bcr'],
+      [promericaCardStatement, 'promerica'],
+      [bankOldGeneration, 'bac'],
+      [cardNewGeneration, 'bac'],
+      [davibankCardStatement('DAVIbank (Costa Rica) S.A.'), 'davibank'],
+      [daviviendaStatement(1), 'davivienda'],
+      [bnAccountStatement, 'bn'],
+      [credisimanCardStatement, 'credisiman'],
+    ] as const) {
       expect(FORMATS.filter((format) => format.detect(lines)).map((format) => format.bank)).toEqual([bank])
     }
   })
