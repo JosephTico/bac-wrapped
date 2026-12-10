@@ -20,6 +20,8 @@ export const credisimanCard: StatementFormat = {
   detect: (lines) =>
     lines.some((line) => line.items[0].text === 'Banco' && /\bCredisiman\b/i.test(line.text)) &&
     lines.some((line) => /MOVIMIENTOS DE LA TARJETA DE CR[ÉE]DITO/.test(line.text)),
+  // The front block `DATOS GENERALES`, whose first row names the bank.
+  firstPage: (page) => page.some((line) => line.text.startsWith('DATOS GENERALES')) && page.some((line) => line.items[0].text === 'Banco' && /\bCredisiman\b/i.test(line.text)),
   parse: (lines, fileName) => [parseCredisimanLines(lines, fileName)],
 }
 

@@ -20,7 +20,7 @@ interface PrivacyDialogProps {
 /**
  * What happens to the person's data, in three points: what stays on the
  * device, what personalisation with AI processes (with the switch that turns
- * it off), and what happens to a file of a bank the app does not read. The
+ * it off), and what happens to a file the app cannot read by itself. The
  * privacy policy holds the rest.
  *
  * A native modal `<dialog>`, as the share sheet is: `Esc`, the back gesture, a
@@ -111,8 +111,11 @@ export function PrivacyDialog({ open, ai, onAiChange, locked, onClose }: Privacy
             <span className="privacy-point-icon">
               <FileIcon />
             </span>
-            <h3>Otros bancos</h3>
-            <p>En caso de subir un archivo de un banco no soportado, se utilizará IA para extraer la información, la cual no se almacenará.</p>
+            <h3>Otros archivos</h3>
+            <p>
+              En caso de subir un archivo de un banco no soportado o una lista de transacciones en Excel/CSV, se utilizará IA para extraer
+              la información, la cual no se almacenará.
+            </p>
           </li>
         </ul>
 

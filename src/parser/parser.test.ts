@@ -304,7 +304,8 @@ const PNG_HEAD = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
 
 describe('parseStatementFile rejections', () => {
   test.each([
-    ['not-pdf', undefined, new File(['Fecha,Monto\n2026-01-01,100'], 'movimientos.csv')],
+    ['not-pdf', undefined, new File(['Notas de la reunión'], 'notas.docx')],
+    ['table', 'table', new File(['Fecha,Monto\n2026-01-01,100'], 'movimientos.csv')],
     ['no-text', 'images', pdf('0 0 1 rg 72 72 200 200 re f', false)],
     ['unrecognized', 'text', pdf(invoiceText, true)],
     ['image', 'images', new File([PNG_HEAD], 'foto.png')],

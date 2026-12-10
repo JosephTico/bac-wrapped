@@ -14,6 +14,13 @@ export interface StatementFormat {
    */
   detect(lines: TextLine[]): boolean
   /**
+   * True when one page (its lines, as `extractLines` gives them) is the first
+   * page of a statement of this format: a block printed once per PDF the bank
+   * sends, never on a later page. Splits a file in which several statements
+   * were merged. Stricter than `detect`, which may look at every page.
+   */
+  firstPage(page: TextLine[]): boolean
+  /**
    * Reads the lines into statements whose `bank` matches this format: one
    * statement per product family the file holds (a consolidated statement with
    * a card and accounts returns one card statement and one account statement),

@@ -7,7 +7,7 @@ import { BANK_NAMES, type BankId, type ParsedStatement, type ProductKind } from 
 import { formatMonthName } from '../format'
 // The pure module, not the insights index: the calendar shows the year the Wrapped will be about, by the same rule.
 import { inDominantYear } from '../insights/dates'
-import type { FileEntry } from './files'
+import { shownStatements, type FileEntry } from './files'
 
 /**
  * One kind of statement in one month. `full`: every product of the kind that is expected that month is loaded.
@@ -32,6 +32,8 @@ export interface MonthFile {
   name: string
   /** Statements the whole file adds; a consolidated PDF holds several, and they are removed together. */
   total: number
+  /** Calendar months the whole file's statements fall in: a list of transactions covers one per statement. */
+  months: number
   statements: ParsedStatement[]
 }
 
@@ -79,7 +81,7 @@ const monthOf = (statement: ParsedStatement) => statement.statementDate.slice(0,
  */
 export function buildCalendar(entries: readonly FileEntry[]): Calendar | null {
   const read = entries.filter((entry) => entry.status === 'read')
-  const statements = read.flatMap((entry) => entry.statements!)
+  const statements = read.flatMap(shownStatements)
   if (statements.length === 0) return null
   const { year } = inDominantYear({ statements, accounts: [], transactions: statements.flatMap((statement) => statement.transactions) })
 
@@ -112,8 +114,11 @@ export function buildCalendar(entries: readonly FileEntry[]): Calendar | null {
       return some ? (lacks ? 'partial' : 'full') : lacks ? 'missing' : 'none'
     }
     const files = read.flatMap((entry): MonthFile[] => {
-      const inMonth = entry.statements!.filter((statement) => monthOf(statement) === month)
-      return inMonth.length > 0 ? [{ entryId: entry.id, name: entry.name, total: entry.statements!.length, statements: inMonth }] : []
+      const shown = shownStatements(entry)
+      const inMonth = shown.filter((statement) => monthOf(statement) === month)
+      if (inMonth.length === 0) return []
+      const months = new Set(shown.map(monthOf)).size
+      return [{ entryId: entry.id, name: entry.name, total: shown.length, months, statements: inMonth }]
     })
     const counted =
       inYear(month) || files.some((file) => file.statements.some((statement) => statement.transactions.some((tx) => inYear(tx.date))))

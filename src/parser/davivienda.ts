@@ -470,4 +470,10 @@ function sumByCurrency(amounts: TextItem[], columns: number[], sign: 1 | -1): Su
   return sums
 }
 
-export const davivienda: StatementFormat = { bank: 'davivienda', detect: isDaviviendaStatement, parse: parseDavivienda }
+export const davivienda: StatementFormat = {
+  bank: 'davivienda',
+  detect: isDaviviendaStatement,
+  // The cover letter: the bank's name over its legal id, once per consolidated statement.
+  firstPage: (page) => page.some((line) => line.text === BANK_NAME) && page.some((line) => line.text.startsWith('Céd. Jur. Banco:')),
+  parse: parseDavivienda,
+}

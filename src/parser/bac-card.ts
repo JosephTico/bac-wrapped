@@ -378,4 +378,10 @@ function movementKind(letter: string, description: string, cents: number): Trans
   }
 }
 
-export const bacCard: StatementFormat = { bank: 'bac', detect: isCardStatement, parse: (lines, fileName) => [parseCardLines(lines, fileName)] }
+export const bacCard: StatementFormat = {
+  bank: 'bac',
+  detect: isCardStatement,
+  // The front page's summary table of every card on the account.
+  firstPage: (page) => page.some((line) => /^N[ÚU]MERO DE TARJETA MARCA DE TARJETA\b/.test(line.text)),
+  parse: (lines, fileName) => [parseCardLines(lines, fileName)],
+}

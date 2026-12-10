@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { AiReadError, StatementError, type ParsedStatement } from '../domain/types'
-import { eventForRefusal, filesReducer, isSettled, readStatements, type FileEntry, type FilesEvent } from './files'
+import { eventForRefusal, filesReducer, isSettled, readStatements, settleLists, type FileEntry, type FilesEvent, type SettleLists } from './files'
 
 /** Files parsed at once; each holds a pdf.js document in memory. */
 const CONCURRENCY = 3
@@ -43,6 +43,8 @@ class StatementQueue {
   private readonly aiQueue: number[] = []
   /** The readings with AI under way, each with the means to stop it. */
   private readonly aiReading = new Map<number, AbortController>()
+  /** The parser's rule for lists, set when the first one is read: it arrives with the code that reads them. */
+  private settle?: SettleLists
   private readonly publish: (entries: FileEntry[]) => void
 
   constructor(publish: (entries: FileEntry[]) => void) {
@@ -84,6 +86,8 @@ class StatementQueue {
 
   private apply(event: FilesEvent): void {
     this.entries = filesReducer(this.entries, event)
+    // What is read changed: the lists are shown as the merge leaves them next to everything else.
+    if (this.settle && (event.type === 'read' || event.type === 'remove')) this.entries = settleLists(this.entries, this.settle)
     this.publish(this.entries)
     if (isSettled(this.entries)) for (const resolve of this.waiting.splice(0)) resolve()
   }
@@ -134,7 +138,10 @@ class StatementQueue {
       const abort = new AbortController()
       this.aiReading.set(id, abort)
       import('../app/pipeline')
-        .then(({ readWithAi }) => readWithAi(file, { signal: abort.signal, onStage: (stage) => this.apply({ type: 'ai-reading', id, stage }) }))
+        .then((pipeline) => {
+          this.settle = pipeline.oneSourcePerDay
+          return pipeline.readWithAi(file, { signal: abort.signal, onStage: (stage) => this.apply({ type: 'ai-reading', id, stage }) })
+        })
         .then(
           (statements) => {
             this.kept.delete(id)

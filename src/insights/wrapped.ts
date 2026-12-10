@@ -238,10 +238,21 @@ function buildCoverage(set: StatementSet): Coverage {
     from,
     to,
     months: months.size,
-    statements: set.statements.length,
+    statements: countSources(set.statements),
     cards: set.accounts.filter((a) => a.kind === 'credit-card').length,
     bankAccounts: set.accounts.filter((a) => a.kind === 'bank-account').length,
   }
+}
+
+/** What was loaded, as the person counts it: a statement is one; a list of transactions is one, whatever the months it covers. */
+function countSources(statements: readonly ParsedStatement[]): number {
+  const lists = new Set<string>()
+  let documents = 0
+  for (const statement of statements) {
+    if (statement.source === 'table') lists.add(`${statement.fileName}|${statement.accounts[0]?.id}`)
+    else documents++
+  }
+  return documents + lists.size
 }
 
 function firstName(set: StatementSet): string | null {

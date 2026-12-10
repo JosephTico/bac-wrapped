@@ -18,6 +18,10 @@ export const bcrAccount: StatementFormat = {
   detect: (lines) =>
     lines.some((line) => /BCREstadosDeCuenta|Impreso por: BCR\\/.test(line.text)) &&
     lines.some((line) => line.text.includes('Monto Débito') && line.text.includes('Monto Crédito')),
+  // The opening balance prints once, over the first page's movements table.
+  firstPage: (page) =>
+    page.some((line) => line.text.startsWith('Saldo Anterior :')) &&
+    page.some((line) => line.text.includes('Monto Débito') && line.text.includes('Monto Crédito')),
   parse: (lines, fileName) => [parseBcrLines(lines, fileName)],
 }
 

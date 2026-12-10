@@ -1,13 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import type { AiReadErrorCode, ParsedStatement, ProductKind } from '../domain/types'
 import {
+  DIRECTION_NOTE,
+  MISSING_MOVEMENTS_NOTE,
+  directionUnconfirmed,
   eventForRefusal,
   filesReducer,
   hasAiRead,
   isSettled,
+  listCautions,
   mayMissMovements,
+  partlyRead,
+  partlyReadNote,
   readingProgress,
   readStatements,
+  statementCautions,
   type FileEntry,
   type FilesEvent,
 } from './files'
@@ -201,5 +208,86 @@ describe('reading with AI', () => {
     const entries = after(sent(), { type: 'read', id: 1, statements: [march] }, { type: 'read', id: 0, statements: [march] })
     expect(entries[0]).toMatchObject({ status: 'error', error: 'duplicate' })
     expect(hasAiRead(entries)).toBe(false)
+  })
+})
+
+describe('a list of transactions', () => {
+  const months = ['2026-01-31', '2026-02-28', '2026-03-31'].map((date): ParsedStatement => ({ ...statement('bank-account', date), source: 'table', readWithAi: true }))
+  const sent = () => run(add('movimientos.csv'), eventForRefusal(0, 'table', 'table'))
+
+  it('goes to the AI as a list, and keeps personalisation on once it is read', () => {
+    expect(sent()[0]).toMatchObject({ status: 'ai-reading', compat: { reason: 'list', way: 'table' } })
+    const read = filesReducer(sent(), { type: 'read', id: 0, statements: months })
+    expect(read[0].statements).toHaveLength(3)
+    expect(hasAiRead(read)).toBe(true)
+  })
+
+  it('ends with its own words when the file is not a list, or cannot be opened', () => {
+    const failed = (error: AiReadErrorCode) => filesReducer(sent(), { type: 'ai-failed', id: 0, error })[0]
+    expect(failed('not-a-list')).toMatchObject({ status: 'error', error: 'not-a-list' })
+    expect(failed('unreadable-file')).toMatchObject({ status: 'error', error: 'bad-file' })
+    expect(failed('too-large')).toMatchObject({ status: 'error', error: 'too-large' })
+  })
+
+  it('is a duplicate when the same list is added again', () => {
+    const twice = [eventForRefusal(1, 'table', 'table'), { type: 'read', id: 0, statements: months }, { type: 'read', id: 1, statements: months }].reduce<
+      FileEntry[]
+    >((entries, event) => filesReducer(entries, event as FilesEvent), run(add('movimientos.csv', 'movimientos (1).csv'), eventForRefusal(0, 'table', 'table')))
+    expect(twice.map((entry) => entry.error)).toEqual([undefined, 'duplicate'])
+  })
+})
+
+describe('partlyRead', () => {
+  const part = (date: string, unread: number): ParsedStatement => ({ ...statement('credit-card', date), mergedFile: { parts: 5, unread } })
+  const file = (statements: ParsedStatement[]) => run(add('todo-el-año.pdf'), { type: 'read', id: 0, statements })[0]
+
+  it('counts the statements read of a PDF that holds several, only when some were not', () => {
+    expect(partlyRead(file([part('2026-01-07', 2), part('2026-02-07', 2), part('2026-03-07', 2)]))).toEqual({ read: 3, parts: 5 })
+    expect(partlyRead(file([part('2026-01-07', 0), part('2026-02-07', 0)]))).toBeNull()
+    expect(partlyRead(file([statement('credit-card', '2026-01-07')]))).toBeNull()
+  })
+
+  it('says it in one sentence', () => {
+    expect(partlyReadNote({ read: 3, parts: 5 })).toBe('Se leyeron 3 de sus 5 estados de cuenta.')
+    expect(partlyReadNote({ read: 1, parts: 2 })).toBe('Se leyó 1 de sus 2 estados de cuenta.')
+  })
+})
+
+describe('cautions of a list of transactions', () => {
+  const failed = (label: 'balance' | 'direction') => ({ accountId: 'bank:CR00', label, currency: 'CRC', expected: 0, actual: 1 }) as const
+  const month = (date: string, ...controls: ReturnType<typeof failed>[]): ParsedStatement => ({
+    ...statement('bank-account', date),
+    source: 'table',
+    readWithAi: true,
+    controls,
+  })
+  const read = (statements: ParsedStatement[]) => run(add('movimientos.csv'), { type: 'read', id: 0, statements })
+
+  it('does not call an unconfirmed direction missing movements', () => {
+    const january = month('2026-01-31', failed('direction'))
+    expect(mayMissMovements(january)).toBe(false)
+    expect(directionUnconfirmed(january)).toBe(true)
+    expect(directionUnconfirmed(month('2026-01-31', failed('balance')))).toBe(false)
+  })
+
+  it('says each thing once for the file, whatever the months it covers', () => {
+    const dates = ['2026-01-31', '2026-02-28', '2026-03-31']
+    const [direction] = read(dates.map((date) => month(date, failed('direction'))))
+    expect(listCautions(direction)).toEqual([DIRECTION_NOTE])
+    const [both] = read(dates.map((date) => month(date, failed('direction'), failed('balance'))))
+    expect(listCautions(both)).toEqual([DIRECTION_NOTE, MISSING_MOVEMENTS_NOTE])
+    expect(listCautions(read(dates.map((date) => month(date)))[0])).toEqual([])
+  })
+
+  it('keeps one caution per statement for any other file, and none of those for a list', () => {
+    const list = read(['2026-01-31', '2026-02-28'].map((date) => month(date, failed('balance'))))
+    expect(statementCautions(list)).toEqual([])
+    const pdf = run(add('estados.pdf'), {
+      type: 'read',
+      id: 0,
+      statements: ['2026-01-31', '2026-02-28'].map((date) => ({ ...statement('bank-account', date), controls: [failed('balance')] })),
+    })
+    expect(statementCautions(pdf)).toHaveLength(2)
+    expect(listCautions(pdf[0])).toEqual([])
   })
 })

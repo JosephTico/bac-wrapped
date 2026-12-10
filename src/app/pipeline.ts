@@ -16,6 +16,8 @@ import { excludeCardholders, mergeStatements } from '../parser'
 import type { PipelineEvent } from './pipeline-state'
 
 export { parseStatementFile, readWithAi } from '../parser'
+// The rule for what lists of transactions add next to the other files, for the upload page to show what the merge will decide.
+export { oneSourcePerDay } from '../parser/sources'
 
 export interface PipelineOptions {
   /** Send merchant names and an anonymous digest to the AI layer. */

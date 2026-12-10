@@ -15,6 +15,12 @@ const DATA: readonly { data: string; leaves: string; kept: string; out?: boolean
   { data: 'Estados de cuenta que se leen en tu dispositivo', leaves: 'No', kept: 'No' },
   { data: 'Archivos que se leen con IA: otros bancos, PDF escaneados y fotos', leaves: 'Sí, para leerlos', kept: 'No', out: true },
   {
+    data: 'Listas de transacciones en Excel o CSV',
+    leaves: 'Solo una muestra, con los montos cambiados',
+    kept: 'No',
+    out: true,
+  },
+  {
     data: 'Nombres de comercios, porcentajes y notas de SINPE',
     leaves: 'Sí, si la personalización está activada',
     kept: 'No',
@@ -54,7 +60,7 @@ export function PrivacyPage({ arrived }: PrivacyPageProps) {
           <h1 ref={arrived ? focusOnArrival : undefined} tabIndex={-1}>
             Política de privacidad
           </h1>
-          <p className="policy-date">Esta política está vigente desde el 8 de diciembre de 2026.</p>
+          <p className="policy-date">Esta política está vigente desde el 10 de diciembre de 2026.</p>
         </header>
 
         <section aria-labelledby="policy-summary">
@@ -63,7 +69,8 @@ export function PrivacyPage({ arrived }: PrivacyPageProps) {
             BAC Wrapped arma tu historia en tu dispositivo y no guarda tus estados de cuenta ni tus movimientos en ningún servidor. La
             página lee en tu dispositivo los estados de cuenta de {KNOWN_BANKS}, y los archivos que lee ahí no salen de él. Cuando un
             archivo es de otro banco, es un PDF escaneado o es una foto, la página lo lee con inteligencia artificial (IA), así que el
-            archivo sí se envía, y tampoco se guarda.
+            archivo sí se envía, y tampoco se guarda. De una lista de transacciones en Excel o CSV se envía solo una muestra, para que
+            la IA indique cómo está ordenada.
           </p>
 
           <div className="policy-table">
@@ -124,8 +131,9 @@ export function PrivacyPage({ arrived }: PrivacyPageProps) {
             Las notas de SINPE van tal como las escribiste, así que el nombre de una persona también va si lo pusiste en una nota.
           </p>
           <p>
-            La personalización viene activada, y podés apagarla con el botón &quot;No personalizar&quot; antes de armar tu Wrapped. Sin
-            personalización, tu historia reconoce menos comercios y usa textos más generales.
+            La personalización viene activada. Podés apagarla antes de armar tu Wrapped con el interruptor &quot;Personalizar con
+            IA&quot;, que está en el aviso &quot;Qué pasa con tus datos&quot; de la página de inicio. Sin personalización, tu historia
+            reconoce menos comercios y usa textos más generales.
           </p>
         </section>
 
@@ -133,13 +141,21 @@ export function PrivacyPage({ arrived }: PrivacyPageProps) {
           <h2 id="policy-ai-reading">Qué enviamos cuando un archivo se lee con IA</h2>
           <p>
             BAC Wrapped lee con IA los archivos que tu dispositivo no puede leer solo. Son los estados de cuenta de otros bancos, los
-            PDF escaneados, las fotos y los estados de cuenta de un banco de la lista que vengan en un formato que la página todavía no
-            conoce. La lectura empieza cuando agregás el archivo, y la página te muestra cuáles archivos se leen con IA.
+            PDF escaneados, las fotos, las listas de transacciones en Excel o CSV y los estados de cuenta de un banco de la lista que
+            vengan en un formato que la página todavía no conoce. La lectura empieza cuando agregás el archivo, y la página te muestra
+            cuáles archivos se leen con IA.
           </p>
           <p>
             De un PDF con texto enviamos el texto del estado de cuenta, con los nombres y los montos de tus movimientos. Antes de
             enviarlo, tu dispositivo oculta los números de cuenta y de tarjeta, y deja solo sus últimos cuatro dígitos. También oculta
             los números de identificación, los correos y los teléfonos. De una foto o de un PDF escaneado enviamos la imagen completa.
+          </p>
+          <p>
+            De una lista de transacciones en Excel o CSV enviamos solo una muestra, y tu dispositivo lee el resto. La muestra lleva los
+            títulos de las columnas, unas pocas filas del inicio y del final, y algunos ejemplos de descripciones. Antes de enviarla, tu
+            dispositivo deja solo los últimos cuatro dígitos de los números de cuenta, de tarjeta y de identificación, oculta los correos
+            y los teléfonos, y cambia cada dígito de los montos por otro al azar. Los nombres que aparezcan en las descripciones sí van.
+            La IA responde cómo está ordenada la lista, y tu dispositivo lee todas las filas con esa respuesta.
           </p>
           <p>
             La IA puede leer mal algún movimiento, y por eso la página marca los estados de cuenta que se leyeron con IA. Mientras tengás

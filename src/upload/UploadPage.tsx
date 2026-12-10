@@ -25,6 +25,24 @@ import './upload.css'
 /** What the opening runs the wordmark's first word through: the other banks the app reads. */
 const RUN_NAMES = runMarks(SUPPORTED_BANKS).slice(0, RUN_MOST)
 
+/**
+ * What the picker offers: statements as PDF, photos of them, and lists of transactions as CSV or Excel.
+ * Extensions go with the MIME types, because browsers and systems report a spreadsheet's type each their own way.
+ */
+const ACCEPT = [
+  'application/pdf',
+  '.pdf',
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'text/csv',
+  '.csv',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  '.xlsx',
+  'application/vnd.ms-excel',
+  '.xls',
+].join(',')
+
 interface UploadPageProps {
   files: StatementFiles
   /** The wordmark's labels for the banks of the statements read so far, BAC first. */
@@ -165,7 +183,7 @@ export function UploadPage({
           </h2>
           {/* `role`: a list without markers of its own is not announced as one by every screen reader. */}
           <ul className="drop-list" role="list">
-            <li>Los PDF de tus tarjetas de crédito o débito.</li>
+            <li>Los PDF de tus tarjetas de crédito o débito, o archivos de Excel/CSV con la lista de transacciones.</li>
             <li>También podés subir los de tus cuentas de ahorro para ver las estadísticas de tus SINPE.</li>
             <li>Podés bajarlos del sitio web de tu banco. Algunos bancos los envían por correo mensualmente.</li>
           </ul>
@@ -183,7 +201,7 @@ export function UploadPage({
             ref={picker}
             hidden
             type="file"
-            accept="application/pdf,.pdf,image/jpeg,image/png,image/webp"
+            accept={ACCEPT}
             multiple
             onChange={(event) => {
               if (event.currentTarget.files) add(event.currentTarget.files)

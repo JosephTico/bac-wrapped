@@ -4,7 +4,7 @@
 
 # BAC Wrapped
 
-BAC Wrapped arma el resumen de tu año en plata a partir de tus estados de cuenta en PDF, y lo cuenta como historias animadas en formato vertical que se pueden compartir. El sitio está publicado en [bacwrapped.josvar.com](https://bacwrapped.josvar.com).
+BAC Wrapped arma el resumen de tu año en plata a partir de tus estados de cuenta en PDF o de listas de transacciones en Excel o CSV, y lo cuenta como historias animadas en formato vertical que se pueden compartir. El sitio está publicado en [bacwrapped.josvar.com](https://bacwrapped.josvar.com).
 
 <p align="center">
   <img src="src/upload/intro/stills/cover.webp" width="150" alt="Portada de una historia: Tu año en plata 2026">
@@ -22,18 +22,19 @@ BAC Wrapped es un proyecto independiente creado por [Joseph Vargas](https://josv
 
 El sitio es una aplicación de una sola página hecha con React, TypeScript y Vite, y casi todo el trabajo ocurre en el navegador. El recorrido de un estado de cuenta tiene cuatro pasos.
 
-1. La página extrae el texto de cada PDF con pdf.js, y un lector por banco lo convierte en movimientos. Hay lectores para BAC, BCR, Promerica, Davibank, Davivienda y Banco Nacional.
+1. La página extrae el texto de cada PDF con pdf.js, y un lector por banco lo convierte en movimientos. Hay lectores para BAC, BCR, Promerica, Davibank, Davivienda, Banco Nacional y Credisiman. Un PDF que une varios estados de cuenta se separa en sus estados antes de leerlo. Una lista de transacciones en Excel o CSV se lee en el navegador, con la estructura que un modelo de lenguaje deduce de una muestra de sus filas.
 2. El código de `src/insights` calcula el resumen del año con esos movimientos: totales, comercios, categorías, suscripciones, viajes y transferencias SINPE.
 3. El reproductor muestra hasta 24 historias, animadas con GSAP. Una historia se omite cuando faltan sus datos.
 4. Las imágenes para compartir se dibujan en un canvas.
 
-El servidor es un Cloudflare Worker que sirve los archivos del sitio y cuatro rutas bajo `/api`. Las tres primeras llaman a modelos de lenguaje por medio de OpenRouter, y los modelos se configuran en `wrangler.jsonc`.
+El servidor es un Cloudflare Worker que sirve los archivos del sitio y cinco rutas bajo `/api`. Las cuatro primeras llaman a modelos de lenguaje por medio de OpenRouter, y los modelos se configuran en `wrangler.jsonc`.
 
 | Ruta | Para qué sirve |
 |---|---|
 | `/api/enrich` | Clasifica por tipo los comercios que las reglas del código no reconocen. |
 | `/api/narrate` | Escribe los textos personalizados de las historias. |
 | `/api/extract` | Lee un archivo que ningún lector entiende: otro banco, un PDF escaneado o una foto. |
+| `/api/table` | Lee la estructura de una lista de movimientos en Excel o CSV a partir de una muestra de sus filas. |
 | `/api/fx` | Devuelve el tipo de cambio del BCCR de los días que no vienen incluidos en el sitio. |
 
 ## Cómo correrlo

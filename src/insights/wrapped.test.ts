@@ -343,6 +343,19 @@ describe('buildWrapped edge cases', () => {
     expect(data.totals).toMatchObject({ purchases: 2, activeDays: 2, mostInADay: { date: '2026-01-03', count: 1 }, spent: { crc: 3000, usd: 0, totalCrc: 3000 } })
     expect(data.cards).toBeNull()
   })
+
+  it('a list of transactions counts once, whatever the months it covers', () => {
+    const loaded = statementSet([CARD_A], [purchase('2026-01-03', 'TIENDA UNO_ SAN', 1000), purchase('2026-02-04', 'TIENDA DOS_ SAN', 2000)])
+    const [list] = loaded.statements
+    const months = ['2026-01-31', '2026-02-28'].map((statementDate) => ({
+      ...list,
+      source: 'table' as const,
+      fileName: 'lista.csv',
+      statementDate,
+      transactions: list.transactions.filter((row) => row.date.slice(0, 7) === statementDate.slice(0, 7)),
+    }))
+    expect(buildWrapped({ ...loaded, statements: months }).coverage).toMatchObject({ months: 2, statements: 1 })
+  })
 })
 
 describe('peak and quietest months', () => {

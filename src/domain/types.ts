@@ -222,11 +222,16 @@ export interface Cardholder {
  * card's printed interest total, and its other charges, voluntary products and
  * collection charges together, against the section rows. Statements read with AI add
  * `dates` (expected: the rows; actual: the rows dated inside the period) and
- * `rows` (expected: 0; actual: rows or totals the server had to drop).
+ * `rows` (expected: 0; actual: rows or totals the server had to drop). A
+ * statement of a merged PDF next to a part no parser read adds `pages`
+ * (expected: 0; actual: the unread parts beside it), since it may have lost a page to that part.
+ * A list of transactions whose sign convention rests on the AI's answer alone
+ * (no balance column, too few worded rows, and an account or a short card list)
+ * adds `direction` (expected: 0; actual: 1) on each of its statements.
  */
 export interface ControlTotal {
   accountId: string
-  label: 'purchases' | 'payments' | 'interest' | 'charges' | 'debits' | 'credits' | 'balance' | 'dates' | 'rows'
+  label: 'purchases' | 'payments' | 'interest' | 'charges' | 'debits' | 'credits' | 'balance' | 'dates' | 'rows' | 'pages' | 'direction'
   currency: Currency
   expected: number
   actual: number
@@ -242,6 +247,18 @@ export interface ParsedStatement {
   bankName?: string
   /** True when the statement was read with AI (compatibility mode) rather than by a parser. */
   readWithAi?: boolean
+  /**
+   * `table`: one calendar month of a list of transactions (CSV or spreadsheet),
+   * read on the device with a structure the AI gave; `readWithAi` is then true too.
+   * Unset for a statement document (PDF or image).
+   */
+  source?: 'table'
+  /**
+   * Set on every statement that came from a PDF holding several statements:
+   * how many parts the file was split into and how many of those no parser or
+   * reading could read (their statements are missing from the result).
+   */
+  mergedFile?: { parts: number; unread: number }
   kind: ProductKind
   /** Cut date for cards, last day of the period for accounts. ISO `YYYY-MM-DD`. */
   statementDate: string
@@ -271,9 +288,11 @@ export type StatementErrorCode =
   | 'no-text'
   /** An image file (JPEG, PNG, WebP). Only readable with AI: `compat === 'images'`. */
   | 'image'
+  /** A list of transactions (CSV, Excel, or a text export). Only readable with AI: `compat === 'table'`. */
+  | 'table'
 
-/** How compatibility mode would read a file: its text layer, or images of its pages. */
-export type CompatWay = 'text' | 'images'
+/** How compatibility mode would read a file: its text layer, images of its pages, or a list's sample. */
+export type CompatWay = 'text' | 'images' | 'table'
 
 export class StatementError extends Error {
   readonly code: StatementErrorCode
@@ -308,6 +327,10 @@ export type AiReadErrorCode =
   | 'password-protected'
   /** The answer did not fit even in its compact form: the file is too long for one reading. */
   | 'too-long'
+  /** A CSV or spreadsheet that holds no list of transactions. */
+  | 'not-a-list'
+  /** A CSV or spreadsheet the device cannot open or decode. */
+  | 'unreadable-file'
 
 export class AiReadError extends Error {
   readonly code: AiReadErrorCode

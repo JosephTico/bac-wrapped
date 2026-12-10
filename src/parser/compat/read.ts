@@ -2,6 +2,7 @@ import { EXTRACT_LIMITS, ExtractError, extractStatements } from '../../ai/extrac
 import type { ExtractInput, ExtractReading } from '../../ai/extract-contract'
 import { AiReadError, type AiReadStage, type ParsedStatement } from '../../domain/types'
 import { extractLines, type TextLine } from '../extract'
+import { isTableFile } from '../table/detect'
 import { failedControls, imageMime } from '../index'
 import { prepareImage, renderPdfPages } from './images'
 import { mapExtraction } from './map'
@@ -25,10 +26,16 @@ const MIN_TEXT = 200
  * device, asks for the first reading, checks it, and only when a check fails
  * asks for the second reading and keeps the one with fewer failed checks (the
  * first on a tie). A reading that still fails comes back with its failed
- * controls. Rejects with `AiReadError`, or with the signal's reason when aborted.
+ * controls. A list of transactions (CSV or spreadsheet) goes to `readTable`,
+ * loaded only then. Rejects with `AiReadError`, or with the signal's reason when aborted.
  */
 export async function readWithAi(file: File, options: ReadWithAiOptions = {}): Promise<ParsedStatement[]> {
   const { signal, onStage, extract = extractStatements } = options
+  if (isTableFile(file, await file.slice(0, 1024).arrayBuffer())) {
+    // Lazy on purpose: the page's first paint must not fetch the list reader (the contract's entry-path rule).
+    const { readTable } = await import('../table/read')
+    return readTable(file, { signal, onStage })
+  }
   onStage?.('preparing')
   const input = await buildInput(file)
   signal?.throwIfAborted()

@@ -21,6 +21,8 @@ export const bnAccount: StatementFormat = {
     lines.some((line) => /\bBNCR\b|bncr\.fi\.cr/.test(line.text)) &&
     lines.some((line) => line.text.startsWith('Fecha éste estado:')) &&
     lines.some((line) => isTableHeader(line)),
+  // The header's two statement dates print once, on the first page.
+  firstPage: (page) => page.some((line) => line.text.startsWith('Fecha último estado:')) && page.some((line) => line.text.startsWith('Fecha éste estado:')),
   parse: (lines, fileName) => [parseBnLines(lines, fileName)],
 }
 

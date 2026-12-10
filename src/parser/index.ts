@@ -1,8 +1,12 @@
 import { StatementError } from '../domain/types'
 import type { Account, BankId, ControlTotal, ParsedStatement, StatementSet, Transaction } from '../domain/types'
+import { oneSourcePerDay } from './sources'
 import { extractLines } from './extract'
 import type { TextLine } from './extract'
+import type { StatementFormat } from './format'
 import { FORMATS } from './registry'
+import { holdsMovements, splitStatements } from './split'
+import { isTableFile } from './table/detect'
 
 export { excludeCardholders, listCardholders } from './cardholders'
 export { SUPPORTED_BANKS } from './registry'
@@ -33,14 +37,18 @@ const MIN_TEXT = 200
 /**
  * Reads one statement PDF of any supported bank: the first format in the
  * registry that recognises the text parses it. A consolidated PDF (a card and
- * accounts in one file) yields one statement per product family. Rejects with
- * `StatementError`; when the file can still be read with AI the error's
- * `compat` says by which way (an unknown layout: `text`; a scan or an image
- * file: `images`).
+ * accounts in one file) yields one statement per product family. A PDF in
+ * which several statements were merged is split at each statement's first
+ * page and every part is read on its own; its statements carry `mergedFile`,
+ * which counts the parts no format read. Rejects with `StatementError`; when
+ * the file can still be read with AI the error's `compat` says by which way
+ * (an unknown layout or a merged file of which no part was read: `text`; a
+ * scan or an image file: `images`; a list of transactions: `table`).
  */
 export async function parseStatementFile(file: File, options: ParseOptions = {}): Promise<ParsedStatement[]> {
   const data = await file.arrayBuffer()
   if (imageMime(data)) throw new StatementError('image', file.name, 'images')
+  if (isTableFile(file, data)) throw new StatementError('table', file.name, 'table')
   if (!startsWithPdfMagic(data)) throw new StatementError('not-pdf', file.name)
 
   let lines: TextLine[]
@@ -53,17 +61,59 @@ export async function parseStatementFile(file: File, options: ParseOptions = {})
   if (lines.reduce((sum, line) => sum + line.text.length, 0) < MIN_TEXT) throw new StatementError('no-text', file.name, 'images')
 
   const standDown = options.standDown ?? standDownFromUrl()
-  const format = FORMATS.find((candidate) => !standDown.includes(candidate.bank) && candidate.detect(lines))
-  if (!format) throw new StatementError('unrecognized', file.name, 'text')
+  return readStatementLines(lines, file.name, FORMATS.filter((candidate) => !standDown.includes(candidate.bank)))
+}
+
+/**
+ * The statements in a PDF's lines: the whole file by the first format that
+ * recognises it or, when several statements were merged in it, each part on
+ * its own (see `parseStatementFile`). Rejects with `StatementError`.
+ */
+export function readStatementLines(lines: TextLine[], fileName: string, formats: readonly StatementFormat[] = FORMATS): ParsedStatement[] {
+  const parts = splitStatements(lines, formats)
+  if (!parts) return readDocument(lines, fileName, formats)
+
+  /** Per part: its statements, or `unread` when it holds movements no format read; null for a cover or advertisement. */
+  const read = parts.map((part): ParsedStatement[] | 'unread' | null => {
+    // Pages before the first statement: a cover sheet passes; the tail of a
+    // statement whose first page is missing or out of order is not read, since
+    // a statement without its first page can lack a whole card and still reconcile.
+    if (!part.format) return holdsMovements(part.lines) ? 'unread' : null
+    try {
+      return readDocument(part.lines, fileName, formats)
+    } catch {
+      return 'unread'
+    }
+  })
+  const counted = read.filter((result) => result !== null)
+  const mergedFile = { parts: counted.length, unread: counted.filter((result) => result === 'unread').length }
+  const statements = counted.flatMap((result, index) => {
+    if (result === 'unread') return []
+    // An unread part right before or after may hold a page of this statement.
+    const beside = [counted[index - 1], counted[index + 1]].filter((neighbour) => neighbour === 'unread').length
+    return result.map((statement) => {
+      if (beside === 0) return { ...statement, mergedFile }
+      const pages: ControlTotal = { accountId: statement.accounts[0].id, label: 'pages', currency: 'CRC', expected: 0, actual: beside }
+      return { ...statement, mergedFile, controls: [...statement.controls, pages] }
+    })
+  })
+  if (statements.length === 0) throw new StatementError('unrecognized', fileName, 'text')
+  return statements
+}
+
+/** The statements of one document (a whole file, or one part of a merged file), by the first format that recognises it. */
+function readDocument(lines: TextLine[], fileName: string, formats: readonly StatementFormat[]): ParsedStatement[] {
+  const format = formats.find((candidate) => candidate.detect(lines))
+  if (!format) throw new StatementError('unrecognized', fileName, 'text')
   try {
-    const statements = format.parse(lines, file.name)
+    const statements = format.parse(lines, fileName)
     if (statements.length === 0 || statements.some((statement) => statement.accounts.length === 0)) {
-      throw new StatementError('unrecognized', file.name, 'text')
+      throw new StatementError('unrecognized', fileName, 'text')
     }
     return statements
   } catch (error) {
     if (error instanceof StatementError) throw error
-    throw new StatementError('unrecognized', file.name, 'text')
+    throw new StatementError('unrecognized', fileName, 'text')
   }
 }
 
@@ -94,24 +144,40 @@ function sameStatement(a: ParsedStatement, b: ParsedStatement): boolean {
 }
 
 /**
- * Drops statements loaded twice (a statement read with AI also counts as a
- * copy of one a parser or an earlier AI reading gave), unions accounts (later
- * statements win, so a card keeps its newest label) and returns every
+ * Drops statements loaded twice (the copy with fewer failed controls stays,
+ * the first on a tie; a statement read with AI also counts as a copy of one a
+ * parser or an earlier AI reading gave), keeps one source per account and day
+ * when lists of transactions are loaded (`oneSourcePerDay`), unions accounts
+ * (later statements win, so a card keeps its newest label) and returns every
  * transaction sorted by date with ids unique across the set.
  */
 export function mergeStatements(statements: ParsedStatement[]): StatementSet {
-  const seen = new Set<string>()
+  const copyKey = (statement: ParsedStatement) => [statement.kind, statement.statementDate, ...statement.accounts.map((account) => account.id).sort()].join('|')
+  /** Per statement, the copy that stays: a copy that reconciles beats one next to an unread part of a merged file. */
+  const best = new Map<string, ParsedStatement>()
+  for (const statement of statements) {
+    // A list's months are settled day by day, below.
+    if (statement.source === 'table') continue
+    const key = copyKey(statement)
+    const kept = best.get(key)
+    if (!kept || failedControls(statement).length < failedControls(kept).length) best.set(key, statement)
+  }
+  const taken = new Set<string>()
   const exact = statements.filter((statement) => {
-    const key = [statement.kind, statement.statementDate, ...statement.accounts.map((account) => account.id).sort()].join('|')
-    if (seen.has(key)) return false
-    seen.add(key)
+    if (statement.source === 'table') return true
+    const key = copyKey(statement)
+    if (best.get(key) !== statement || taken.has(key)) return false
+    taken.add(key)
     return true
   })
   const parsed = exact.filter((statement) => !statement.readWithAi)
-  const unique = exact.filter(
+  const read = exact.filter(
     (statement, index) =>
-      !statement.readWithAi || ![...parsed, ...exact.slice(0, index).filter((other) => other.readWithAi)].some((other) => sameStatement(statement, other)),
+      !statement.readWithAi ||
+      statement.source === 'table' ||
+      ![...parsed, ...exact.slice(0, index).filter((other) => other.readWithAi && other.source !== 'table')].some((other) => sameStatement(statement, other)),
   )
+  const unique = read.some((statement) => statement.source === 'table') ? oneSourcePerDay(read) : read
 
   const accounts = new Map<string, Account>()
   for (const statement of [...unique].sort((a, b) => a.statementDate.localeCompare(b.statementDate))) {

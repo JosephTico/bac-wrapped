@@ -3,13 +3,20 @@ import { AlertIcon, CloseIcon } from '../app/icons'
 import type { AiReadStage } from '../domain/types'
 import { sound } from '../sound'
 import { formatMonthName } from '../format'
-import { RETRY_MESSAGES, SLOW_READING_MS, aiReadNote, readingStatus } from './compat'
+import { RETRY_MESSAGES, SLOW_READING_MS, aiReadNote, readingStatus, removedTogetherNote } from './compat'
 import {
+  COVERED_NOTE,
   FILE_ERROR_MESSAGES,
   MISSING_MOVEMENTS_NOTE,
+  coveredElsewhere,
+  listCautions,
   mayMissMovements,
+  partlyRead,
+  partlyReadNote,
+  statementCautions,
   readingProgress,
-  readStatements,
+  fromList,
+  shownStatements,
   statementKey,
   type CompatReason,
   type FileEntry,
@@ -25,6 +32,7 @@ import {
   productLine,
   statementLine,
   type CalendarMonth,
+  type MonthFile,
 } from './months'
 import './statements.css'
 
@@ -56,15 +64,26 @@ export function Statements({ entries, onRemove, onRetry }: StatementsProps) {
 
   const progress = readingProgress(entries)
   const reading = progress.done < progress.total
-  const total = readStatements(entries).length
+  // A list counts once, whatever the months it covers: the person added one file.
+  const total = entries.reduce((sum, entry) => sum + (entry.status !== 'read' ? 0 : fromList(entry) ? Math.min(1, shownStatements(entry).length) : shownStatements(entry).length), 0)
   const count = reading ? `Leyendo ${progress.done} de ${progress.total}…` : `${total} ${total === 1 ? 'estado' : 'estados'} de cuenta`
 
   const withAi = entries.filter((entry) => entry.status === 'ai-reading')
   const retries = entries.filter((entry) => entry.status === 'ai-retry')
   const failed = entries.filter((entry) => entry.status === 'error')
-  const cautions = entries.flatMap((entry) =>
-    entry.status === 'read' ? entry.statements!.filter(mayMissMovements).map((statement) => ({ entry, statement })) : [],
-  )
+  const cautions = statementCautions(entries)
+  // A list of transactions covers many months: what it needs looked at is said once, for the file.
+  const lists = entries.flatMap((entry) => {
+    const notes = listCautions(entry)
+    return notes.length > 0 ? [{ entry, notes }] : []
+  })
+  // A list whose every movement other files already hold: read, and said once, so the file does not seem lost.
+  const covered = entries.filter(coveredElsewhere)
+  // A PDF with several statements, not all of them read: said once, for the file, wherever its statements fall.
+  const partial = entries.flatMap((entry) => {
+    const counts = partlyRead(entry)
+    return counts ? [{ entry, counts }] : []
+  })
   const lastError = failed.at(-1)
 
   /** Removing a file takes its row away: the focus goes back to the month, or to the picker when nothing is left. */
@@ -132,7 +151,7 @@ export function Statements({ entries, onRemove, onRetry }: StatementsProps) {
         </>
       )}
 
-      {withAi.length + retries.length + failed.length + cautions.length > 0 && (
+      {withAi.length + retries.length + failed.length + cautions.length + lists.length + covered.length + partial.length > 0 && (
         <ul className="files-list" role="list">
           {withAi.map((entry) => (
             <li key={entry.id} className="file" data-status="ai-reading">
@@ -175,6 +194,27 @@ export function Statements({ entries, onRemove, onRetry }: StatementsProps) {
                 {statementLine(statement)} · {formatMonthName(statement.statementDate)} {statement.statementDate.slice(0, 4)}
               </span>
               <span className="file-read">{MISSING_MOVEMENTS_NOTE}</span>
+              <RemoveButton name={entry.name} onClick={() => remove(entry.id)} />
+            </li>
+          ))}
+          {lists.map(({ entry, notes }) => (
+            <li key={entry.id} className="file" data-status="caution">
+              <FileName name={entry.name} />
+              <span className="file-read">{notes.join(' ')}</span>
+              <RemoveButton name={entry.name} onClick={() => remove(entry.id)} />
+            </li>
+          ))}
+          {covered.map((entry) => (
+            <li key={entry.id} className="file" data-status="caution">
+              <FileName name={entry.name} />
+              <span className="file-read">{COVERED_NOTE}</span>
+              <RemoveButton name={entry.name} onClick={() => remove(entry.id)} />
+            </li>
+          ))}
+          {partial.map(({ entry, counts }) => (
+            <li key={entry.id} className="file" data-status="caution">
+              <FileName name={entry.name} />
+              <span className="file-read">{partlyReadNote(counts)}</span>
               <RemoveButton name={entry.name} onClick={() => remove(entry.id)} />
             </li>
           ))}
@@ -241,17 +281,15 @@ function MonthDetail({ cell, year, onRemove }: { cell: CalendarMonth; year: numb
         {cell.files.map((file) => (
           <li key={file.entryId} className="month-file">
             <div className="month-file-text">
-              {file.statements.map((statement) => (
-                <p key={statementKey(statement)} className="month-statement">
+              {file.statements.map((statement, index) => (
+                // By position too: two months of lists may share kind, date and account.
+                <p key={`${index} ${statementKey(statement)}`} className="month-statement">
                   {statementLine(statement)}
                   {!statement.readWithAi && mayMissMovements(statement) && <span className="month-note"> {MISSING_MOVEMENTS_NOTE}</span>}
                 </p>
               ))}
               <FileName name={file.name} />
-              {file.total > 1 && <p className="month-note">Este PDF trae {file.total} estados de cuenta. Se quitan juntos.</p>}
-              {file.statements.some((statement) => statement.readWithAi) && (
-                <p className="month-note">{aiReadNote(file.statements.some(mayMissMovements))}</p>
-              )}
+              <FileNotes file={file} />
             </div>
             <RemoveButton name={file.name} onClick={() => onRemove(file.entryId)} />
           </li>
@@ -264,6 +302,20 @@ function MonthDetail({ cell, year, onRemove }: { cell: CalendarMonth; year: numb
         ))}
       </ul>
     </div>
+  )
+}
+
+/** What a month's detail adds under a file's name: that it holds more than this month, and that the AI helped read it. */
+function FileNotes({ file }: { file: MonthFile }) {
+  const fromList = file.statements.some((statement) => statement.source === 'table')
+  const together = removedTogetherNote({ total: file.total, months: file.months, fromList })
+  return (
+    <>
+      {together && <p className="month-note">{together}</p>}
+      {file.statements.some((statement) => statement.readWithAi) && (
+        <p className="month-note">{aiReadNote(file.statements.some(mayMissMovements), fromList)}</p>
+      )}
+    </>
   )
 }
 

@@ -249,4 +249,10 @@ function sumByCurrency(amounts: TextItem[], columns: number[], sign: 1 | -1): Su
   return sums
 }
 
-export const davibankCard: StatementFormat = { bank: 'davibank', detect: isDavibankCard, parse: parseDavibankCard }
+export const davibankCard: StatementFormat = {
+  bank: 'davibank',
+  detect: isDavibankCard,
+  // Every page prints its own counter (`Pag. 2/4`) under the bank's legal id.
+  firstPage: (page) => page.some((line) => /^Pag\. 1\/\d+$/.test(line.text)) && page.some((line) => line.text.includes(LEGAL_ID)),
+  parse: parseDavibankCard,
+}

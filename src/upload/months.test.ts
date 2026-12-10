@@ -78,7 +78,7 @@ describe('buildCalendar', () => {
     const calendar = buildCalendar(files(consolidated))!
     const may = calendar.months[4]
     expect(`${may.card}/${may.account}`).toBe('full/full')
-    expect(may.files).toEqual([{ entryId: 0, name: 'archivo-0.pdf', total: 3, statements: consolidated }])
+    expect(may.files).toEqual([{ entryId: 0, name: 'archivo-0.pdf', total: 3, months: 1, statements: consolidated }])
   })
 
   it('shows a month outside the year apart, and does not count it in the year', () => {

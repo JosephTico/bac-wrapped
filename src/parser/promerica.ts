@@ -17,6 +17,8 @@ export const promericaCard: StatementFormat = {
   detect: (lines) =>
     lines.some((line) => line.text.includes('Banco Promerica de Costa Rica')) &&
     lines.some((line) => /MOVIMIENTOS DE LA TARJETA DE CR[ÉE]DITO/.test(line.text)),
+  // The front block: the bank's name over the account's `Label  value` rows.
+  firstPage: (page) => page.some((line) => line.text.startsWith('Banco Promerica de Costa Rica')) && page.some((line) => /^Fecha de Corte\b/.test(line.text)),
   parse: (lines, fileName) => [parsePromericaLines(lines, fileName)],
 }
 

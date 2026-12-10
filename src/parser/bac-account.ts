@@ -234,4 +234,10 @@ const RULES: Rule[] = [
   [/^RET\. S\/TARJETA\b/, 'cash-withdrawal', false],
 ]
 
-export const bacAccount: StatementFormat = { bank: 'bac', detect: isBankStatement, parse: (lines, fileName) => [parseBankLines(lines, fileName)] }
+export const bacAccount: StatementFormat = {
+  bank: 'bac',
+  detect: isBankStatement,
+  // The front page's table of every account the statement holds.
+  firstPage: (page) => page.some((line) => line.text === 'RESUMEN DE PRODUCTOS'),
+  parse: (lines, fileName) => [parseBankLines(lines, fileName)],
+}
