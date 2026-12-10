@@ -73,7 +73,7 @@ export function PrivacyDialog({ open, ai, onAiChange, locked, onClose }: Privacy
             </span>
             <h3>En tu dispositivo</h3>
             <p>
-              Tus números de cuenta, montos exactos o cualquier otra información se procesan localmente y no se envían a ningún servidor.
+              Tus números de cuenta, montos exactos, nombre u otros datos personales se procesan localmente y no se envían a ningún servidor.
             </p>
           </li>
           <li className="privacy-point">
